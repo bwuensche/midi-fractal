@@ -41,7 +41,7 @@ Node.js MCP server (stdio transport) with ~25 tools and 4 resources. `Compositio
 ### packages/web-frontend
 Vite-built SPA with three main subsystems:
 - **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, and transport-based note scheduling.
-- **Fractal** (`src/fractal/`): WebGL renderer with Julia/Mandelbrot shaders. Single RAF loop drives uniforms + draw. `FractalMapper` translates composition state (pitch, velocity, key, tempo) into shader uniforms. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300.
+- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes (Julia, Mandelbrot, Domain Warp, Voronoi, Flow Field, Kaleidoscope, Reaction-Diffusion). Lazy-compiled shader programs via `Map<string, ProgramInfo>`. Single RAF loop drives uniforms + draw. `FractalMapper` translates composition state (pitch, velocity, key, tempo) into shader uniforms with per-mode juliaC reinterpretation. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300. Reaction-Diffusion uses FBO ping-pong for Gray-Scott simulation.
 - **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
@@ -51,6 +51,26 @@ Vite-built SPA with three main subsystems:
 `piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`
 
 Each instrument has a distinct sonic character and effect chain. Choose instruments deliberately to shape both audio and visuals — instrument selection drives auto-theme detection.
+
+## Visualization Modes (7 modes)
+
+The renderer supports 7 visualization modes, each creating a distinct visual aesthetic. Set via `set_visualization_mode` MCP tool or cycled via the UI button. Mode persists in `Composition.visualizationMode`.
+
+| Mode | Visual Character | juliaC Role | Category |
+|------|-----------------|-------------|----------|
+| `julia` | Classic Julia set fractal with smooth orbits | Standard orbit parameter | fractal |
+| `mandelbrot` | Classic Mandelbrot fractal | Not used (no u_juliaC) | fractal |
+| `domain-warp` | Flowing aurora/watercolor via layered noise warping | Warp displacement magnitude | generative |
+| `voronoi` | Stained glass cellular pattern with animated cell centers | Cell drift phase offset | generative |
+| `flow-field` | Wind-map streamlines using curl noise (Starry Night aesthetic) | Flow direction bias | generative |
+| `kaleidoscope` | Radial mandala symmetry with angular folding | Source texture warp amount | generative |
+| `reaction-diffusion` | Living organic patterns via Gray-Scott simulation (FBO) | Feed/kill rates (f, k) | simulation |
+
+**Architecture**: All modes share the same 18-uniform interface (palette, audio reactivity, juliaC, etc.) and integrate seamlessly with the mapper, themes, and audio analysis. The renderer lazily compiles shader programs on first use. Reaction-diffusion uses two FBO textures for ping-pong simulation passes.
+
+**Mapper per-mode defaults**: Each mode has tuned default values for zoom, colorCycles, and maxIterations. The mapper also reinterprets juliaC per mode (e.g., for reaction-diffusion, juliaC.x/y become feed/kill rates).
+
+**Shaders**: Located in `src/fractal/shaders/`. Noise-based modes share `noise-common.glsl` (value noise, hash, FBM). Reaction-diffusion has separate sim and render shaders.
 
 ## Visual Themes (16 themes)
 

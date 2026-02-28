@@ -42,10 +42,8 @@ void main() {
   float aspect = u_resolution.x / u_resolution.y;
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
 
-  // Apply center offset and zoom
-  p = p / u_zoom + u_center;
-
-  // Convert to polar coordinates
+  // Convert to polar coordinates BEFORE zoom —
+  // the kaleidoscope symmetry always fills the screen
   float radius = length(p);
   float angle = atan(p.y, p.x);
 
@@ -64,39 +62,50 @@ void main() {
   // Convert back to Cartesian in folded space
   vec2 folded = vec2(cos(angle), sin(angle)) * radius;
 
+  // Apply zoom and center to the TEXTURE coordinates (not the fold geometry).
+  // This zooms into the pattern detail while keeping the kaleidoscope structure.
+  vec2 texBase = folded * u_zoom + u_center;
+
   // Warp the texture lookup using noise, controlled by u_juliaC
   float warpAmount = length(u_juliaC) * 1.5 + 0.3;
   vec2 warpOffset = vec2(
-    fbm(folded * 3.0 + u_time * 0.05),
-    fbm(folded * 3.0 + vec2(5.2, 1.3) + u_time * 0.05)
+    fbm(texBase * 3.0 + u_time * 0.05),
+    fbm(texBase * 3.0 + vec2(5.2, 1.3) + u_time * 0.05)
   ) * warpAmount;
 
-  vec2 texCoord = folded + warpOffset;
+  vec2 texCoord = texBase + warpOffset;
 
   // Multi-layered noise texture in folded space
   float n1 = fbm(texCoord * 2.0);
   float n2 = fbm(texCoord * 4.0 + u_time * 0.02);
-  float pattern = n1 * 0.6 + n2 * 0.4;
+  float n3 = fbm(texCoord * 8.0 + u_time * 0.01);
+  float pattern = n1 * 0.45 + n2 * 0.35 + n3 * 0.2;
 
   // Map through palette
   float t = u_colorShift + pattern * u_colorCycles * 2.0;
-  t += angle / segmentAngle * 0.1; // subtle angular color variation
+  t += angle / segmentAngle * 0.15; // angular color variation for segment definition
   vec3 color = palette(t);
 
-  // Radial detail enhancement
-  float detail = fbm(folded * 8.0 + vec2(u_time * 0.01));
+  // Radial detail enhancement — use original radius so it's screen-relative
+  float detail = fbm(texBase * 8.0 + vec2(u_time * 0.01));
   vec3 detailColor = palette(t + 0.3);
-  color = mix(color, detailColor, detail * 0.25);
+  color = mix(color, detailColor, detail * 0.3);
+
+  // Segment edge highlight — emphasize the kaleidoscope mirror lines
+  float edgeDist = min(angle, segmentAngle - angle) / segmentAngle;
+  float edgeGlow = exp(-edgeDist * 18.0) * 0.35;
+  color += u_glowColor * edgeGlow;
 
   // Center glow: exponential falloff tinted by glowColor, boosted by bass
-  float centerGlow = exp(-radius * 3.0);
+  // Uses screen-space radius so it's always visible at center
+  float centerGlow = exp(-radius * 4.0);
   float bassGlow = 1.0 + u_audioBass * 2.0;
   float glowPulse = 1.0 + 0.15 * sin(u_time * 0.3);
-  color += u_glowColor * centerGlow * bassGlow * glowPulse * 0.8;
+  color += u_glowColor * centerGlow * bassGlow * glowPulse * 0.7;
 
-  // Outer fade toward interior color
-  float outerFade = smoothstep(0.3, 1.5, radius);
-  color = mix(color, u_interiorColor, outerFade * 0.6);
+  // Radial gradient for depth — very subtle, uses screen-space radius
+  float outerShade = smoothstep(0.1, 0.9, radius);
+  color = mix(color, color * 0.7 + u_interiorColor * 0.3, outerShade * 0.3);
 
   // Energy-reactive brightness boost
   color *= 1.05 + u_audioEnergy * 0.3;

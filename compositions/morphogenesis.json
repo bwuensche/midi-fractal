@@ -1,0 +1,4474 @@
+{
+  "metadata": {
+    "title": "Morphogenesis",
+    "tempo": 84,
+    "key": {
+      "root": "F#",
+      "mode": "minor"
+    },
+    "timeSignature": {
+      "numerator": 4,
+      "denominator": 4
+    }
+  },
+  "tracks": [
+    {
+      "id": "trk-substrate-pad",
+      "name": "Substrate",
+      "instrument": "pad",
+      "notes": [
+        {
+          "pitch": 54,
+          "startBeat": 1,
+          "duration": 32,
+          "velocity": 55,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 1,
+          "duration": 32,
+          "velocity": 55,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 1,
+          "duration": 32,
+          "velocity": 55,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 54,
+          "startBeat": 33,
+          "duration": 16,
+          "velocity": 58,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 33,
+          "duration": 16,
+          "velocity": 58,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 33,
+          "duration": 16,
+          "velocity": 58,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 49,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 49,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 49,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 65,
+          "duration": 16,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 65,
+          "duration": 16,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 65,
+          "duration": 16,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 54,
+          "startBeat": 81,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 81,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 81,
+          "duration": 16,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 56,
+          "startBeat": 97,
+          "duration": 8,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 97,
+          "duration": 8,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 97,
+          "duration": 8,
+          "velocity": 62,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 105,
+          "duration": 8,
+          "velocity": 64,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 105,
+          "duration": 8,
+          "velocity": 64,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 105,
+          "duration": 8,
+          "velocity": 64,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 113,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 113,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 113,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 121,
+          "duration": 8,
+          "velocity": 67,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 121,
+          "duration": 8,
+          "velocity": 67,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 121,
+          "duration": 8,
+          "velocity": 67,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 54,
+          "startBeat": 129,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 129,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 129,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 137,
+          "duration": 8,
+          "velocity": 63,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 137,
+          "duration": 8,
+          "velocity": 63,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 137,
+          "duration": 8,
+          "velocity": 63,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 145,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 145,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 145,
+          "duration": 8,
+          "velocity": 65,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 54,
+          "startBeat": 153,
+          "duration": 8,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 153,
+          "duration": 8,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 153,
+          "duration": 8,
+          "velocity": 60,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 161,
+          "duration": 16,
+          "velocity": 50,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 161,
+          "duration": 16,
+          "velocity": 50,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 161,
+          "duration": 16,
+          "velocity": 50,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 54,
+          "startBeat": 177,
+          "duration": 16,
+          "velocity": 42,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 177,
+          "duration": 16,
+          "velocity": 42,
+          "trackId": "trk-substrate-pad"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 177,
+          "duration": 16,
+          "velocity": 42,
+          "trackId": "trk-substrate-pad"
+        }
+      ],
+      "muted": false,
+      "volume": 0.75
+    },
+    {
+      "id": "trk-deep-current",
+      "name": "Deep Current",
+      "instrument": "bass",
+      "notes": [
+        {
+          "pitch": 42,
+          "startBeat": 1,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 5,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 9,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 13,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 17,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 21,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 25,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 29,
+          "duration": 4,
+          "velocity": 55,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 33,
+          "duration": 4,
+          "velocity": 58,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 37,
+          "duration": 4,
+          "velocity": 58,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 41,
+          "duration": 4,
+          "velocity": 58,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 45,
+          "duration": 4,
+          "velocity": 58,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 49,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 53,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 57,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 61,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 65,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 69,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 73,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 77,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 81,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 85,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 89,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 93,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 44,
+          "startBeat": 97,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 44,
+          "startBeat": 101,
+          "duration": 4,
+          "velocity": 62,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 105,
+          "duration": 4,
+          "velocity": 64,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 109,
+          "duration": 4,
+          "velocity": 64,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 113,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 117,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 64,
+          "startBeat": 121,
+          "duration": 4,
+          "velocity": 67,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 64,
+          "startBeat": 125,
+          "duration": 4,
+          "velocity": 67,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 129,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 133,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 137,
+          "duration": 4,
+          "velocity": 63,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 141,
+          "duration": 4,
+          "velocity": 63,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 145,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 47,
+          "startBeat": 149,
+          "duration": 4,
+          "velocity": 65,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 153,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 157,
+          "duration": 4,
+          "velocity": 60,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 161,
+          "duration": 4,
+          "velocity": 48,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 165,
+          "duration": 4,
+          "velocity": 48,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 169,
+          "duration": 4,
+          "velocity": 48,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 45,
+          "startBeat": 173,
+          "duration": 4,
+          "velocity": 48,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 177,
+          "duration": 4,
+          "velocity": 40,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 181,
+          "duration": 4,
+          "velocity": 40,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 185,
+          "duration": 4,
+          "velocity": 40,
+          "trackId": "trk-deep-current"
+        },
+        {
+          "pitch": 42,
+          "startBeat": 189,
+          "duration": 4,
+          "velocity": 40,
+          "trackId": "trk-deep-current"
+        }
+      ],
+      "muted": false,
+      "volume": 0.7
+    },
+    {
+      "id": "trk-catalysts-bells",
+      "name": "Catalysts",
+      "instrument": "bells",
+      "notes": [
+        {
+          "pitch": 85,
+          "startBeat": 34,
+          "duration": 1.5,
+          "velocity": 60,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 38,
+          "duration": 1.5,
+          "velocity": 50,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 42,
+          "duration": 1.5,
+          "velocity": 55,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 50,
+          "duration": 1.5,
+          "velocity": 62,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 54,
+          "duration": 1.5,
+          "velocity": 55,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 58,
+          "duration": 1.5,
+          "velocity": 58,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 62,
+          "duration": 1.5,
+          "velocity": 52,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 66,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 70,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 74,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 78,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 82,
+          "duration": 1,
+          "velocity": 63,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 86,
+          "duration": 1,
+          "velocity": 58,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 90,
+          "duration": 1,
+          "velocity": 60,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 94,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 98,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 102,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 106,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 110,
+          "duration": 1,
+          "velocity": 60,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 113,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 114,
+          "duration": 0.5,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 115,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 117,
+          "duration": 0.5,
+          "velocity": 70,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 121,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 123,
+          "duration": 0.5,
+          "velocity": 62,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 125,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 127,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 129,
+          "duration": 1,
+          "velocity": 72,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 131,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 133,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 135,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 137,
+          "duration": 0.5,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 139,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 141,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 143,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 145,
+          "duration": 0.5,
+          "velocity": 70,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 147,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 149,
+          "duration": 0.5,
+          "velocity": 68,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 151,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 153,
+          "duration": 2,
+          "velocity": 58,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 157,
+          "duration": 1.5,
+          "velocity": 52,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 162,
+          "duration": 2,
+          "velocity": 42,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 170,
+          "duration": 3,
+          "velocity": 35,
+          "trackId": "trk-catalysts-bells"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 180,
+          "duration": 4,
+          "velocity": 28,
+          "trackId": "trk-catalysts-bells"
+        }
+      ],
+      "muted": false,
+      "volume": 0.6
+    },
+    {
+      "id": "trk-activator-synth",
+      "name": "Activator",
+      "instrument": "synth",
+      "notes": [
+        {
+          "pitch": 66,
+          "startBeat": 65,
+          "duration": 2,
+          "velocity": 72,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 67,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 68,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 69,
+          "duration": 2,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 71,
+          "duration": 1.5,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 73,
+          "duration": 3,
+          "velocity": 68,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 77,
+          "duration": 3,
+          "velocity": 62,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 81,
+          "duration": 1,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 82,
+          "duration": 1,
+          "velocity": 72,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 83,
+          "duration": 1.5,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 84.5,
+          "duration": 1,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 85.5,
+          "duration": 1.5,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 87,
+          "duration": 2,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 89,
+          "duration": 1,
+          "velocity": 76,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 90,
+          "duration": 1,
+          "velocity": 73,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 91,
+          "duration": 2,
+          "velocity": 70,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 93,
+          "duration": 3,
+          "velocity": 65,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 97,
+          "duration": 1,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 98,
+          "duration": 0.5,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 98.5,
+          "duration": 0.5,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 99,
+          "duration": 2,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 101,
+          "duration": 1,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 102,
+          "duration": 2,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 104,
+          "duration": 1,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 105,
+          "duration": 1.5,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 106.5,
+          "duration": 1.5,
+          "velocity": 72,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 108,
+          "duration": 2,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 110,
+          "duration": 2,
+          "velocity": 70,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 113,
+          "duration": 1,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 114,
+          "duration": 0.5,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 114.5,
+          "duration": 0.5,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 115,
+          "duration": 1.5,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 116.5,
+          "duration": 1.5,
+          "velocity": 88,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 118,
+          "duration": 1,
+          "velocity": 90,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 119,
+          "duration": 2,
+          "velocity": 92,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 121,
+          "duration": 1,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 122,
+          "duration": 1,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 123,
+          "duration": 1,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 124,
+          "duration": 2,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 126,
+          "duration": 2,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 129,
+          "duration": 1.5,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 130.5,
+          "duration": 0.5,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 131,
+          "duration": 1,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 132,
+          "duration": 2,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 134,
+          "duration": 1,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 135,
+          "duration": 1,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 136,
+          "duration": 1,
+          "velocity": 76,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 137,
+          "duration": 2,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 139,
+          "duration": 1,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 140,
+          "duration": 1.5,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 141.5,
+          "duration": 0.5,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 142,
+          "duration": 2,
+          "velocity": 85,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 144,
+          "duration": 1,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 145,
+          "duration": 1.5,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 146.5,
+          "duration": 0.5,
+          "velocity": 76,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 147,
+          "duration": 1,
+          "velocity": 73,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 148,
+          "duration": 2,
+          "velocity": 78,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 150,
+          "duration": 1,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 151,
+          "duration": 1,
+          "velocity": 80,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 152,
+          "duration": 2,
+          "velocity": 82,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 154,
+          "duration": 1.5,
+          "velocity": 75,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 155.5,
+          "duration": 2.5,
+          "velocity": 70,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 158,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 159,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 161,
+          "duration": 3,
+          "velocity": 55,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 165,
+          "duration": 4,
+          "velocity": 48,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 170,
+          "duration": 2,
+          "velocity": 42,
+          "trackId": "trk-activator-synth"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 174,
+          "duration": 3,
+          "velocity": 38,
+          "trackId": "trk-activator-synth"
+        }
+      ],
+      "muted": false,
+      "volume": 0.72
+    },
+    {
+      "id": "trk-inhibitor-strings",
+      "name": "Inhibitor",
+      "instrument": "strings",
+      "notes": [
+        {
+          "pitch": 85,
+          "startBeat": 69,
+          "duration": 2,
+          "velocity": 62,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 71,
+          "duration": 1.5,
+          "velocity": 60,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 72.5,
+          "duration": 1.5,
+          "velocity": 58,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 75,
+          "duration": 2,
+          "velocity": 56,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 78,
+          "duration": 2,
+          "velocity": 53,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 85,
+          "duration": 1.5,
+          "velocity": 68,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 86.5,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 87.5,
+          "duration": 1.5,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 89,
+          "duration": 2,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 91,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 92,
+          "duration": 1.5,
+          "velocity": 58,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 93.5,
+          "duration": 2.5,
+          "velocity": 55,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 101,
+          "duration": 1,
+          "velocity": 72,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 102,
+          "duration": 1.5,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 103.5,
+          "duration": 1,
+          "velocity": 68,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 104.5,
+          "duration": 1.5,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 106,
+          "duration": 2,
+          "velocity": 62,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 108,
+          "duration": 1.5,
+          "velocity": 60,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 109.5,
+          "duration": 2.5,
+          "velocity": 55,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 117,
+          "duration": 1.5,
+          "velocity": 75,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 118.5,
+          "duration": 1,
+          "velocity": 72,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 119.5,
+          "duration": 1.5,
+          "velocity": 78,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 121,
+          "duration": 2,
+          "velocity": 73,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 123,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 124,
+          "duration": 2,
+          "velocity": 68,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 126,
+          "duration": 2,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 129,
+          "duration": 1,
+          "velocity": 75,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 130,
+          "duration": 1.5,
+          "velocity": 72,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 131.5,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 132.5,
+          "duration": 1.5,
+          "velocity": 75,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 134,
+          "duration": 2,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 137,
+          "duration": 1,
+          "velocity": 72,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 138,
+          "duration": 1.5,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 139.5,
+          "duration": 1.5,
+          "velocity": 68,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 141,
+          "duration": 1,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 142,
+          "duration": 2,
+          "velocity": 62,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 145,
+          "duration": 1,
+          "velocity": 75,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 146,
+          "duration": 1.5,
+          "velocity": 72,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 147.5,
+          "duration": 1,
+          "velocity": 70,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 148.5,
+          "duration": 1.5,
+          "velocity": 68,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 150,
+          "duration": 2,
+          "velocity": 65,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 153,
+          "duration": 1.5,
+          "velocity": 62,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 154.5,
+          "duration": 1,
+          "velocity": 60,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 155.5,
+          "duration": 1.5,
+          "velocity": 55,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 157,
+          "duration": 1,
+          "velocity": 52,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 158,
+          "duration": 2,
+          "velocity": 48,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 162,
+          "duration": 3,
+          "velocity": 45,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 166,
+          "duration": 3,
+          "velocity": 40,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 170,
+          "duration": 4,
+          "velocity": 35,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 178,
+          "duration": 4,
+          "velocity": 28,
+          "trackId": "trk-inhibitor-strings"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 184,
+          "duration": 4,
+          "velocity": 22,
+          "trackId": "trk-inhibitor-strings"
+        }
+      ],
+      "muted": false,
+      "volume": 0.68
+    },
+    {
+      "id": "trk-crystalline-pluck",
+      "name": "Crystalline",
+      "instrument": "pluck",
+      "notes": [
+        {
+          "pitch": 66,
+          "startBeat": 113,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 113.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 114,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 114.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 115,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 115.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 116,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 116.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 117,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 117.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 118,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 118.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 119,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 119.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 120,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 120.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 121,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 121.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 122,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 122.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 123,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 123.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 124,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 124.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 125,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 125.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 126,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 126.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 127,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 127.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 128,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 128.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 129,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 129.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 130,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 130.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 131,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 131.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 132,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 132.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 133,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 133.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 134,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 134.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 135,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 135.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 136,
+          "duration": 0.5,
+          "velocity": 72,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 136.5,
+          "duration": 0.5,
+          "velocity": 66,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 137,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 137.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 138,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 138.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 139,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 139.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 140,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 140.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 141,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 141.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 142,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 142.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 143,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 143.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 57,
+          "startBeat": 144,
+          "duration": 0.5,
+          "velocity": 69,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 73,
+          "startBeat": 144.5,
+          "duration": 0.5,
+          "velocity": 63,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 145,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 145.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 146,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 146.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 147,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 147.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 148,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 148.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 149,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 149.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 150,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 150.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 151,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 151.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 59,
+          "startBeat": 152,
+          "duration": 0.5,
+          "velocity": 71,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 75,
+          "startBeat": 152.5,
+          "duration": 0.5,
+          "velocity": 65,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 153,
+          "duration": 1,
+          "velocity": 62,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 154,
+          "duration": 1,
+          "velocity": 58,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 155,
+          "duration": 1,
+          "velocity": 55,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 156,
+          "duration": 1,
+          "velocity": 52,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 66,
+          "startBeat": 157,
+          "duration": 1.5,
+          "velocity": 48,
+          "trackId": "trk-crystalline-pluck"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 158.5,
+          "duration": 1.5,
+          "velocity": 45,
+          "trackId": "trk-crystalline-pluck"
+        }
+      ],
+      "muted": false,
+      "volume": 0.55
+    },
+    {
+      "id": "trk-pulse-kalimba",
+      "name": "Pulse",
+      "instrument": "kalimba",
+      "notes": [
+        {
+          "pitch": 78,
+          "startBeat": 33,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 34,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 35,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 36,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 37,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 38,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 39,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 40,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 41,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 42,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 43,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 44,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 45,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 46,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 47,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 48,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 49,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 50,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 51,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 52,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 53,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 54,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 55,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 56,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 57,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 58,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 59,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 60,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 61,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 62,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 63,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 64,
+          "duration": 0.5,
+          "velocity": 45,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 65,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 65.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 66,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 66.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 67,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 67.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 68,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 68.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 69,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 69.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 70,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 70.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 71,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 71.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 72,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 72.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 73,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 73.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 74,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 74.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 75,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 75.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 76,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 76.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 77,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 77.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 78,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 78.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 79,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 79.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 80,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 80.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 81,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 81.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 82,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 82.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 83,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 83.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 84,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 84.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 85,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 85.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 86,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 86.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 87,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 87.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 88,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 88.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 89,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 89.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 90,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 90.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 91,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 91.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 92,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 92.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 93,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 93.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 94,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 94.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 95,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 95.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 96,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 96.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 97,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 97.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 98,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 98.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 99,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 99.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 100,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 100.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 101,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 101.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 102,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 102.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 103,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 103.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 68,
+          "startBeat": 104,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 104.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 105,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 105.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 106,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 106.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 107,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 107.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 108,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 108.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 109,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 109.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 110,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 110.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 111,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 111.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 112,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 112.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 113,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 113.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 114,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 114.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 115,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 115.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 116,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 116.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 117,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 117.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 118,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 118.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 119,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 119.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 120,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 120.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 121,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 121.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 122,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 122.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 123,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 123.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 124,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 124.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 125,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 125.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 126,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 126.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 127,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 127.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 76,
+          "startBeat": 128,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 128.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 129,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 129.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 130,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 130.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 131,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 131.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 132,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 132.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 133,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 133.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 134,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 134.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 135,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 135.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 136,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 136.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 137,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 137.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 138,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 138.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 139,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 139.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 140,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 140.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 141,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 141.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 142,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 142.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 143,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 143.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 144,
+          "duration": 0.5,
+          "velocity": 58,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 144.5,
+          "duration": 0.5,
+          "velocity": 53,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 145,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 145.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 146,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 146.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 147,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 147.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 148,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 148.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 149,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 149.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 150,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 150.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 151,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 151.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 71,
+          "startBeat": 152,
+          "duration": 0.5,
+          "velocity": 60,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 87,
+          "startBeat": 152.5,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 153,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 153.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 154,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 154.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 155,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 155.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 156,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 156.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 157,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 157.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 158,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 158.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 159,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 159.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 160,
+          "duration": 0.5,
+          "velocity": 55,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 160.5,
+          "duration": 0.5,
+          "velocity": 50,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 161,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 162,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 163,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 164,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 165,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 166,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 167,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 168,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 169,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 170,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 171,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 172,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 173,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 174,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 69,
+          "startBeat": 175,
+          "duration": 0.5,
+          "velocity": 42,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 88,
+          "startBeat": 176,
+          "duration": 0.5,
+          "velocity": 37,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 177,
+          "duration": 0.5,
+          "velocity": 35,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 178.5,
+          "duration": 0.5,
+          "velocity": 30,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 180,
+          "duration": 0.5,
+          "velocity": 35,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 181.5,
+          "duration": 0.5,
+          "velocity": 30,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 78,
+          "startBeat": 183,
+          "duration": 0.5,
+          "velocity": 35,
+          "trackId": "trk-pulse-kalimba"
+        },
+        {
+          "pitch": 85,
+          "startBeat": 184.5,
+          "duration": 0.5,
+          "velocity": 30,
+          "trackId": "trk-pulse-kalimba"
+        }
+      ],
+      "muted": false,
+      "volume": 0.5
+    }
+  ],
+  "history": [
+    {
+      "timestamp": 1772314215249,
+      "action": "compose",
+      "details": "Composed \"Morphogenesis\" — a reaction-diffusion inspired composition in F# Dorian. Two musical chemicals (Activator rising melody, Inhibitor descending counter-melody) interact to create emergent pattern. Five sections: Primordial → Perturbation → Emergence → Full Bloom → Dissolution."
+    }
+  ],
+  "visuals": {
+    "avatars": [
+      {
+        "trackId": "trk-activator-synth",
+        "svgContent": "",
+        "position": {
+          "x": 0.35,
+          "y": 0.4
+        },
+        "scale": 1.2,
+        "hueShift": 160,
+        "animation": "breathe"
+      },
+      {
+        "trackId": "trk-inhibitor-strings",
+        "svgContent": "",
+        "position": {
+          "x": 0.65,
+          "y": 0.4
+        },
+        "scale": 1.2,
+        "hueShift": 270,
+        "animation": "breathe"
+      },
+      {
+        "trackId": "trk-pulse-kalimba",
+        "svgContent": "",
+        "position": {
+          "x": 0.5,
+          "y": 0.7
+        },
+        "scale": 0.8,
+        "hueShift": 150,
+        "animation": "pulse"
+      }
+    ],
+    "fractalInfluences": [
+      {
+        "trackId": "trk-activator-synth",
+        "juliaCOffset": [
+          0.05,
+          0.03
+        ],
+        "colorShiftOffset": 0.05,
+        "zoomFactor": 1.05,
+        "intensity": 0.7
+      },
+      {
+        "trackId": "trk-inhibitor-strings",
+        "juliaCOffset": [
+          -0.04,
+          -0.02
+        ],
+        "colorShiftOffset": -0.03,
+        "zoomFactor": 0.97,
+        "intensity": 0.6
+      },
+      {
+        "trackId": "trk-deep-current",
+        "juliaCOffset": [
+          0,
+          0.02
+        ],
+        "colorShiftOffset": 0,
+        "zoomFactor": 1.02,
+        "intensity": 0.4
+      }
+    ]
+  },
+  "automation": [
+    {
+      "id": "auto-act-vol",
+      "trackId": "trk-activator-synth",
+      "param": "volume",
+      "points": [
+        {
+          "beat": 1,
+          "value": 0,
+          "curve": "step"
+        },
+        {
+          "beat": 64,
+          "value": 0,
+          "curve": "linear"
+        },
+        {
+          "beat": 65,
+          "value": 0.4,
+          "curve": "smooth"
+        },
+        {
+          "beat": 80,
+          "value": 0.6,
+          "curve": "smooth"
+        },
+        {
+          "beat": 113,
+          "value": 0.85,
+          "curve": "smooth"
+        },
+        {
+          "beat": 160,
+          "value": 0.7,
+          "curve": "smooth"
+        },
+        {
+          "beat": 176,
+          "value": 0.2,
+          "curve": "smooth"
+        },
+        {
+          "beat": 192,
+          "value": 0,
+          "curve": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "auto-inh-vol",
+      "trackId": "trk-inhibitor-strings",
+      "param": "volume",
+      "points": [
+        {
+          "beat": 1,
+          "value": 0,
+          "curve": "step"
+        },
+        {
+          "beat": 68,
+          "value": 0,
+          "curve": "linear"
+        },
+        {
+          "beat": 69,
+          "value": 0.35,
+          "curve": "smooth"
+        },
+        {
+          "beat": 85,
+          "value": 0.55,
+          "curve": "smooth"
+        },
+        {
+          "beat": 113,
+          "value": 0.75,
+          "curve": "smooth"
+        },
+        {
+          "beat": 160,
+          "value": 0.6,
+          "curve": "smooth"
+        },
+        {
+          "beat": 188,
+          "value": 0,
+          "curve": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "auto-crys-vol",
+      "trackId": "trk-crystalline-pluck",
+      "param": "volume",
+      "points": [
+        {
+          "beat": 1,
+          "value": 0,
+          "curve": "step"
+        },
+        {
+          "beat": 112,
+          "value": 0,
+          "curve": "linear"
+        },
+        {
+          "beat": 113,
+          "value": 0.5,
+          "curve": "smooth"
+        },
+        {
+          "beat": 130,
+          "value": 0.65,
+          "curve": "smooth"
+        },
+        {
+          "beat": 155,
+          "value": 0.3,
+          "curve": "smooth"
+        },
+        {
+          "beat": 160,
+          "value": 0,
+          "curve": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "auto-pad-filter",
+      "trackId": "trk-substrate-pad",
+      "param": "filterCutoff",
+      "points": [
+        {
+          "beat": 1,
+          "value": 400,
+          "curve": "exponential"
+        },
+        {
+          "beat": 32,
+          "value": 800,
+          "curve": "exponential"
+        },
+        {
+          "beat": 64,
+          "value": 2000,
+          "curve": "exponential"
+        },
+        {
+          "beat": 112,
+          "value": 6000,
+          "curve": "exponential"
+        },
+        {
+          "beat": 160,
+          "value": 10000,
+          "curve": "exponential"
+        },
+        {
+          "beat": 176,
+          "value": 3000,
+          "curve": "exponential"
+        },
+        {
+          "beat": 192,
+          "value": 500,
+          "curve": "exponential"
+        }
+      ]
+    },
+    {
+      "id": "auto-bells-reverb",
+      "trackId": "trk-catalysts-bells",
+      "param": "reverbWet",
+      "points": [
+        {
+          "beat": 33,
+          "value": 0.3,
+          "curve": "smooth"
+        },
+        {
+          "beat": 80,
+          "value": 0.5,
+          "curve": "smooth"
+        },
+        {
+          "beat": 130,
+          "value": 0.7,
+          "curve": "smooth"
+        },
+        {
+          "beat": 160,
+          "value": 0.9,
+          "curve": "smooth"
+        },
+        {
+          "beat": 192,
+          "value": 0.6,
+          "curve": "smooth"
+        }
+      ]
+    }
+  ],
+  "visualizationMode": "reaction-diffusion"
+}

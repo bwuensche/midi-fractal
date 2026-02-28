@@ -26,6 +26,7 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
 
   // Strings: DuoSynth for rich ensemble with two detuned voices
   const strings = new Tone.PolySynth(Tone.DuoSynth, {
+    maxPolyphony: 16,
     vibratoAmount: 0.15,
     vibratoRate: 5,
     voice0: {
@@ -111,6 +112,7 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
 
   // Pad: DuoSynth with very slow attack, high sustain, long release
   const pad = new Tone.PolySynth(Tone.DuoSynth, {
+    maxPolyphony: 16,
     vibratoAmount: 0.2,
     vibratoRate: 3,
     voice0: {

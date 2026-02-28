@@ -68,7 +68,7 @@ export class AudioPlayer {
       this.lastScheduledTime = -1;
       this.scheduleOffset = 0;
       for (const note of sortedNotes) {
-        this.scheduleNote(note, instrument, track.instrument, track.volume);
+        this.scheduleNote(note, instrument, track.instrument, track.volume ?? 0.8);
       }
     }
 
