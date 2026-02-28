@@ -20,7 +20,14 @@ import type {
   VisualizationType,
   Section,
   SectionType,
+  CompositionBlueprint,
+  HarmonicEvent,
+  ArrangementDirective,
+  EnergyPoint,
+  VisualDirective,
+  Motif,
 } from '@midi-fractal/shared';
+import { getEnergyAtBeat, getScalePitches, pitchClass } from '@midi-fractal/shared';
 
 const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
 const COMPOSITIONS_DIR = join(process.cwd(), 'compositions');
@@ -454,5 +461,130 @@ export class CompositionState extends EventEmitter {
   getSectionAtBeat(beat: number): Section | null {
     if (!this.composition.sections) return null;
     return this.composition.sections.find(s => beat >= s.startBeat && beat < s.endBeat) ?? null;
+  }
+
+  // ── Blueprint ─────────────────────────────────────────────
+
+  setBlueprint(blueprint: CompositionBlueprint): void {
+    this.composition.blueprint = blueprint;
+    this.generateSectionsFromBlueprint(blueprint);
+    this.logAction('set_blueprint', `Set blueprint: "${blueprint.description}" (${blueprint.genre}, ${blueprint.mood})`);
+    this.emit('blueprint_change', blueprint);
+    this.emitChange();
+  }
+
+  getBlueprint(): CompositionBlueprint | undefined {
+    return this.composition.blueprint;
+  }
+
+  getHarmonicContext(startBeat: number, endBeat: number): {
+    chords: HarmonicEvent[];
+    key: KeySignature;
+    scalePitches: number[];
+    motifs: Motif[];
+    density: string;
+    dynamic: string;
+    energy: number;
+  } {
+    const blueprint = this.composition.blueprint;
+    const key = this.composition.metadata.key;
+    const scaleMode = key.mode === 'major' ? 'major' : 'minor';
+    const scalePitches = getScalePitches(key.root, scaleMode, 4);
+
+    if (!blueprint) {
+      return {
+        chords: [],
+        key,
+        scalePitches,
+        motifs: [],
+        density: 'moderate',
+        dynamic: 'mf',
+        energy: 0.5,
+      };
+    }
+
+    // Find chords that overlap the beat range
+    const chords = blueprint.harmonicRhythm.filter(
+      h => h.startBeat < endBeat && (h.startBeat + h.duration) > startBeat
+    );
+
+    // Find the arrangement directive covering the midpoint
+    const midBeat = (startBeat + endBeat) / 2;
+    const directive = blueprint.arrangement.find(
+      a => midBeat >= a.startBeat && midBeat < a.endBeat
+    );
+
+    // Sample energy at the midpoint
+    const energy = getEnergyAtBeat(blueprint.energyCurve, midBeat);
+
+    return {
+      chords,
+      key,
+      scalePitches,
+      motifs: blueprint.motifs,
+      density: directive?.density ?? 'moderate',
+      dynamic: directive?.dynamic ?? 'mf',
+      energy,
+    };
+  }
+
+  private generateSectionsFromBlueprint(blueprint: CompositionBlueprint): void {
+    // Clear existing sections
+    this.composition.sections = [];
+
+    for (const directive of blueprint.arrangement) {
+      const midBeat = (directive.startBeat + directive.endBeat) / 2;
+      const energy = getEnergyAtBeat(blueprint.energyCurve, midBeat);
+
+      // Sample energy at start and end to determine gradient
+      const startEnergy = getEnergyAtBeat(blueprint.energyCurve, directive.startBeat);
+      const endEnergy = getEnergyAtBeat(blueprint.energyCurve, directive.endBeat - 1);
+      const gradient = endEnergy - startEnergy;
+
+      // Infer section type from energy level and gradient
+      let sectionType: SectionType;
+      if (gradient > 0.15) {
+        sectionType = 'buildup';
+      } else if (gradient < -0.15) {
+        sectionType = 'breakdown';
+      } else if (energy >= 0.75) {
+        sectionType = directive.density === 'tutti' ? 'drop' : 'chorus';
+      } else if (energy <= 0.2) {
+        // Check position: early = intro, late = outro
+        const isLate = directive.endBeat > (blueprint.arrangement[blueprint.arrangement.length - 1].endBeat - 32);
+        sectionType = isLate ? 'outro' : 'intro';
+      } else if (energy <= 0.45) {
+        sectionType = 'verse';
+      } else {
+        sectionType = 'bridge';
+      }
+
+      // Find matching visual directive
+      const visualDirective = blueprint.visualNarrative.find(
+        v => v.startBeat <= midBeat && v.endBeat > midBeat
+      );
+
+      // Generate a readable name
+      const typeCounts = this.composition.sections!.filter(s => s.type === sectionType).length;
+      const name = typeCounts > 0
+        ? `${sectionType.charAt(0).toUpperCase() + sectionType.slice(1)} ${typeCounts + 1}`
+        : sectionType.charAt(0).toUpperCase() + sectionType.slice(1);
+
+      const section: Section = {
+        id: crypto.randomUUID(),
+        name,
+        type: sectionType,
+        startBeat: directive.startBeat,
+        endBeat: directive.endBeat,
+        energyLevel: energy,
+        visualMode: visualDirective?.mode,
+        visualTheme: visualDirective?.theme,
+      };
+
+      this.composition.sections!.push(section);
+    }
+
+    // Sort by startBeat
+    this.composition.sections!.sort((a, b) => a.startBeat - b.startBeat);
   }
 }

@@ -9,6 +9,7 @@ import { registerCompositionTools } from './composition-tools.js';
 import { registerVisualTools } from './visual-tools.js';
 import { registerAutomationTools } from './automation-tools.js';
 import { registerSectionTools } from './section-tools.js';
+import { registerBlueprintTools } from './blueprint-tools.js';
 
 export function registerAllTools(
   server: McpServer,
@@ -23,4 +24,5 @@ export function registerAllTools(
   registerVisualTools(server, state, bridge);
   registerAutomationTools(server, state, bridge);
   registerSectionTools(server, state, bridge);
+  registerBlueprintTools(server, state, bridge);
 }

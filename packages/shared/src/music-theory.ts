@@ -1,5 +1,5 @@
 import { NOTE_NAMES, FLAT_TO_SHARP, MIDI_MIN, MIDI_MAX, TEMPO_MIN, TEMPO_MAX } from './constants.js';
-import type { ChordQuality, ChordSpec, KeySignature, RomanNumeral } from './types.js';
+import type { ChordQuality, ChordSpec, KeySignature, RomanNumeral, Motif, MotifVariation, EnergyPoint } from './types.js';
 
 // ── Note Name / Pitch Conversion ────────────────────────────
 
@@ -151,4 +151,103 @@ export function resolveChord(
     return resolved;
   }
   return chord;
+}
+
+// ── Motif Variations ──────────────────────────────────────
+
+/**
+ * Apply a variation to a motif starting at a given root pitch.
+ * Returns an array of { pitch, duration } for each note in the motif.
+ */
+export function applyMotifVariation(
+  motif: Motif,
+  variation: MotifVariation,
+  rootPitch: number,
+): { pitch: number; duration: number }[] {
+  let intervals = [...motif.intervals];
+  let rhythm = [...motif.rhythm];
+
+  switch (variation) {
+    case 'exact':
+      break;
+    case 'retrograde':
+      intervals = intervals.slice().reverse();
+      rhythm = rhythm.slice().reverse();
+      break;
+    case 'inverted':
+      intervals = intervals.map(i => -i);
+      break;
+    case 'augmented':
+      rhythm = rhythm.map(d => d * 2);
+      break;
+    case 'diminished':
+      rhythm = rhythm.map(d => d / 2);
+      break;
+  }
+
+  const len = Math.min(intervals.length, rhythm.length);
+  const result: { pitch: number; duration: number }[] = [];
+
+  for (let i = 0; i < len; i++) {
+    result.push({
+      pitch: Math.max(0, Math.min(127, rootPitch + intervals[i])),
+      duration: rhythm[i],
+    });
+  }
+
+  return result;
+}
+
+// ── Energy Curve Evaluation ──────────────────────────────
+
+/**
+ * Evaluate the energy level at a given beat using binary search + interpolation.
+ * Returns 0 if the curve is empty or beat is before the first point.
+ */
+export function getEnergyAtBeat(curve: EnergyPoint[], beat: number): number {
+  if (curve.length === 0) return 0;
+
+  // Before the first point
+  if (beat <= curve[0].beat) return curve[0].energy;
+
+  // After or at the last point
+  if (beat >= curve[curve.length - 1].beat) return curve[curve.length - 1].energy;
+
+  // Binary search for the interval containing 'beat'
+  let lo = 0;
+  let hi = curve.length - 1;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (curve[mid].beat <= beat) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+
+  const p0 = curve[lo];
+  const p1 = curve[hi];
+  const span = p1.beat - p0.beat;
+  if (span <= 0) return p0.energy;
+
+  const t = (beat - p0.beat) / span;
+
+  // Interpolate based on the target point's curve mode
+  switch (p1.curve) {
+    case 'step':
+      return p0.energy;
+    case 'linear':
+      return p0.energy + (p1.energy - p0.energy) * t;
+    case 'exponential': {
+      const safeA = Math.max(0.001, p0.energy);
+      const safeB = Math.max(0.001, p1.energy);
+      return safeA * Math.pow(safeB / safeA, t);
+    }
+    case 'smooth': {
+      const s = t * t * (3 - 2 * t);
+      return p0.energy + (p1.energy - p0.energy) * s;
+    }
+    default:
+      return p0.energy + (p1.energy - p0.energy) * t;
+  }
 }

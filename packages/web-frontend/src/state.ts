@@ -1,9 +1,10 @@
-import type { AgentVisuals, Composition, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
+import type { AgentVisuals, Composition, CompositionBlueprint, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
 
 export type StateUpdateCallback = (composition: Composition) => void;
 export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
 export type ConnectionCallback = (connected: boolean) => void;
 export type AgentVisualsCallback = (visuals: AgentVisuals) => void;
+export type BlueprintCallback = (blueprint: CompositionBlueprint) => void;
 
 export class StateManager {
   private ws: WebSocket | null = null;
@@ -17,6 +18,7 @@ export class StateManager {
   private agentVisualsListeners: AgentVisualsCallback[] = [];
   private themeListeners: ((themeId: string) => void)[] = [];
   private visualizationModeListeners: ((mode: VisualizationType) => void)[] = [];
+  private blueprintListeners: BlueprintCallback[] = [];
 
   private url: string;
 
@@ -92,6 +94,9 @@ export class StateManager {
       case 'visualization_mode':
         this.visualizationModeListeners.forEach((cb) => cb(msg.mode));
         break;
+      case 'blueprint_update':
+        this.blueprintListeners.forEach((cb) => cb(msg.blueprint));
+        break;
     }
   }
 
@@ -135,6 +140,10 @@ export class StateManager {
     this.visualizationModeListeners.push(cb);
   }
 
+  onBlueprintUpdate(cb: BlueprintCallback) {
+    this.blueprintListeners.push(cb);
+  }
+
   send(msg: object) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -149,5 +158,6 @@ export class StateManager {
     this.agentVisualsListeners = [];
     this.themeListeners = [];
     this.visualizationModeListeners = [];
+    this.blueprintListeners = [];
   }
 }

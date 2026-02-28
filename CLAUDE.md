@@ -150,6 +150,90 @@ Generate arpeggiated notes from a chord specification. Chords can be Roman numer
 
 Params: `trackId`, `chord`, `startBeat`, `beats`, `pattern` (`up`/`down`/`updown`/`random`), `noteDuration` (default 0.25), `octave`, `velocity`, `octaveSpan` (1-4).
 
+## Compositional Blueprints
+
+A Compositional Blueprint is a machine-readable song plan the composer creates BEFORE any notes are written. It describes the entire composition's structure, harmonic rhythm, energy arc, motifs, and visual narrative. Every agent reads the blueprint before writing their part, ensuring cross-track coherence. The blueprint also auto-generates sections and can drive automation generation.
+
+### Blueprint Types
+
+| Type | Purpose | Key Fields |
+|------|---------|------------|
+| `CompositionBlueprint` | Top-level container | `id`, `description`, `genre`, `mood` |
+| `HarmonicEvent` | Chord at a beat position | `chord`, `startBeat`, `duration` |
+| `Motif` | Reusable melodic/rhythmic idea | `id`, `name`, `intervals` (semitone offsets), `rhythm` (beat durations), `character` |
+| `MotifVariation` | Transform applied to a motif | `'exact'` \| `'augmented'` \| `'diminished'` \| `'retrograde'` \| `'inverted'` |
+| `ArrangementDirective` | Instrumentation + density for a range | `startBeat`, `endBeat`, `instruments`, `density` (sparse/moderate/dense/tutti), `dynamic` (pp/p/mp/mf/f/ff) |
+| `EnergyPoint` | Energy level at a beat | `beat`, `energy` (0-1), `curve` (interpolation mode) |
+| `VisualDirective` | Visual overrides for a range | `startBeat`, `endBeat`, `mode?`, `theme?` |
+
+The `Composition` type has an optional `blueprint?: CompositionBlueprint` field.
+
+### MCP Tools (6 tools)
+
+### `set_blueprint`
+Creates the entire song plan. Auto-generates `Section[]` from arrangement directives + energy curve. Must be called before any notes are written.
+
+Params: `description`, `genre`, `mood`, `harmonicRhythm[]`, `energyCurve[]`, `motifs[]`, `arrangement[]`, `visualNarrative[]`.
+
+### `get_blueprint`
+Returns the full blueprint. Key cross-agent coordination tool — teammates call this to understand the song plan before writing their parts.
+
+### `get_harmonic_context`
+Context-aware query for a beat range. Returns everything an agent needs to write musically coherent notes for that range.
+
+Params: `startBeat`, `endBeat`. Returns: `chords`, `key`, `scalePitches`, `motifs`, `density`, `dynamic`, `energy`.
+
+### `add_notes_from_motif`
+Generate notes from a named motif with optional variation. Resolves the motif from the blueprint and applies the specified transformation.
+
+Params: `trackId`, `motifId`, `startBeat`, `rootPitch`, `variation`, `velocityBase`.
+
+### `generate_section_automation`
+Auto-generate automation curves from the blueprint's energy curve. Maps energy values to parameter ranges for a beat range.
+
+Params: `trackId`, `startBeat`, `endBeat`, `params[]`, `intensity` (0-1).
+
+### `validate_composition`
+Check the composition against its blueprint. Returns a list of issues with `type`, `severity`, and `message` for structural problems (missing instruments, empty sections, harmonic mismatches, etc.).
+
+### Motif Variations
+
+| Variation | Transform | Effect |
+|-----------|-----------|--------|
+| `exact` | None | Play intervals and rhythm as-is from root pitch |
+| `retrograde` | Reverse order | Reverse the order of intervals and rhythm |
+| `inverted` | Negate intervals | Mirror intervals (negate each semitone offset) |
+| `augmented` | Double durations | Double all rhythm durations (slower) |
+| `diminished` | Halve durations | Halve all rhythm durations (faster) |
+
+### Energy Curve to Automation Mapping
+
+When `generate_section_automation` is called, energy values (0-1) map to parameter ranges:
+
+| Param | Energy 0 | Energy 1 |
+|-------|----------|----------|
+| `filterCutoff` | 200 Hz | 18000 Hz |
+| `volume` | 0.3 | 1.0 |
+| `reverbWet` | 0.1 | 0.8 |
+| `delayWet` | 0.0 | 0.5 |
+
+The `intensity` param (0-1) scales how dramatic the automation range is.
+
+### Blueprint to Section Auto-Generation
+
+`set_blueprint` auto-generates sections from arrangement directives + energy curve:
+- Section type inferred from energy gradient: ascending = buildup, descending = breakdown, high = chorus/drop, low = intro/outro, mid = verse
+- Energy level from curve midpoint of each directive's beat range
+- Visual mode/theme from matching `VisualDirective`
+
+### Agent Workflow
+
+1. Composer calls `set_blueprint` first (auto-generates sections)
+2. Teammates call `get_harmonic_context` before writing any notes
+3. All agents use `add_notes_from_motif` for thematic coherence
+4. Composer uses `generate_section_automation` for dynamics
+5. Composer uses `validate_composition` to check structural integrity
+
 ## Visual Themes (16 themes)
 
 Themes control fractal palette, glow colors, interior color, and the text overlay content/style. Set via `set_visual_theme` or auto-detected from instruments + mode + tempo.

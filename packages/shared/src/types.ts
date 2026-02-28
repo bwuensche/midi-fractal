@@ -116,6 +116,57 @@ export interface AutomationLane {
   points: AutomationPoint[];
 }
 
+// ── Blueprint Types ──────────────────────────────────────
+
+export interface HarmonicEvent {
+  chord: ChordSpec | RomanNumeral;
+  startBeat: number;
+  duration: number;
+}
+
+export interface Motif {
+  id: string;
+  name: string;
+  intervals: number[];     // relative semitone intervals from root, e.g. [0, 2, 4, 7, 4, 2]
+  rhythm: number[];        // durations in beats, e.g. [0.5, 0.5, 0.25, 0.75, 0.5, 0.5]
+  character: string;       // "main-theme" | "counter-melody" | "riff" | "hook" | "fill"
+}
+
+export type MotifVariation = 'exact' | 'augmented' | 'diminished' | 'retrograde' | 'inverted';
+
+export interface ArrangementDirective {
+  startBeat: number;
+  endBeat: number;
+  instruments: InstrumentType[];
+  density: 'sparse' | 'moderate' | 'dense' | 'tutti';
+  dynamic: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff';
+}
+
+export interface EnergyPoint {
+  beat: number;
+  energy: number;          // 0.0 - 1.0
+  curve: InterpolationMode;
+}
+
+export interface VisualDirective {
+  startBeat: number;
+  endBeat: number;
+  mode?: VisualizationType;
+  theme?: string;
+}
+
+export interface CompositionBlueprint {
+  id: string;
+  description: string;
+  genre: string;
+  mood: string;
+  harmonicRhythm: HarmonicEvent[];
+  energyCurve: EnergyPoint[];
+  motifs: Motif[];
+  arrangement: ArrangementDirective[];
+  visualNarrative: VisualDirective[];
+}
+
 export interface Composition {
   metadata: CompositionMetadata;
   tracks: Track[];
@@ -124,6 +175,7 @@ export interface Composition {
   automation?: AutomationLane[];
   visualizationMode?: VisualizationType;
   sections?: Section[];
+  blueprint?: CompositionBlueprint;
 }
 
 // ── WebSocket Message Types ─────────────────────────────────
@@ -158,6 +210,11 @@ export interface VisualizationModeMessage {
   mode: VisualizationType;
 }
 
+export interface BlueprintUpdateMessage {
+  type: 'blueprint_update';
+  blueprint: CompositionBlueprint;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
@@ -165,7 +222,8 @@ export type WSMessage =
   | CompositionListMessage
   | AgentVisualsUpdateMessage
   | ThemeUpdateMessage
-  | VisualizationModeMessage;
+  | VisualizationModeMessage
+  | BlueprintUpdateMessage;
 
 // ── Chord Types ─────────────────────────────────────────────
 

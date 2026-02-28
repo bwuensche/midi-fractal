@@ -37,6 +37,12 @@ export class WebSocketBridge {
                 mode: this.state.getVisualizationMode(),
             };
             ws.send(JSON.stringify(vizMsg));
+            // Send current blueprint to newly connected client
+            const blueprint = this.state.getBlueprint();
+            if (blueprint) {
+                const bpMsg = { type: 'blueprint_update', blueprint };
+                ws.send(JSON.stringify(bpMsg));
+            }
             // Handle incoming messages from client
             ws.on('message', (data) => {
                 try {
@@ -86,6 +92,11 @@ export class WebSocketBridge {
         // Broadcast visualization mode changes
         this.state.on('visualization_mode_change', (mode) => {
             const msg = { type: 'visualization_mode', mode: mode };
+            this.broadcast(msg);
+        });
+        // Broadcast blueprint changes
+        this.state.on('blueprint_change', (blueprint) => {
+            const msg = { type: 'blueprint_update', blueprint };
             this.broadcast(msg);
         });
         console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);

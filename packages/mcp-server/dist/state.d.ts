@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section } from '@midi-fractal/shared';
+import type { Composition, Track, Note, InstrumentType, KeySignature, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section, CompositionBlueprint, HarmonicEvent, Motif } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
     private currentTheme;
@@ -42,5 +42,17 @@ export declare class CompositionState extends EventEmitter {
     removeSection(sectionId: string): void;
     getSections(): Section[];
     getSectionAtBeat(beat: number): Section | null;
+    setBlueprint(blueprint: CompositionBlueprint): void;
+    getBlueprint(): CompositionBlueprint | undefined;
+    getHarmonicContext(startBeat: number, endBeat: number): {
+        chords: HarmonicEvent[];
+        key: KeySignature;
+        scalePitches: number[];
+        motifs: Motif[];
+        density: string;
+        dynamic: string;
+        energy: number;
+    };
+    private generateSectionsFromBlueprint;
 }
 //# sourceMappingURL=state.d.ts.map

@@ -74,6 +74,14 @@ function main() {
     controls.updateMode(mode);
   });
 
+  state.onBlueprintUpdate((blueprint) => {
+    mapper.updateEnergyCurve(blueprint.energyCurve);
+    if (blueprint.visualNarrative.length > 0) {
+      // Sections are auto-generated server-side and come via state_update
+      // but we wire the energy curve directly for smooth interpolation
+    }
+  });
+
   // Wire section-driven mode changes to renderer and controls
   mapper.onSectionModeChange((mode) => {
     renderer.setMode(mode);

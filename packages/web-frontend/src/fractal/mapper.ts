@@ -1,4 +1,4 @@
-import type { Composition, Note, VisualizationType, Section } from '../types';
+import type { Composition, Note, VisualizationType, Section, EnergyPoint } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
@@ -81,6 +81,9 @@ export class FractalMapper {
     chromaticAmount: 0.0,
   };
 
+  // Continuous energy curve from blueprint
+  private energyCurve: EnergyPoint[] = [];
+
   // Audio reactivity state
   private audioAnalysis: AudioAnalysis | null = null;
   private beatKick = 0; // Decaying beat impulse
@@ -125,6 +128,61 @@ export class FractalMapper {
 
   getPostParams(): { bloomIntensity: number; vignetteStrength: number; chromaticAmount: number } {
     return this.postParams;
+  }
+
+  updateEnergyCurve(curve: EnergyPoint[]): void {
+    this.energyCurve = curve;
+  }
+
+  private getEnergyFromCurve(beat: number): number {
+    const points = this.energyCurve;
+    if (points.length === 0) return -1;
+
+    // Before the first point — no curve data
+    if (beat < points[0].beat) return -1;
+
+    // After or at the last point — hold last value
+    if (beat >= points[points.length - 1].beat) {
+      return points[points.length - 1].energy;
+    }
+
+    // Binary search for the interval containing 'beat'
+    let lo = 0;
+    let hi = points.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (points[mid].beat <= beat) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+
+    const p0 = points[lo];
+    const p1 = points[hi];
+    const span = p1.beat - p0.beat;
+    if (span <= 0) return p0.energy;
+
+    const t = (beat - p0.beat) / span;
+
+    // Interpolate using the destination point's curve mode
+    switch (p1.curve) {
+      case 'step':
+        return p0.energy;
+      case 'linear':
+        return p0.energy + (p1.energy - p0.energy) * t;
+      case 'exponential': {
+        const safeA = Math.max(0.001, p0.energy);
+        const safeB = Math.max(0.001, p1.energy);
+        return safeA * Math.pow(safeB / safeA, t);
+      }
+      case 'smooth': {
+        const s = t * t * (3 - 2 * t);
+        return p0.energy + (p1.energy - p0.energy) * s;
+      }
+      default:
+        return p0.energy + (p1.energy - p0.energy) * t;
+    }
   }
 
   private applyModeDefaults(mode: VisualizationType): void {
@@ -389,8 +447,9 @@ export class FractalMapper {
     this.currentParams.audioBass = this.audioAnalysis?.bass ?? 0;
     this.currentParams.audioEnergy = this.audioAnalysis?.rms ?? 0;
 
-    // Compute post-processing params from section energy
-    const energy = this.currentSection?.energyLevel ?? 0.15;
+    // Compute post-processing params from energy curve (preferred) or section energy
+    const curveEnergy = this.getEnergyFromCurve(this.beatPosition);
+    const energy = curveEnergy >= 0 ? curveEnergy : (this.currentSection?.energyLevel ?? 0.15);
     this.postParams.bloomIntensity = lerp(0.15, 0.6, energy);
     this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
     this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);

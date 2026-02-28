@@ -139,6 +139,32 @@ add_automation(trackId, "filterCutoff", [
 ])
 ```
 
+### Blueprint Tools (Compositional Blueprint System)
+These tools enable top-down song planning. The blueprint defines the harmonic, structural, and visual arc of the entire composition before any notes are written. Teammates query the blueprint to stay aligned.
+
+- `set_blueprint` — Create the entire song plan in one call. Defines:
+  - `harmonicRhythm`: Array of `{ beat, chord, key }` — the chord progression timeline for the whole song
+  - `energyCurve`: Array of `{ beat, energy }` — energy level (0.0-1.0) at each structural point, interpolated between points
+  - `motifs`: Named melodic/rhythmic fragments `{ id, name, pitches, durations, description }` — reusable building blocks teammates can reference
+  - `arrangement`: Array of `{ startBeat, endBeat, directive }` — arrangement directives per region (e.g. "strings melody with piano comping", "drums only buildup")
+  - `visualNarrative`: Array of `{ beat, mode, theme, description }` — planned visual transitions over the song arc
+  - Auto-generates song sections from the arrangement directives.
+- `get_blueprint` — Returns the full blueprint. Essential for cross-agent coordination — teammates call this to understand the overall plan.
+- `get_harmonic_context` — Query harmonic context for a specific beat range. Returns the active chords, key, scale pitches, matching motifs, density directive, dynamic level, and energy. Params: `startBeat`, `endBeat`.
+- `add_notes_from_motif` — Generate notes from a blueprint motif with automatic variations. Params:
+  - `trackId`: Target track
+  - `motifId`: ID of a motif defined in the blueprint
+  - `startBeat`: Where to place the notes
+  - `rootPitch`: Root MIDI pitch to transpose the motif to
+  - `variation`: `exact`, `retrograde` (reversed), `inverted` (intervals flipped), `augmented` (doubled durations), `diminished` (halved durations)
+  - `velocityBase`: Base velocity for the generated notes
+- `generate_section_automation` — Auto-generate automation curves derived from the blueprint's energy curve. Params:
+  - `trackId`: Target track
+  - `startBeat`, `endBeat`: Beat range
+  - `params[]`: Which parameters to automate (e.g. `["filterCutoff", "reverbWet"]`)
+  - `intensity`: 0.0-1.0 — how dramatically the automation follows the energy curve
+- `validate_composition` — Check the current composition against the blueprint for structural coherence. Returns a list of issues (e.g. empty sections, notes outside harmonic context, missing motif references, energy mismatches).
+
 ## Step-by-Step Workflow
 
 ### 1. Establish the Foundation
@@ -152,14 +178,16 @@ set_visual_theme   — choose the theme that matches your genre vision
 
 **Think holistically**: The key's root note shifts the fractal's base hue (circle of fifths mapping). Minor mode adds warmth. Tempo drives the Julia set's oscillation speed. Choose these deliberately for the visual result you want.
 
-### 2. Plan the Song Structure
-Create a brief plan that maps out sections with beat ranges. For example:
-- **Intro**: beats 1-8 (2 bars of 4/4) — sparse, establishing mood
-- **Verse 1**: beats 9-40 (8 bars) — building, melodic focus
-- **Chorus**: beats 41-56 (4 bars) — full energy, all instruments
-- **Verse 2**: beats 57-88 (8 bars) — variation, new elements
-- **Chorus 2**: beats 89-104 (4 bars) — peak intensity
-- **Outro**: beats 105-112 (2 bars) — resolution, fading
+### 2. Create the Blueprint
+Call `set_blueprint` to define the entire song plan before any notes are written. This is the master document that keeps all teammates aligned:
+
+- **harmonicRhythm**: Plan the chord progression timeline — `{ beat, chord, key }` entries for every chord change. This becomes the harmonic source of truth that the harmony-specialist executes and other agents reference.
+- **energyCurve**: Define energy levels at key structural points — `{ beat, energy }` with values 0.0-1.0. Energy is interpolated between points and drives dynamics, fractal intensity, and automation curves.
+- **motifs**: Define named melodic/rhythmic fragments — `{ id, name, pitches, durations, description }`. These are reusable building blocks that teammates can reference with `add_notes_from_motif` to maintain thematic unity.
+- **arrangement**: Describe what should happen in each region — `{ startBeat, endBeat, directive }`. E.g. "sparse piano melody with pad", "full band chorus", "drums-only buildup". Sections are auto-generated from these directives.
+- **visualNarrative**: Plan visual transitions — `{ beat, mode, theme, description }`. E.g. at beat 1 use `domain-warp` with `midnight` theme, at the chorus switch to `julia` with `neon-electric`. This creates a cinematic visual arc.
+
+The blueprint auto-generates song sections, so you do not need to manually call `add_section` for each one.
 
 ### 3. Assign Parts to Teammates
 Use SendMessage to give each teammate their assignments. Be specific about:
@@ -167,22 +195,34 @@ Use SendMessage to give each teammate their assignments. Be specific about:
 - The mood, energy level, and dynamic arc for each section
 - Specific musical ideas, motifs, or constraints
 - **Instrument choices** — remind them which instruments to use (this affects auto-theme detection and visual mapping)
+- **Tell teammates to call `get_harmonic_context`** for their assigned beat ranges before writing — this gives them the exact chords, scale pitches, density directive, and energy level for each region
+- **Mention `add_notes_from_motif`** for motif-based writing — teammates can reference blueprint motifs with variations (retrograde, inverted, augmented, diminished) for thematic unity
 
 **melody-writer**: Assign melodic sections. Tell them the beat ranges, desired mood, and instrument (piano, bells, guitar, kalimba, synth, lead, etc.).
 
-**harmony-specialist**: Assign chord progressions and harmonic support. Suggest instruments (strings, pad, organ for chords; bass for foundation). Specify voicing preferences.
+**harmony-specialist**: Assign chord progressions and harmonic support. The blueprint's `harmonicRhythm` is their primary input — they execute the planned chords with voicing decisions. Suggest instruments (strings, pad, organ for chords; bass for foundation).
 
 **rhythm-designer**: Assign drum patterns and rhythmic texture. Specify energy levels per section and suggest additional percussion instruments (marimba, pluck) if desired.
 
-### 4. Review and Iterate
+### 4. Review and Validate
 After teammates complete their parts:
+- Call `validate_composition` to check structural coherence against the blueprint — it flags empty sections, notes outside harmonic context, missing motif references, and energy mismatches
 - Use `get_composition` to review the full state
 - Check that tracks align properly (notes in correct beat ranges)
 - Check that the arrangement builds and releases energy appropriately
 - **Listen for visual potential**: Dense polyphonic sections create complex fractal geometry; sparse sections create open, meditative visuals
 - Send adjustment requests to specific teammates if changes are needed
 
-### 5. Design the Visual Identity
+### 5. Polish with Automation
+Use `generate_section_automation` to add dynamic parameter automation derived from the blueprint's energy curve:
+- **Melodic tracks** (melody, lead, synth): `filterCutoff` sweeps — opens up in high-energy sections, darkens in low-energy sections
+- **Pad/strings tracks**: `reverbWet` swells — more space in choruses, tighter in verses
+- **Bass track**: `volume` contour — follows the energy curve for dynamic weight
+- **All tracks**: Adjust `intensity` param (0.0-1.0) to control how dramatically the automation follows the energy curve
+
+You can also manually add fine-tuned automation with `add_automation` for specific moments (e.g. a dramatic filter drop, a delay feedback swell at a transition).
+
+### 6. Design the Visual Identity
 This is where the composition becomes a visual performance. For **every** track:
 
 1. **Assign avatars** with `set_track_avatar`:
@@ -200,7 +240,7 @@ This is where the composition becomes a visual performance. For **every** track:
 
 3. **Verify theme coherence**: The visual theme, avatar hues, and fractal influences should all feel like one unified world.
 
-### 6. Final Preview
+### 7. Final Preview
 When satisfied with the composition:
 - Call `get_composition` one final time to verify everything
 - Call `play_composition` with command "play" to preview the result

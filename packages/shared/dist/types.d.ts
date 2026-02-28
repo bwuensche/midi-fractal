@@ -80,6 +80,48 @@ export interface AutomationLane {
     param: AutomatableParam;
     points: AutomationPoint[];
 }
+export interface HarmonicEvent {
+    chord: ChordSpec | RomanNumeral;
+    startBeat: number;
+    duration: number;
+}
+export interface Motif {
+    id: string;
+    name: string;
+    intervals: number[];
+    rhythm: number[];
+    character: string;
+}
+export type MotifVariation = 'exact' | 'augmented' | 'diminished' | 'retrograde' | 'inverted';
+export interface ArrangementDirective {
+    startBeat: number;
+    endBeat: number;
+    instruments: InstrumentType[];
+    density: 'sparse' | 'moderate' | 'dense' | 'tutti';
+    dynamic: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff';
+}
+export interface EnergyPoint {
+    beat: number;
+    energy: number;
+    curve: InterpolationMode;
+}
+export interface VisualDirective {
+    startBeat: number;
+    endBeat: number;
+    mode?: VisualizationType;
+    theme?: string;
+}
+export interface CompositionBlueprint {
+    id: string;
+    description: string;
+    genre: string;
+    mood: string;
+    harmonicRhythm: HarmonicEvent[];
+    energyCurve: EnergyPoint[];
+    motifs: Motif[];
+    arrangement: ArrangementDirective[];
+    visualNarrative: VisualDirective[];
+}
 export interface Composition {
     metadata: CompositionMetadata;
     tracks: Track[];
@@ -88,6 +130,7 @@ export interface Composition {
     automation?: AutomationLane[];
     visualizationMode?: VisualizationType;
     sections?: Section[];
+    blueprint?: CompositionBlueprint;
 }
 export interface StateUpdateMessage {
     type: 'state_update';
@@ -113,7 +156,11 @@ export interface VisualizationModeMessage {
     type: 'visualization_mode';
     mode: VisualizationType;
 }
-export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage | VisualizationModeMessage;
+export interface BlueprintUpdateMessage {
+    type: 'blueprint_update';
+    blueprint: CompositionBlueprint;
+}
+export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage | VisualizationModeMessage | BlueprintUpdateMessage;
 export type ChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'major7' | 'minor7' | 'dominant7' | 'sus2' | 'sus4';
 export interface ChordSpec {
     root: string;
