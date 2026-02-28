@@ -91,7 +91,7 @@ void main() {
   cellColor += u_glowColor * edgeGlow * bassGlow * glowPulse * 0.8;
 
   // Energy-reactive brightness boost
-  cellColor *= 1.05 + u_audioEnergy * 0.3;
+  cellColor = clamp(cellColor * (1.05 + u_audioEnergy * 0.3), vec3(0.0), vec3(1.0));
 
   gl_FragColor = vec4(cellColor, 1.0);
 }

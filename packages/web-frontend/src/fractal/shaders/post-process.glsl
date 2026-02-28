@@ -25,7 +25,8 @@ void main() {
   float chromatic = u_chromaticAmount * (1.0 + u_audioBass * 0.5);
   vec2 dir = uv - 0.5;
   float dist = length(dir);
-  vec2 offset = dir * dist * chromatic;
+  // Cap aberration offset to prevent excessive color separation at screen edges
+  vec2 offset = dir * min(dist * chromatic, 0.003);
 
   float r = texture2D(u_scene, uv + offset).r;
   float g = texture2D(u_scene, uv).g;
@@ -43,9 +44,9 @@ void main() {
       for (float y = -1.0; y <= 1.0; y += 1.0) {
         vec2 sampleUV = uv + vec2(x, y) * texel * step;
         vec3 s = texture2D(u_scene, sampleUV).rgb;
-        // Bright pass: only bloom bright areas
+        // Bright pass: bloom areas above luminance threshold
         float lum = dot(s, vec3(0.299, 0.587, 0.114));
-        float brightPass = smoothstep(0.5, 1.0, lum);
+        float brightPass = smoothstep(0.35, 0.85, lum);
         float w = 1.0 - 0.3 * (abs(x) + abs(y)); // center-weighted
         blurred += s * brightPass * w;
         total += w;
@@ -62,7 +63,7 @@ void main() {
   color *= vig;
 
   // ── Film Grain ────────────────────────────────────────
-  float grain = hash(uv * u_resolution + u_time * 100.0) * 0.04 - 0.02;
+  float grain = hash(uv * u_resolution + mod(u_time, 10.0) * 3.0) * 0.04 - 0.02;
   color += grain;
 
   color = clamp(color, 0.0, 1.0);

@@ -219,8 +219,8 @@ export class FractalMapper {
   updateBeat(beat: number) {
     this.beatPosition = beat;
 
-    // Detect section transitions
-    const newSection = this.sections.find(s => beat >= s.startBeat && beat < s.endBeat) ?? null;
+    // Detect section transitions (endBeat is inclusive to cover the boundary beat)
+    const newSection = this.sections.find(s => beat >= s.startBeat && beat <= s.endBeat) ?? null;
     if (newSection !== this.currentSection) {
       this.currentSection = newSection;
       if (newSection) {
@@ -288,11 +288,11 @@ export class FractalMapper {
     // Audio-reactive zoom: bass breathing + beat kick
     this.currentParams.zoom *= this.audioZoomPulse * (1.0 + this.beatKick);
     this.beatKick *= 0.85; // Exponential decay
-    // RMS → iteration count boost (louder = more fractal detail)
-    const rmsBoost = (this.audioAnalysis?.rms ?? 0) * 50;
-    this.currentParams.maxIterations = Math.round(
+    // RMS → iteration count boost (louder = more fractal detail), capped
+    const rmsBoost = (this.audioAnalysis?.rms ?? 0) * 30;
+    this.currentParams.maxIterations = Math.min(500, Math.round(
       lerp(this.currentParams.maxIterations, this.targetParams.maxIterations, t) + rmsBoost
-    );
+    ));
     this.currentParams.colorShift = lerp(this.currentParams.colorShift, this.targetParams.colorShift, t);
     if (this.agentInfluence) {
       this.currentParams.colorShift += this.agentInfluence.colorShiftDelta;
@@ -303,6 +303,8 @@ export class FractalMapper {
     if (this.audioAnalysis) {
       this.currentParams.colorShift += (this.audioAnalysis.spectralCentroid - 0.5) * 0.01;
     }
+    // Wrap colorShift to prevent unbounded growth (palette uses fract() anyway)
+    this.currentParams.colorShift = ((this.currentParams.colorShift % 1.0) + 1.0) % 1.0;
     this.currentParams.colorCycles = lerp(this.currentParams.colorCycles, this.targetParams.colorCycles, t);
 
     // Lerp palette colors
@@ -393,15 +395,15 @@ export class FractalMapper {
     this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
     this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);
 
-    // Section energy also modulates fractal params
+    // Section energy also modulates fractal params (additive to avoid stacking with audio zoom)
     if (this.currentSection) {
       const e = this.currentSection.energyLevel;
-      // Higher energy = more zoom amplitude
-      this.currentParams.zoom *= lerp(1.0, 1.15, e);
-      // Higher energy = more color cycles
-      this.currentParams.colorCycles *= lerp(1.0, 1.3, e);
-      // Higher energy = more iterations
-      this.currentParams.maxIterations = Math.round(this.currentParams.maxIterations * lerp(1.0, 1.2, e));
+      // Higher energy = more zoom amplitude (additive, not multiplicative)
+      this.currentParams.zoom += this.targetParams.zoom * (e * 0.15);
+      // Higher energy = more color cycles (clamped)
+      this.currentParams.colorCycles = Math.min(4.0, this.currentParams.colorCycles * lerp(1.0, 1.3, e));
+      // Higher energy = more iterations (capped)
+      this.currentParams.maxIterations = Math.min(500, Math.round(this.currentParams.maxIterations * lerp(1.0, 1.2, e)));
     }
 
     this.currentParams.time += dt;

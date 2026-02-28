@@ -108,7 +108,7 @@ void main() {
   color = mix(color, color * 0.7 + u_interiorColor * 0.3, outerShade * 0.3);
 
   // Energy-reactive brightness boost
-  color *= 1.05 + u_audioEnergy * 0.3;
+  color = clamp(color * (1.05 + u_audioEnergy * 0.3), vec3(0.0), vec3(1.0));
 
   gl_FragColor = vec4(color, 1.0);
 }

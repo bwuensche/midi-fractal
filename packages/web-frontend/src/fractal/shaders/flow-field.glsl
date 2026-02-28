@@ -72,6 +72,7 @@ void main() {
   // We compute this as a clamped value
   // In WebGL 1.0 we must compare in the loop
   int iterDiv5 = u_maxIterations / 5;
+  if (iterDiv5 < 1) iterDiv5 = 1;
 
   // Trace streamline from this pixel
   vec2 pos = p;
@@ -118,7 +119,7 @@ void main() {
   color = mix(color, u_interiorColor, interiorBlend * 0.5);
 
   // Energy-reactive brightness boost
-  color *= 1.05 + u_audioEnergy * 0.3;
+  color = clamp(color * (1.05 + u_audioEnergy * 0.3), vec3(0.0), vec3(1.0));
 
   gl_FragColor = vec4(color, 1.0);
 }

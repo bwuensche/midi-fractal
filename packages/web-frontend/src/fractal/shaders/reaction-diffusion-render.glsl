@@ -45,7 +45,7 @@ void main() {
   float B = state.g;
 
   // Map chemical concentrations through palette
-  float concentration = B - A * 0.5;
+  float concentration = clamp(B - A * 0.5, 0.0, 1.0);
   float t = u_colorShift + concentration * u_colorCycles * 2.0;
   vec3 color = palette(t);
 
@@ -66,7 +66,7 @@ void main() {
   color = mix(color, u_interiorColor, interiorBlend * 0.5);
 
   // Energy-reactive brightness boost
-  color *= 1.05 + u_audioEnergy * 0.3;
+  color = clamp(color * (1.05 + u_audioEnergy * 0.3), vec3(0.0), vec3(1.0));
 
   gl_FragColor = vec4(color, 1.0);
 }

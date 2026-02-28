@@ -60,13 +60,14 @@ void main() {
   float dA = Da * lapA - ABB + f * (1.0 - A);
   float dB = Db * lapB + ABB - (f + k) * B;
 
-  // Euler integration step
-  float dt = 1.0;
+  // Euler integration step (dt=1.0 is unstable for Gray-Scott; use smaller step)
+  float dt = 0.8;
   float newA = A + dA * dt;
   float newB = B + dB * dt;
 
-  // Beat-triggered perturbation: inject chemical B when bass is strong
-  if (u_audioBass > 0.5) {
+  // Beat-triggered perturbation: inject chemical B scaled by bass strength
+  float injectStrength = max(0.0, u_audioBass - 0.3) / 0.7;
+  if (injectStrength > 0.0) {
     // Create injection points based on time
     float t = u_time * 0.5;
     vec2 injectPos1 = vec2(0.5 + 0.3 * sin(t), 0.5 + 0.3 * cos(t * 1.3));
@@ -79,7 +80,7 @@ void main() {
     float inject3 = smoothstep(injectRadius, 0.0, length(uv - injectPos3));
 
     float inject = max(max(inject1, inject2), inject3);
-    newB = max(newB, inject * (u_audioBass - 0.3));
+    newB = max(newB, inject * injectStrength);
   }
 
   // Clamp to valid range

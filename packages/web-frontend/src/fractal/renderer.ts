@@ -75,6 +75,12 @@ export class FractalRenderer {
   private postProgram: ProgramInfo | null = null;
   private postInitialized: boolean = false;
 
+  // Vertex buffer reference for explicit rebinding between passes
+  private vertexBuffer: WebGLBuffer | null = null;
+
+  // Bound resize listener for proper cleanup
+  private resizeListener = () => this.resize();
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl');
@@ -83,7 +89,7 @@ export class FractalRenderer {
 
     this.setupGeometry();
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this.resizeListener);
   }
 
   private getFragmentSource(mode: VisualizationType): string {
@@ -129,8 +135,12 @@ export class FractalRenderer {
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
     gl.linkProgram(program);
+    // Shaders can be deleted after linking (they remain attached until program is deleted)
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
       throw new Error(`Program link error: ${info}`);
     }
 
@@ -159,6 +169,7 @@ export class FractalRenderer {
       -1, -1,  1, -1,  -1, 1,
       -1,  1,  1, -1,   1, 1,
     ]), gl.STATIC_DRAW);
+    this.vertexBuffer = buffer;
   }
 
   private resize() {
@@ -284,8 +295,11 @@ export class FractalRenderer {
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
     gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
       throw new Error(`Post-process program link error: ${info}`);
     }
 
@@ -330,7 +344,8 @@ export class FractalRenderer {
 
     gl.useProgram(this.postProgram.program);
 
-    // Bind vertex attribute
+    // Explicitly rebind vertex buffer before setting attributes (may have changed between passes)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
     const posLoc = gl.getAttribLocation(this.postProgram.program, 'a_position');
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
@@ -503,6 +518,6 @@ export class FractalRenderer {
     this.stopLoop();
     this.cleanupReactionDiffusion();
     this.cleanupPostProcessing();
-    window.removeEventListener('resize', () => this.resize());
+    window.removeEventListener('resize', this.resizeListener);
   }
 }

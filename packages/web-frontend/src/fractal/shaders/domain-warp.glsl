@@ -90,10 +90,10 @@ void main() {
   vec3 color = palette(t);
 
   // Detect ridge lines (where noise gradient is steep)
-  float eps = 0.01 / u_zoom;
+  float eps = max(0.01 / u_zoom, 1e-5);
   float nx = fbmOctaves(p + warpStrength * r + vec2(eps, 0.0), octaves);
   float ny = fbmOctaves(p + warpStrength * r + vec2(0.0, eps), octaves);
-  float ridge = length(vec2(nx - n, ny - n)) / eps;
+  float ridge = clamp(length(vec2(nx - n, ny - n)) / eps, 0.0, 4.0);
 
   // Glow along ridge lines
   float glowPulse = 1.0 + 0.1 * sin(u_time * 0.2);
@@ -102,11 +102,11 @@ void main() {
   color += u_glowColor * ridgeGlow * 0.6 * glowPulse * bassGlow;
 
   // Blend toward interior color in low-warp regions
-  float interiorBlend = smoothstep(0.6, 0.2, length(r - q));
+  float interiorBlend = smoothstep(0.2, 0.6, length(r - q));
   color = mix(color, u_interiorColor, interiorBlend * 0.3);
 
   // Energy-reactive brightness boost
-  color *= 1.05 + u_audioEnergy * 0.3;
+  color = clamp(color * (1.05 + u_audioEnergy * 0.3), vec3(0.0), vec3(1.0));
 
   gl_FragColor = vec4(color, 1.0);
 }
