@@ -1,6 +1,7 @@
 import type { Composition, Note } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
+import { VISUAL_THEMES, getThemeForComposition } from '@midi-fractal/shared';
 
 // Circle of fifths mapping: note name -> hue position 0-1
 const CIRCLE_OF_FIFTHS: Record<string, number> = {
@@ -23,6 +24,16 @@ const CIRCLE_OF_FIFTHS: Record<string, number> = {
   'F': 11 / 12,
 };
 
+// Default cosmic palette values
+const COSMIC_PALETTE: [number, number, number][] = [
+  [0.035, 0.045, 0.16],
+  [0.08, 0.2, 0.6],
+  [0.35, 0.15, 0.55],
+  [0.85, 0.7, 0.22],
+  [1.0, 1.0, 1.0],
+  [0.035, 0.045, 0.16],
+];
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
@@ -36,12 +47,43 @@ export class FractalMapper {
     colorCycles: 1.5,
     juliaC: [-0.4, 0.6],
     time: 0.0,
+    palette: COSMIC_PALETTE.map(c => [...c] as [number, number, number]),
+    interiorColor: [0.02, 0.03, 0.08],
+    glowColor: [0.12, 0.08, 0.2],
   };
 
-  private targetParams: FractalParams = { ...this.currentParams };
+  private targetParams: FractalParams = {
+    ...this.currentParams,
+    center: [...this.currentParams.center] as [number, number],
+    juliaC: [...this.currentParams.juliaC] as [number, number],
+    palette: COSMIC_PALETTE.map(c => [...c] as [number, number, number]),
+    interiorColor: [0.02, 0.03, 0.08],
+    glowColor: [0.12, 0.08, 0.2],
+  };
+
   private beatPosition = 0;
   private lerpFactor = 0.02;
   private agentInfluence: FractalInfluenceResult | null = null;
+  private manualTheme: string | null = null;
+  private currentThemeId: string = 'cosmic';
+
+  setTheme(themeId: string): void {
+    if (themeId === 'auto') {
+      this.manualTheme = null;
+    } else {
+      this.manualTheme = themeId;
+    }
+    this.applyTheme(themeId === 'auto' ? this.currentThemeId : themeId);
+  }
+
+  private applyTheme(themeId: string): void {
+    const theme = VISUAL_THEMES.get(themeId);
+    if (!theme) return;
+    this.currentThemeId = themeId;
+    this.targetParams.palette = theme.palette.map(s => [...s.color] as [number, number, number]);
+    this.targetParams.interiorColor = [...theme.interiorColor] as [number, number, number];
+    this.targetParams.glowColor = [...theme.glowColor] as [number, number, number];
+  }
 
   updateFromComposition(composition: Composition) {
     const allNotes = this.getActiveNotes(composition);
@@ -86,6 +128,16 @@ export class FractalMapper {
     const mode = composition.metadata.key.mode;
     // Minor adds warm shift
     this.targetParams.colorShift = hue + (mode === 'minor' ? 0.1 : 0);
+
+    // Auto-detect theme when no manual theme is set
+    if (!this.manualTheme) {
+      const instruments = composition.tracks.map(t => t.instrument);
+      const tempo = composition.metadata.tempo;
+      const autoTheme = getThemeForComposition(instruments, mode, tempo);
+      if (autoTheme.id !== this.currentThemeId) {
+        this.applyTheme(autoTheme.id);
+      }
+    }
   }
 
   updateBeat(beat: number) {
@@ -116,6 +168,39 @@ export class FractalMapper {
       this.currentParams.colorShift += this.agentInfluence.colorShiftDelta;
     }
     this.currentParams.colorCycles = lerp(this.currentParams.colorCycles, this.targetParams.colorCycles, t);
+
+    // Lerp palette colors
+    if (this.currentParams.palette && this.targetParams.palette) {
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 3; j++) {
+          this.currentParams.palette[i][j] = lerp(
+            this.currentParams.palette[i][j],
+            this.targetParams.palette[i][j],
+            t
+          );
+        }
+      }
+    }
+    // Lerp interior color
+    if (this.currentParams.interiorColor && this.targetParams.interiorColor) {
+      for (let j = 0; j < 3; j++) {
+        this.currentParams.interiorColor[j] = lerp(
+          this.currentParams.interiorColor[j],
+          this.targetParams.interiorColor[j],
+          t
+        );
+      }
+    }
+    // Lerp glow color
+    if (this.currentParams.glowColor && this.targetParams.glowColor) {
+      for (let j = 0; j < 3; j++) {
+        this.currentParams.glowColor[j] = lerp(
+          this.currentParams.glowColor[j],
+          this.targetParams.glowColor[j],
+          t
+        );
+      }
+    }
 
     // Julia C parameter driven by beat and tempo
     const tempoFactor = 0.03;

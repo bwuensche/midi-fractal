@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage } from '@midi-fractal/shared';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
 
 const WS_PORT = 9900;
@@ -33,6 +33,13 @@ export class WebSocketBridge {
         visuals: this.state.getAgentVisuals(),
       };
       ws.send(JSON.stringify(visualsMsg));
+
+      // Send current theme to newly connected client
+      const themeMsg: ThemeUpdateMessage = {
+        type: 'theme_update',
+        themeId: this.state.getTheme(),
+      };
+      ws.send(JSON.stringify(themeMsg));
 
       // Handle incoming messages from client
       ws.on('message', (data) => {
@@ -75,6 +82,12 @@ export class WebSocketBridge {
     // Broadcast agent visuals updates
     this.state.on('visuals_change', (visuals) => {
       this.broadcast({ type: 'agent_visuals_update', visuals });
+    });
+
+    // Broadcast theme changes
+    this.state.on('theme_change', (themeId: string) => {
+      const msg: ThemeUpdateMessage = { type: 'theme_update', themeId };
+      this.broadcast(msg);
     });
 
     console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);

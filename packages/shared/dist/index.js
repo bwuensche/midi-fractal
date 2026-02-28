@@ -1,4 +1,6 @@
 export * from './types.js';
 export * from './constants.js';
 export * from './music-theory.js';
+export * from './avatar-presets.js';
+export * from './visual-themes.js';
 //# sourceMappingURL=index.js.map

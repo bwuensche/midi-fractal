@@ -8,7 +8,10 @@ export interface Note {
   trackId: string;
 }
 
-export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums';
+export type InstrumentType =
+  | 'piano' | 'strings' | 'bass' | 'synth' | 'drums'
+  | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead'
+  | 'brass' | 'woodwind' | 'marimba' | 'harp';
 
 export interface Track {
   id: string;
@@ -95,12 +98,18 @@ export interface AgentVisualsUpdateMessage {
   visuals: AgentVisuals;
 }
 
+export interface ThemeUpdateMessage {
+  type: 'theme_update';
+  themeId: string;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
   | BeatPositionMessage
   | CompositionListMessage
-  | AgentVisualsUpdateMessage;
+  | AgentVisualsUpdateMessage
+  | ThemeUpdateMessage;
 
 // ── Chord Types ─────────────────────────────────────────────
 

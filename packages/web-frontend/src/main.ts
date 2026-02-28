@@ -45,6 +45,10 @@ function main() {
     agentLayer.updateVisuals(visuals);
   });
 
+  state.onThemeUpdate((themeId) => {
+    mapper.setTheme(themeId);
+  });
+
   // 6. Wire playback commands -> audio player
   state.onPlaybackCommand((command) => {
     switch (command) {

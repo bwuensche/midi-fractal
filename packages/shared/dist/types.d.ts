@@ -5,7 +5,7 @@ export interface Note {
     velocity: number;
     trackId: string;
 }
-export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums';
+export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp';
 export interface Track {
     id: string;
     name: string;
@@ -77,7 +77,11 @@ export interface AgentVisualsUpdateMessage {
     type: 'agent_visuals_update';
     visuals: AgentVisuals;
 }
-export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage;
+export interface ThemeUpdateMessage {
+    type: 'theme_update';
+    themeId: string;
+}
+export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage;
 export type ChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'major7' | 'minor7' | 'dominant7' | 'sus2' | 'sus4';
 export interface ChordSpec {
     root: string;

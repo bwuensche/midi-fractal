@@ -35,6 +35,7 @@ function defaultComposition(): Composition {
 
 export class CompositionState extends EventEmitter {
   private composition: Composition;
+  private currentTheme: string = 'auto';
 
   constructor() {
     super();
@@ -304,7 +305,28 @@ export class CompositionState extends EventEmitter {
       bass: 200,
       synth: 160,
       drums: 20,
+      organ: 30,
+      bells: 180,
+      pluck: 90,
+      pad: 240,
+      lead: 320,
+      brass: 50,
+      woodwind: 120,
+      marimba: 60,
+      harp: 300,
     };
     return hueMap[track.instrument];
+  }
+
+  // ── Theme Management ──────────────────────────────────────
+
+  getTheme(): string {
+    return this.currentTheme;
+  }
+
+  setTheme(themeId: string): void {
+    this.currentTheme = themeId;
+    this.logAction('set_theme', `Set visual theme to "${themeId}"`);
+    this.emit('theme_change', themeId);
   }
 }

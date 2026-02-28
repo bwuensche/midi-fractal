@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType } from '../types';
-import { createInstruments, isDrumKit, type Instrument } from './instruments';
+import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager } from './effects';
 
 export type BeatCallback = (beat: number) => void;
@@ -104,21 +104,31 @@ export class AudioPlayer {
     const eventId = Tone.getTransport().schedule((time) => {
       try {
         if (type === 'drums' && isDrumKit(instrument)) {
-          // Low pitches -> membrane (kick), high pitches -> noise (hi-hat/snare)
-          if (note.pitch < 50) {
+          if (note.pitch < 40) {
             instrument.membrane.triggerAttackRelease(
               midiToNoteName(note.pitch),
               durationInBeats,
               time,
               (note.velocity / 127) * volume
             );
-          } else {
+          } else if (note.pitch <= 70) {
             instrument.noise.triggerAttackRelease(
               durationInBeats,
               time,
               (note.velocity / 127) * volume
             );
+          } else {
+            // MetalSynth uses frequency in Hz
+            const freq = Tone.Frequency(note.pitch, 'midi').toFrequency();
+            instrument.metal.triggerAttackRelease(
+              freq as unknown as string,
+              durationInBeats,
+              time,
+              (note.velocity / 127) * volume
+            );
           }
+        } else if (isPluckSynth(instrument)) {
+          instrument.triggerAttack(midiToNoteName(note.pitch), time);
         } else if (!isDrumKit(instrument)) {
           instrument.triggerAttackRelease(
             midiToNoteName(note.pitch),
@@ -151,6 +161,7 @@ export class AudioPlayer {
       if (isDrumKit(inst)) {
         inst.noise.dispose();
         inst.membrane.dispose();
+        inst.metal.dispose();
       } else {
         inst.dispose();
       }

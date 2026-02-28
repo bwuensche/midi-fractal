@@ -9,27 +9,24 @@ uniform int u_maxIterations;
 uniform float u_colorShift;
 uniform float u_colorCycles;
 uniform float u_time;
+uniform vec3 u_palette[6];
+uniform vec3 u_interiorColor;
+uniform vec3 u_glowColor;
 
-vec3 cosmicPalette(float t) {
+vec3 palette(float t) {
   t = fract(t);
-  vec3 c0 = vec3(0.035, 0.045, 0.16);
-  vec3 c1 = vec3(0.08, 0.2, 0.6);
-  vec3 c2 = vec3(0.35, 0.15, 0.55);
-  vec3 c3 = vec3(0.85, 0.7, 0.22);
-  vec3 c4 = vec3(1.0, 1.0, 1.0);
-  vec3 c5 = vec3(0.035, 0.045, 0.16);
-
+  // Interpolate between 6 color stops at positions 0.0, 0.2, 0.35, 0.55, 0.75, 1.0
   vec3 color;
   if (t < 0.2) {
-    color = mix(c0, c1, t / 0.2);
+    color = mix(u_palette[0], u_palette[1], t / 0.2);
   } else if (t < 0.35) {
-    color = mix(c1, c2, (t - 0.2) / 0.15);
+    color = mix(u_palette[1], u_palette[2], (t - 0.2) / 0.15);
   } else if (t < 0.55) {
-    color = mix(c2, c3, (t - 0.35) / 0.2);
+    color = mix(u_palette[2], u_palette[3], (t - 0.35) / 0.2);
   } else if (t < 0.75) {
-    color = mix(c3, c4, (t - 0.55) / 0.2);
+    color = mix(u_palette[3], u_palette[4], (t - 0.55) / 0.2);
   } else {
-    color = mix(c4, c5, (t - 0.75) / 0.25);
+    color = mix(u_palette[4], u_palette[5], (t - 0.75) / 0.25);
   }
 
   float luminance = dot(color, vec3(0.299, 0.587, 0.114));
@@ -62,9 +59,9 @@ void main() {
 
   if (iterations >= u_maxIterations) {
     vec3 interior = vec3(
-      0.02 + abs(z.x) * 0.01,
-      0.03 + abs(z.y) * 0.01,
-      0.08 + length(z) * 0.02
+      u_interiorColor.r + abs(z.x) * 0.01,
+      u_interiorColor.g + abs(z.y) * 0.01,
+      u_interiorColor.b + length(z) * 0.02
     );
     float pulse = 0.5 + 0.5 * sin(u_time * 0.15 + length(z) * 2.0);
     interior += vec3(0.005, 0.003, 0.015) * pulse;
@@ -72,16 +69,16 @@ void main() {
   } else {
     float smoothIter = float(iterations) + 1.0 - log(log(length(z))) / log(2.0);
     float t = u_colorShift + smoothIter * u_colorCycles * 0.01 + timeShift;
-    vec3 color = cosmicPalette(t);
+    vec3 color = palette(t);
 
     float trap = exp(-minDist * 4.0);
-    vec3 trapColor = cosmicPalette(t + 0.3 + timeShift);
+    vec3 trapColor = palette(t + 0.3 + timeShift);
     color = mix(color, trapColor, trap * 0.35);
 
     float maxF = float(u_maxIterations);
     float edgeFactor = smoothstep(0.6, 0.95, smoothIter / maxF);
     float glowPulse = 1.0 + 0.08 * sin(u_time * 0.2 + smoothIter * 0.5);
-    color += vec3(0.12, 0.08, 0.2) * edgeFactor * 0.7 * glowPulse;
+    color += u_glowColor * edgeFactor * 0.7 * glowPulse;
 
     color *= 1.05;
 

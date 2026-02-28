@@ -15,6 +15,7 @@ export class StateManager {
   private connectionListeners: ConnectionCallback[] = [];
   private compositionListListeners: ((list: SavedCompositionInfo[]) => void)[] = [];
   private agentVisualsListeners: AgentVisualsCallback[] = [];
+  private themeListeners: ((themeId: string) => void)[] = [];
 
   private url: string;
 
@@ -84,6 +85,9 @@ export class StateManager {
       case 'agent_visuals_update':
         this.agentVisualsListeners.forEach((cb) => cb(msg.visuals));
         break;
+      case 'theme_update':
+        this.themeListeners.forEach((cb) => cb(msg.themeId));
+        break;
     }
   }
 
@@ -119,6 +123,10 @@ export class StateManager {
     this.agentVisualsListeners.push(cb);
   }
 
+  onThemeUpdate(cb: (themeId: string) => void) {
+    this.themeListeners.push(cb);
+  }
+
   send(msg: object) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -131,5 +139,6 @@ export class StateManager {
     this.connectionListeners = [];
     this.compositionListListeners = [];
     this.agentVisualsListeners = [];
+    this.themeListeners = [];
   }
 }

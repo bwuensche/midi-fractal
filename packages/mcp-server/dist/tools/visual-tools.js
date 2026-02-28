@@ -1,25 +1,47 @@
 import { z } from 'zod';
+import { AVATAR_PRESETS } from '@midi-fractal/shared';
 export function registerVisualTools(server, state, bridge) {
-    server.tool('set_track_avatar', 'Set an SVG avatar for a track, making the agent visible as a sacred geometry mandala floating above the fractal. Use currentColor for strokes, 200x200 viewBox. Consider: Yantra (nested squares/circles) for piano, Lotus mandala (concentric petals) for strings, Concentric ripple rings for bass, Sri Yantra (interlocking triangles) for synth, Ring of geometric flames for drums.', {
+    server.tool('set_track_avatar', 'Set an SVG avatar for a track, making the agent visible as a sacred geometry mandala floating above the fractal. Use a preset name (e.g., "yantra", "lotus-mandala") or provide custom SVG with currentColor strokes and 200x200 viewBox. Use list_avatar_presets to see all available presets.', {
         trackId: z.string().describe('ID of the track'),
-        svgContent: z.string().max(10240).describe('Raw SVG markup (max ~10KB), use currentColor for strokes, 200x200 viewBox'),
+        preset: z.string().optional().describe('Name of a preset avatar (e.g., "yantra", "lotus-mandala", "sri-yantra"). ' +
+            'If provided, svgContent is optional. Use list_avatar_presets to see all options.'),
+        svgContent: z.string().max(10240).optional().describe('Raw SVG markup (max ~10KB), use currentColor for strokes, 200x200 viewBox. Required if no preset is given.'),
         position: z.object({
             x: z.number().min(0).max(1),
             y: z.number().min(0).max(1),
         }).optional().describe('Normalized position {x, y} from 0-1; auto-positioned if omitted'),
         scale: z.number().min(0.1).max(3.0).default(1.0).describe('Scale factor (0.1 - 3.0)'),
         hueShift: z.number().min(0).max(360).optional().describe('Hue rotation in degrees (0-360); auto-set by instrument if omitted'),
-        animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'none']).default('breathe').describe('Animation style'),
+        animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'none']).optional().describe('Animation style; defaults to preset suggestion or "breathe"'),
     }, async (args) => {
+        let svg = args.svgContent;
+        let animation = args.animation ?? 'breathe';
+        if (args.preset) {
+            const presetData = AVATAR_PRESETS.get(args.preset);
+            if (!presetData) {
+                return {
+                    content: [{ type: 'text', text: JSON.stringify({ error: `Unknown preset "${args.preset}". Use list_avatar_presets to see available options.` }) }],
+                };
+            }
+            svg = svg ?? presetData.svgContent;
+            if (!args.animation) {
+                animation = presetData.suggestedAnimation;
+            }
+        }
+        if (!svg) {
+            return {
+                content: [{ type: 'text', text: JSON.stringify({ error: 'Either "preset" or "svgContent" must be provided.' }) }],
+            };
+        }
         state.setTrackAvatar(args.trackId, {
-            svgContent: args.svgContent,
+            svgContent: svg,
             position: args.position,
             scale: args.scale,
             hueShift: args.hueShift,
-            animation: args.animation,
+            animation,
         });
         return {
-            content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId }) }],
+            content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId, preset: args.preset ?? null }) }],
         };
     });
     server.tool('set_fractal_influence', 'Set how a track influences the fractal mathematics when its notes play. This creates a deeper connection between the agent\'s music and the visual reality.', {
@@ -45,6 +67,19 @@ export function registerVisualTools(server, state, bridge) {
         state.removeTrackAvatar(args.trackId);
         return {
             content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId }) }],
+        };
+    });
+    server.tool('list_avatar_presets', 'List all available avatar presets with their categories and suggested instruments', {}, async () => {
+        const presets = Array.from(AVATAR_PRESETS.values()).map(p => ({
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            description: p.description,
+            suggestedAnimation: p.suggestedAnimation,
+            suggestedInstruments: p.suggestedInstruments,
+        }));
+        return {
+            content: [{ type: 'text', text: JSON.stringify(presets, null, 2) }],
         };
     });
 }

@@ -5,42 +5,60 @@ import type { EffectsManager } from './effects';
 export type DrumKit = {
   noise: Tone.NoiseSynth;
   membrane: Tone.MembraneSynth;
+  metal: Tone.MetalSynth;
 };
 
-export type Instrument = Tone.PolySynth | DrumKit;
+export type Instrument = Tone.PolySynth | DrumKit | Tone.PluckSynth;
 
 export function createInstruments(effects?: EffectsManager, trackIds?: Map<InstrumentType, string>): Map<InstrumentType, Instrument> {
   const instruments = new Map<InstrumentType, Instrument>();
 
-  // Piano: triangle wave
-  const piano = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'triangle' },
-    envelope: { attack: 0.01, decay: 0.3, sustain: 0.3, release: 0.8 },
+  // Piano: FM synthesis with warm timbre
+  const piano = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 3,
+    modulationIndex: 10,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.01, decay: 0.4, sustain: 0.2, release: 0.8 },
+    modulation: { type: 'triangle' },
+    modulationEnvelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.5 },
   });
   instruments.set('piano', piano);
 
-  // Strings: sawtooth with slow attack/release
-  const strings = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'sawtooth' },
-    envelope: { attack: 0.4, decay: 0.2, sustain: 0.6, release: 1.2 },
+  // Strings: DuoSynth for rich ensemble with two detuned voices
+  const strings = new Tone.PolySynth(Tone.DuoSynth, {
+    vibratoAmount: 0.3,
+    vibratoRate: 5,
+    voice0: {
+      oscillator: { type: 'sawtooth' },
+      envelope: { attack: 0.4, decay: 0.2, sustain: 0.6, release: 1.2 },
+    },
+    voice1: {
+      oscillator: { type: 'sawtooth' },
+      envelope: { attack: 0.5, decay: 0.2, sustain: 0.6, release: 1.4 },
+    },
   });
   instruments.set('strings', strings);
 
-  // Bass: square wave, lower volume
-  const bass = new Tone.PolySynth(Tone.Synth, {
+  // Bass: MonoSynth with filter envelope for punchy low-end
+  const bass = new Tone.MonoSynth({
     oscillator: { type: 'square' },
     envelope: { attack: 0.02, decay: 0.2, sustain: 0.5, release: 0.4 },
+    filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.5, release: 0.3, baseFrequency: 200, octaves: 2.5 },
   });
-  instruments.set('bass', bass);
+  instruments.set('bass', bass as unknown as Instrument);
 
-  // Synth: fat sawtooth
-  const synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fatsawtooth' as Tone.ToneOscillatorType },
+  // Synth: FM lead with faster modulation
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 2,
+    modulationIndex: 5,
+    oscillator: { type: 'sine' },
     envelope: { attack: 0.05, decay: 0.2, sustain: 0.4, release: 0.6 },
+    modulation: { type: 'square' },
+    modulationEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.3, release: 0.4 },
   });
   instruments.set('synth', synth);
 
-  // Drums: noise + membrane
+  // Drums: noise + membrane + metal (3-component kit)
   const drums: DrumKit = {
     noise: new Tone.NoiseSynth({
       noise: { type: 'white' },
@@ -51,8 +69,106 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
       octaves: 4,
       envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.2 },
     }),
+    metal: new Tone.MetalSynth({
+      frequency: 200,
+      envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.1 },
+      harmonicity: 5.1,
+      modulationIndex: 32,
+      resonance: 4000,
+      octaves: 1.5,
+    }),
   };
   instruments.set('drums', drums);
+
+  // Organ: AM synthesis with sustained envelope
+  const organ = new Tone.PolySynth(Tone.AMSynth, {
+    harmonicity: 2,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.05, decay: 0.1, sustain: 0.9, release: 0.3 },
+    modulation: { type: 'square' },
+    modulationEnvelope: { attack: 0.5, decay: 0.1, sustain: 0.9, release: 0.3 },
+  });
+  instruments.set('organ', organ);
+
+  // Bells: FM synthesis with high harmonicity for bell partials, long decay
+  const bells = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 10,
+    modulationIndex: 14,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 2, sustain: 0, release: 2 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 1.5, sustain: 0, release: 1.5 },
+  });
+  instruments.set('bells', bells);
+
+  // Pluck: Karplus-Strong synthesis
+  const pluck = new Tone.PluckSynth({
+    attackNoise: 1,
+    dampening: 4000,
+    resonance: 0.9,
+  });
+  instruments.set('pluck', pluck);
+
+  // Pad: DuoSynth with very slow attack, high sustain, long release
+  const pad = new Tone.PolySynth(Tone.DuoSynth, {
+    vibratoAmount: 0.2,
+    vibratoRate: 3,
+    voice0: {
+      oscillator: { type: 'sine' },
+      envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 },
+    },
+    voice1: {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 1.5, decay: 0.5, sustain: 0.8, release: 3.5 },
+    },
+  });
+  instruments.set('pad', pad);
+
+  // Lead: MonoSynth with portamento, sharp attack, resonant filter
+  const lead = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.005, decay: 0.2, sustain: 0.6, release: 0.3 },
+    filterEnvelope: { attack: 0.01, decay: 0.15, sustain: 0.5, release: 0.2, baseFrequency: 800, octaves: 3 },
+    filter: { Q: 6, type: 'lowpass', rolloff: -24 },
+  });
+  lead.set({ portamento: 0.05 });
+  instruments.set('lead', lead as unknown as Instrument);
+
+  // Brass: AM synthesis with bright harmonics, moderate attack
+  const brass = new Tone.PolySynth(Tone.AMSynth, {
+    harmonicity: 3,
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.1, decay: 0.2, sustain: 0.7, release: 0.4 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.15, decay: 0.2, sustain: 0.6, release: 0.3 },
+  });
+  instruments.set('brass', brass);
+
+  // Woodwind: sine wave with gentle envelope for breathy feel
+  const woodwind = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.1, decay: 0.3, sustain: 0.5, release: 0.8 },
+  });
+  instruments.set('woodwind', woodwind);
+
+  // Marimba: FM synthesis with low harmonicity, fast decay — wooden mallet
+  const marimba = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 1.5,
+    modulationIndex: 4,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.5 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.3 },
+  });
+  instruments.set('marimba', marimba);
+
+  // Harp: PluckSynth with longer resonance
+  const harp = new Tone.PluckSynth({
+    attackNoise: 0.8,
+    dampening: 5000,
+    resonance: 0.97,
+  });
+  instruments.set('harp', harp);
 
   // Route through effects chain or direct to destination
   if (effects && trackIds) {
@@ -68,6 +184,7 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
       if (isDrumKit(instrument)) {
         instrument.noise.toDestination();
         instrument.membrane.toDestination();
+        instrument.metal.toDestination();
       } else {
         instrument.toDestination();
       }
@@ -78,5 +195,9 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
 }
 
 export function isDrumKit(inst: Instrument): inst is DrumKit {
-  return 'noise' in inst && 'membrane' in inst;
+  return typeof inst === 'object' && 'noise' in inst && 'membrane' in inst && 'metal' in inst;
+}
+
+export function isPluckSynth(inst: Instrument): inst is Tone.PluckSynth {
+  return inst instanceof Tone.PluckSynth;
 }

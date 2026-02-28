@@ -2,6 +2,16 @@ import vertexSrc from './shaders/vertex.glsl';
 import mandelbrotSrc from './shaders/mandelbrot.glsl';
 import juliaSrc from './shaders/julia.glsl';
 
+// Default cosmic palette values
+const COSMIC_PALETTE: [number, number, number][] = [
+  [0.035, 0.045, 0.16],
+  [0.08, 0.2, 0.6],
+  [0.35, 0.15, 0.55],
+  [0.85, 0.7, 0.22],
+  [1.0, 1.0, 1.0],
+  [0.035, 0.045, 0.16],
+];
+
 export interface FractalParams {
   center: [number, number];
   zoom: number;
@@ -10,6 +20,9 @@ export interface FractalParams {
   colorCycles: number;
   juliaC: [number, number];
   time: number;
+  palette?: [number, number, number][];  // 6 RGB triplets
+  interiorColor?: [number, number, number];
+  glowColor?: [number, number, number];
 }
 
 interface ProgramInfo {
@@ -32,6 +45,9 @@ export class FractalRenderer {
     colorCycles: 1.5,
     juliaC: [-0.4, 0.6],
     time: 0.0,
+    palette: COSMIC_PALETTE.map(c => [...c] as [number, number, number]),
+    interiorColor: [0.02, 0.03, 0.08],
+    glowColor: [0.12, 0.08, 0.2],
   };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -78,6 +94,8 @@ export class FractalRenderer {
     const uniformNames = [
       'u_resolution', 'u_center', 'u_zoom', 'u_maxIterations',
       'u_colorShift', 'u_colorCycles', 'u_time', 'u_juliaC',
+      'u_palette[0]', 'u_palette[1]', 'u_palette[2]', 'u_palette[3]', 'u_palette[4]', 'u_palette[5]',
+      'u_interiorColor', 'u_glowColor',
     ];
     for (const name of uniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -138,6 +156,23 @@ export class FractalRenderer {
     gl.uniform1f(u['u_time']!, this.params.time);
     if (u['u_juliaC'] !== null) {
       gl.uniform2f(u['u_juliaC']!, this.params.juliaC[0], this.params.juliaC[1]);
+    }
+
+    // Set palette uniforms
+    const p = this.params.palette;
+    if (p) {
+      for (let i = 0; i < 6; i++) {
+        const loc = u[`u_palette[${i}]`];
+        if (loc) gl.uniform3f(loc, p[i][0], p[i][1], p[i][2]);
+      }
+    }
+    if (this.params.interiorColor) {
+      const loc = u['u_interiorColor'];
+      if (loc) gl.uniform3f(loc, this.params.interiorColor[0], this.params.interiorColor[1], this.params.interiorColor[2]);
+    }
+    if (this.params.glowColor) {
+      const loc = u['u_glowColor'];
+      if (loc) gl.uniform3f(loc, this.params.glowColor[0], this.params.glowColor[1], this.params.glowColor[2]);
     }
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);

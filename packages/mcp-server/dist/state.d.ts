@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
+    private currentTheme;
     constructor();
     private loadFromDisk;
     private saveToDisk;
@@ -29,5 +30,7 @@ export declare class CompositionState extends EventEmitter {
     removeTrackAvatar(trackId: string): void;
     private autoPosition;
     private instrumentHue;
+    getTheme(): string;
+    setTheme(themeId: string): void;
 }
 //# sourceMappingURL=state.d.ts.map
