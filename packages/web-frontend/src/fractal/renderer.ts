@@ -7,6 +7,7 @@ import flowFieldSrc from './shaders/flow-field.glsl';
 import kaleidoscopeSrc from './shaders/kaleidoscope.glsl';
 import rdRenderSrc from './shaders/reaction-diffusion-render.glsl';
 import rdSimSrc from './shaders/reaction-diffusion-sim.glsl';
+import postProcessSrc from './shaders/post-process.glsl';
 import type { VisualizationType } from '../types';
 
 // Default cosmic palette values
@@ -32,6 +33,9 @@ export interface FractalParams {
   glowColor?: [number, number, number];
   audioBass?: number;
   audioEnergy?: number;
+  bloomIntensity?: number;
+  vignetteStrength?: number;
+  chromaticAmount?: number;
 }
 
 interface ProgramInfo {
@@ -64,6 +68,12 @@ export class FractalRenderer {
   private rdPingPong: number = 0;
   private rdSimProgram: ProgramInfo | null = null;
   private rdInitialized: boolean = false;
+
+  // Post-processing FBO state
+  private postFBO: WebGLFramebuffer | null = null;
+  private postTexture: WebGLTexture | null = null;
+  private postProgram: ProgramInfo | null = null;
+  private postInitialized: boolean = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -162,6 +172,12 @@ export class FractalRenderer {
       this.cleanupReactionDiffusion();
       this.initReactionDiffusion();
     }
+
+    // Recreate post-processing FBO on resize
+    if (this.postInitialized) {
+      this.cleanupPostProcessing();
+      this.initPostProcessing();
+    }
   }
 
   updateUniforms(params: Partial<FractalParams>) {
@@ -239,6 +255,109 @@ export class FractalRenderer {
     this.rdInitialized = false;
   }
 
+  // ── Post-Processing FBO Infrastructure ─────────────────────
+
+  private initPostProcessing(): void {
+    const gl = this.gl;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    this.postTexture = tex;
+    this.postFBO = fbo;
+
+    // Compile post-process program
+    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+    const fs = this.createShader(gl.FRAGMENT_SHADER, postProcessSrc);
+    const program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(program);
+      throw new Error(`Post-process program link error: ${info}`);
+    }
+
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    const postUniformNames = [
+      'u_scene', 'u_resolution', 'u_time',
+      'u_bloomIntensity', 'u_vignetteStrength', 'u_chromaticAmount',
+      'u_audioBass', 'u_audioEnergy',
+    ];
+    for (const name of postUniformNames) {
+      uniforms[name] = gl.getUniformLocation(program, name);
+    }
+
+    this.postProgram = { program, uniforms };
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.postInitialized = true;
+  }
+
+  private cleanupPostProcessing(): void {
+    const gl = this.gl;
+    if (this.postFBO) {
+      gl.deleteFramebuffer(this.postFBO);
+      this.postFBO = null;
+    }
+    if (this.postTexture) {
+      gl.deleteTexture(this.postTexture);
+      this.postTexture = null;
+    }
+    this.postProgram = null;
+    this.postInitialized = false;
+  }
+
+  private renderPostProcess(): void {
+    const gl = this.gl;
+    if (!this.postProgram || !this.postTexture) return;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    gl.useProgram(this.postProgram.program);
+
+    // Bind vertex attribute
+    const posLoc = gl.getAttribLocation(this.postProgram.program, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    // Bind scene texture
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+
+    const u = this.postProgram.uniforms;
+    gl.uniform1i(u['u_scene']!, 0);
+    gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
+    gl.uniform1f(u['u_time']!, this.params.time);
+    gl.uniform1f(u['u_bloomIntensity']!, this.params.bloomIntensity ?? 0.15);
+    gl.uniform1f(u['u_vignetteStrength']!, this.params.vignetteStrength ?? 0.5);
+    gl.uniform1f(u['u_chromaticAmount']!, this.params.chromaticAmount ?? 0.0);
+    gl.uniform1f(u['u_audioBass']!, this.params.audioBass ?? 0);
+    gl.uniform1f(u['u_audioEnergy']!, this.params.audioEnergy ?? 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  updatePostParams(params: { bloomIntensity?: number; vignetteStrength?: number; chromaticAmount?: number }) {
+    if (params.bloomIntensity !== undefined) this.params.bloomIntensity = params.bloomIntensity;
+    if (params.vignetteStrength !== undefined) this.params.vignetteStrength = params.vignetteStrength;
+    if (params.chromaticAmount !== undefined) this.params.chromaticAmount = params.chromaticAmount;
+  }
+
   // ── Uniform Helpers ──────────────────────────────────────────
 
   private setCommonUniforms(info: ProgramInfo): void {
@@ -290,20 +409,30 @@ export class FractalRenderer {
   render() {
     const gl = this.gl;
 
-    if (this.activeMode === 'reaction-diffusion') {
-      this.renderReactionDiffusion();
-      return;
+    // Initialize post-processing on first render
+    if (!this.postInitialized) {
+      this.initPostProcessing();
     }
 
-    const info = this.getProgram(this.activeMode);
-    gl.useProgram(info.program);
-    this.setCommonUniforms(info);
+    // Pass 1: Render fractal to post-processing FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBO);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
 
-    // u_state will be null for non-RD shaders, which is fine
-    const stateLoc = info.uniforms['u_state'];
-    if (stateLoc) gl.uniform1i(stateLoc, 0);
+    if (this.activeMode === 'reaction-diffusion') {
+      this.renderReactionDiffusion();
+    } else {
+      const info = this.getProgram(this.activeMode);
+      gl.useProgram(info.program);
+      this.setCommonUniforms(info);
 
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+      const stateLoc = info.uniforms['u_state'];
+      if (stateLoc) gl.uniform1i(stateLoc, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // Pass 2: Post-process to screen
+    this.renderPostProcess();
   }
 
   private renderReactionDiffusion(): void {
@@ -338,8 +467,8 @@ export class FractalRenderer {
       this.rdPingPong = writeIdx;
     }
 
-    // Render to screen using the render program
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // Render to current FBO (postFBO) using the render program
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBO);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
 
     const renderProgram = this.getProgram('reaction-diffusion');
@@ -373,6 +502,7 @@ export class FractalRenderer {
   destroy() {
     this.stopLoop();
     this.cleanupReactionDiffusion();
+    this.cleanupPostProcessing();
     window.removeEventListener('resize', () => this.resize());
   }
 }

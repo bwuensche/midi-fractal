@@ -1,0 +1,71 @@
+precision mediump float;
+
+varying vec2 v_uv;
+
+uniform sampler2D u_scene;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform float u_bloomIntensity;
+uniform float u_vignetteStrength;
+uniform float u_chromaticAmount;
+uniform float u_audioBass;
+uniform float u_audioEnergy;
+
+// Simple pseudo-random for film grain
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void main() {
+  vec2 uv = v_uv;
+  vec2 texel = 1.0 / u_resolution;
+
+  // ── Chromatic Aberration ──────────────────────────────
+  // Radial RGB split scaled by distance from center + bass reactivity
+  float chromatic = u_chromaticAmount * (1.0 + u_audioBass * 0.5);
+  vec2 dir = uv - 0.5;
+  float dist = length(dir);
+  vec2 offset = dir * dist * chromatic;
+
+  float r = texture2D(u_scene, uv + offset).r;
+  float g = texture2D(u_scene, uv).g;
+  float b = texture2D(u_scene, uv - offset).b;
+  vec3 color = vec3(r, g, b);
+
+  // ── Bloom (9-tap bright pass blur) ────────────────────
+  float bloom = u_bloomIntensity * (1.0 + u_audioEnergy * 0.3);
+  if (bloom > 0.01) {
+    vec3 blurred = vec3(0.0);
+    float total = 0.0;
+    // Sample in a 3x3 grid with larger step for cheap blur
+    float step = 3.0;
+    for (float x = -1.0; x <= 1.0; x += 1.0) {
+      for (float y = -1.0; y <= 1.0; y += 1.0) {
+        vec2 sampleUV = uv + vec2(x, y) * texel * step;
+        vec3 s = texture2D(u_scene, sampleUV).rgb;
+        // Bright pass: only bloom bright areas
+        float lum = dot(s, vec3(0.299, 0.587, 0.114));
+        float brightPass = smoothstep(0.5, 1.0, lum);
+        float w = 1.0 - 0.3 * (abs(x) + abs(y)); // center-weighted
+        blurred += s * brightPass * w;
+        total += w;
+      }
+    }
+    blurred /= total;
+    color += blurred * bloom;
+  }
+
+  // ── Vignette ──────────────────────────────────────────
+  float vignette = u_vignetteStrength;
+  float vig = 1.0 - dist * dist * vignette * 2.0;
+  vig = clamp(vig, 0.0, 1.0);
+  color *= vig;
+
+  // ── Film Grain ────────────────────────────────────────
+  float grain = hash(uv * u_resolution + u_time * 100.0) * 0.04 - 0.02;
+  color += grain;
+
+  color = clamp(color, 0.0, 1.0);
+
+  gl_FragColor = vec4(color, 1.0);
+}

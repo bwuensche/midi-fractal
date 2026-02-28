@@ -43,6 +43,10 @@ function main() {
 
   state.onStateUpdate((composition) => {
     mapper.updateFromComposition(composition);
+    // Pass sections to mapper
+    if (composition.sections) {
+      mapper.updateSections(composition.sections);
+    }
     try {
       player.scheduleComposition(composition);
     } catch (err) {
@@ -67,6 +71,12 @@ function main() {
   state.onVisualizationModeUpdate((mode) => {
     renderer.setMode(mode);
     mapper.setVisualizationMode(mode);
+    controls.updateMode(mode);
+  });
+
+  // Wire section-driven mode changes to renderer and controls
+  mapper.onSectionModeChange((mode) => {
+    renderer.setMode(mode);
     controls.updateMode(mode);
   });
 
@@ -114,6 +124,7 @@ function main() {
     const params = mapper.tick(dt);
     sanskritLayer.tick(params.colorShift);
     renderer.updateUniforms(params);
+    renderer.updatePostParams(mapper.getPostParams());
     renderer.render();
     requestAnimationFrame(renderLoop);
   }

@@ -5,6 +5,7 @@ import { registerPlaybackTools } from './playback-tools.js';
 import { registerCompositionTools } from './composition-tools.js';
 import { registerVisualTools } from './visual-tools.js';
 import { registerAutomationTools } from './automation-tools.js';
+import { registerSectionTools } from './section-tools.js';
 export function registerAllTools(server, state, bridge) {
     registerTrackTools(server, state, bridge);
     registerNoteTools(server, state, bridge);
@@ -13,5 +14,6 @@ export function registerAllTools(server, state, bridge) {
     registerCompositionTools(server, state, bridge);
     registerVisualTools(server, state, bridge);
     registerAutomationTools(server, state, bridge);
+    registerSectionTools(server, state, bridge);
 }
 //# sourceMappingURL=index.js.map

@@ -1,4 +1,4 @@
-import type { Composition, Note, VisualizationType } from '../types';
+import type { Composition, Note, VisualizationType, Section } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
@@ -69,6 +69,18 @@ export class FractalMapper {
   private currentThemeId: string = 'cosmic';
   private visualizationMode: VisualizationType = 'julia';
 
+  // Section tracking
+  private sections: Section[] = [];
+  private currentSection: Section | null = null;
+  private sectionModeCallback: ((mode: VisualizationType) => void) | null = null;
+
+  // Post-processing params driven by section energy
+  private postParams = {
+    bloomIntensity: 0.15,
+    vignetteStrength: 0.5,
+    chromaticAmount: 0.0,
+  };
+
   // Audio reactivity state
   private audioAnalysis: AudioAnalysis | null = null;
   private beatKick = 0; // Decaying beat impulse
@@ -101,6 +113,18 @@ export class FractalMapper {
 
   getVisualizationMode(): VisualizationType {
     return this.visualizationMode;
+  }
+
+  updateSections(sections: Section[]): void {
+    this.sections = sections;
+  }
+
+  onSectionModeChange(cb: (mode: VisualizationType) => void): void {
+    this.sectionModeCallback = cb;
+  }
+
+  getPostParams(): { bloomIntensity: number; vignetteStrength: number; chromaticAmount: number } {
+    return this.postParams;
   }
 
   private applyModeDefaults(mode: VisualizationType): void {
@@ -194,6 +218,33 @@ export class FractalMapper {
 
   updateBeat(beat: number) {
     this.beatPosition = beat;
+
+    // Detect section transitions
+    const newSection = this.sections.find(s => beat >= s.startBeat && beat < s.endBeat) ?? null;
+    if (newSection !== this.currentSection) {
+      this.currentSection = newSection;
+      if (newSection) {
+        // Use faster lerp during section transitions for smooth crossfade
+        this.lerpFactor = 0.05;
+
+        // Apply section visual mode override
+        if (newSection.visualMode) {
+          this.visualizationMode = newSection.visualMode;
+          this.applyModeDefaults(newSection.visualMode);
+          if (this.sectionModeCallback) {
+            this.sectionModeCallback(newSection.visualMode);
+          }
+        }
+
+        // Apply section theme override
+        if (newSection.visualTheme) {
+          this.applyTheme(newSection.visualTheme);
+        }
+      } else {
+        // Return to normal lerp when outside sections
+        this.lerpFactor = 0.02;
+      }
+    }
   }
 
   applyAgentInfluence(influence: FractalInfluenceResult) {
@@ -335,6 +386,23 @@ export class FractalMapper {
     // Pass audio data to shader uniforms
     this.currentParams.audioBass = this.audioAnalysis?.bass ?? 0;
     this.currentParams.audioEnergy = this.audioAnalysis?.rms ?? 0;
+
+    // Compute post-processing params from section energy
+    const energy = this.currentSection?.energyLevel ?? 0.15;
+    this.postParams.bloomIntensity = lerp(0.15, 0.6, energy);
+    this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
+    this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);
+
+    // Section energy also modulates fractal params
+    if (this.currentSection) {
+      const e = this.currentSection.energyLevel;
+      // Higher energy = more zoom amplitude
+      this.currentParams.zoom *= lerp(1.0, 1.15, e);
+      // Higher energy = more color cycles
+      this.currentParams.colorCycles *= lerp(1.0, 1.3, e);
+      // Higher energy = more iterations
+      this.currentParams.maxIterations = Math.round(this.currentParams.maxIterations * lerp(1.0, 1.2, e));
+    }
 
     this.currentParams.time += dt;
 

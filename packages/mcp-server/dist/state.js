@@ -351,5 +351,39 @@ export class CompositionState extends EventEmitter {
             return this.composition.automation;
         return this.composition.automation.filter(l => l.trackId === trackId);
     }
+    // ── Sections ─────────────────────────────────────────────
+    addSection(section) {
+        if (!this.composition.sections) {
+            this.composition.sections = [];
+        }
+        const full = {
+            id: crypto.randomUUID(),
+            ...section,
+        };
+        this.composition.sections.push(full);
+        this.composition.sections.sort((a, b) => a.startBeat - b.startBeat);
+        this.logAction('add_section', `Added section "${full.name}" (${full.type}) at beats ${full.startBeat}-${full.endBeat}`);
+        this.emitChange();
+        return full;
+    }
+    removeSection(sectionId) {
+        if (!this.composition.sections)
+            return;
+        const idx = this.composition.sections.findIndex(s => s.id === sectionId);
+        if (idx === -1)
+            throw new Error(`Section not found: ${sectionId}`);
+        const name = this.composition.sections[idx].name;
+        this.composition.sections.splice(idx, 1);
+        this.logAction('remove_section', `Removed section "${name}"`);
+        this.emitChange();
+    }
+    getSections() {
+        return this.composition.sections ?? [];
+    }
+    getSectionAtBeat(beat) {
+        if (!this.composition.sections)
+            return null;
+        return this.composition.sections.find(s => beat >= s.startBeat && beat < s.endBeat) ?? null;
+    }
 }
 //# sourceMappingURL=state.js.map

@@ -36,12 +36,12 @@ AI Agent ←──stdio──→ MCP Server ←──WebSocket:9900──→ Web
 Type definitions, constants, music theory utilities, avatar SVG presets (37 presets across 8 categories), and visual theme palettes (16 themes). Consumed by both other packages.
 
 ### packages/mcp-server
-Node.js MCP server (stdio transport) with ~25 tools and 4 resources. `CompositionState` is the single source of truth — it persists to disk and emits events. `WebSocketBridge` listens on port 9900 and broadcasts state/visuals/theme changes to connected frontends. Tools are registered in `src/tools/` by category.
+Node.js MCP server (stdio transport) with ~32 tools and 4 resources. `CompositionState` is the single source of truth — it persists to disk and emits events. `WebSocketBridge` listens on port 9900 and broadcasts state/visuals/theme changes to connected frontends. Tools are registered in `src/tools/` by category.
 
 ### packages/web-frontend
 Vite-built SPA with three main subsystems:
 - **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, and transport-based note scheduling.
-- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes (Julia, Mandelbrot, Domain Warp, Voronoi, Flow Field, Kaleidoscope, Reaction-Diffusion). Lazy-compiled shader programs via `Map<string, ProgramInfo>`. Single RAF loop drives uniforms + draw. `FractalMapper` translates composition state (pitch, velocity, key, tempo) into shader uniforms with per-mode juliaC reinterpretation. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300. Reaction-Diffusion uses FBO ping-pong for Gray-Scott simulation.
+- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes (Julia, Mandelbrot, Domain Warp, Voronoi, Flow Field, Kaleidoscope, Reaction-Diffusion). Lazy-compiled shader programs via `Map<string, ProgramInfo>`. Two-pass rendering pipeline: fractals render to an FBO, then a post-processing pass composites to screen with bloom, chromatic aberration, vignette, and film grain. `FractalMapper` translates composition state (pitch, velocity, key, tempo, sections) into shader uniforms with per-mode juliaC reinterpretation and section-driven post-process params. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300. Reaction-Diffusion uses FBO ping-pong for Gray-Scott simulation.
 - **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
@@ -70,7 +70,85 @@ The renderer supports 7 visualization modes, each creating a distinct visual aes
 
 **Mapper per-mode defaults**: Each mode has tuned default values for zoom, colorCycles, and maxIterations. The mapper also reinterprets juliaC per mode (e.g., for reaction-diffusion, juliaC.x/y become feed/kill rates).
 
-**Shaders**: Located in `src/fractal/shaders/`. Noise-based modes share `noise-common.glsl` (value noise, hash, FBM). Reaction-diffusion has separate sim and render shaders.
+**Shaders**: Located in `src/fractal/shaders/`. Noise-based modes share `noise-common.glsl` (value noise, hash, FBM). Reaction-diffusion has separate sim and render shaders. `post-process.glsl` handles the fullscreen post-processing pass.
+
+## Song Sections (Visual Storytelling)
+
+Sections define the structural arc of a composition and drive automatic visual transitions. Each section can override the visualization mode and theme, creating a cinematic narrative that evolves with the music.
+
+### Section Types
+`intro`, `verse`, `chorus`, `bridge`, `outro`, `drop`, `breakdown`, `buildup`, `solo`
+
+### Section Fields
+- `name` — display name (e.g. "Verse 1", "Big Drop")
+- `type` — section type from the list above
+- `startBeat` / `endBeat` — beat range (1-based, endBeat exclusive)
+- `energyLevel` — 0.0-1.0, drives post-processing intensity and fractal modulation
+- `visualMode` — optional override: switches visualization mode at section boundary
+- `visualTheme` — optional override: switches color theme at section boundary
+
+### MCP Tools
+- `add_section` — Add a section with optional visual overrides
+- `remove_section` — Remove by ID
+- `list_sections` — All sections sorted by startBeat
+- `get_section_at_beat` — Section active at a given beat
+
+### How Sections Drive Visuals
+At section boundaries, the mapper detects transitions and:
+1. Applies `visualMode` override (triggers renderer mode switch + mapper defaults)
+2. Applies `visualTheme` override (smooth palette crossfade)
+3. Uses faster lerp (0.05 vs 0.02) for smooth visual crossfade
+4. Energy level modulates:
+   - **Bloom**: 0.15 (quiet) → 0.6 (intense)
+   - **Vignette**: 0.5 (quiet, tight frame) → 0.3 (intense, open)
+   - **Chromatic aberration**: 0.0 (quiet) → 0.006 (intense)
+   - **Zoom amplitude**: scales up with energy
+   - **Color cycles**: more cycles at higher energy
+   - **Iteration count**: more detail at higher energy
+
+### Architecture
+- Types: `SectionType`, `Section` in both `shared/src/types.ts` and `web-frontend/src/types.ts`
+- State: `mcp-server/src/state.ts` — `addSection()`, `removeSection()`, `getSections()`, `getSectionAtBeat()`
+- Mapper: `web-frontend/src/fractal/mapper.ts` — `updateSections()`, `updateBeat()` detects transitions, `getPostParams()` returns energy-driven post-process values
+- Wiring: `web-frontend/src/main.ts` — sections passed from composition, post-params wired to renderer
+
+## Post-Processing Pipeline
+
+All fractal rendering goes through a two-pass pipeline:
+1. **Scene pass**: Fractal renders to an offscreen FBO texture
+2. **Post-process pass**: Fullscreen quad composites to screen with effects
+
+### Effects (driven by section energy + audio reactivity)
+- **Bloom**: 9-tap bright-pass blur, intensity scales with `energyLevel` + `audioEnergy`
+- **Chromatic aberration**: Radial RGB split, scales with `energyLevel` + `audioBass`
+- **Vignette**: Edge darkening, loosens at high energy
+- **Film grain**: Subtle noise for cinematic texture
+
+### FractalParams (extended)
+`bloomIntensity`, `vignetteStrength`, `chromaticAmount` are optional fields on `FractalParams`. The mapper computes them from section energy; the renderer uses them in the post-process pass.
+
+### Architecture
+- Shader: `web-frontend/src/fractal/shaders/post-process.glsl`
+- Renderer: `postFBO`, `postTexture`, `postProgram` fields; `initPostProcessing()`, `renderPostProcess()`, `updatePostParams()` methods
+- The post-processing FBO is initialized lazily on first render and recreated on resize
+- Reaction-diffusion's final render pass targets `postFBO` instead of the default framebuffer
+
+## Compositional Intelligence Tools
+
+Higher-level composition tools that accelerate music creation:
+
+### `get_scale_pitches`
+Returns MIDI pitches for a scale. Modes: `major`, `minor`, `harmonicMinor`, `melodicMinor`, `dorian`, `mixolydian`, `pentatonicMajor`, `pentatonicMinor`, `blues`. Uses `getScalePitches()` from shared.
+
+### `clone_notes`
+Copy notes from beat range A to beat range B with optional transposition and optional target track. Enables section-based composition: write a pattern once, clone it across sections.
+
+Params: `trackId`, `sourceStart`, `sourceEnd`, `targetStart`, `transpose` (semitones, ±48), `targetTrackId` (optional).
+
+### `add_arpeggio`
+Generate arpeggiated notes from a chord specification. Chords can be Roman numerals (resolved against current key) or explicit `{root, quality}`.
+
+Params: `trackId`, `chord`, `startBeat`, `beats`, `pattern` (`up`/`down`/`updown`/`random`), `noteDuration` (default 0.25), `octave`, `velocity`, `octaveSpan` (1-4).
 
 ## Visual Themes (16 themes)
 
@@ -179,7 +257,7 @@ Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentL
 
 **Visual event flow**: Theme changes (manual or auto-detected) propagate to both the fractal renderer (palette, glow, interior colors) and the text layer (genre-matched text content, font, color). Avatars pulse and glow proportional to their track's note activity.
 
-**Render loop**: A single `requestAnimationFrame` callback in `main.ts` drives the entire visual pipeline: audio analyze → mapper applyAudioAnalysis → agent applyAudioAnalysis → agent tick → mapper tick(dt) → text layer tick → uniform update → WebGL draw. Delta time is computed from RAF timestamps (capped at 100ms).
+**Render loop**: A single `requestAnimationFrame` callback in `main.ts` drives the entire visual pipeline: audio analyze → mapper applyAudioAnalysis → agent applyAudioAnalysis → agent tick → mapper tick(dt) → text layer tick → uniform update → post-params update → WebGL two-pass render (scene FBO → post-process to screen). Delta time is computed from RAF timestamps (capped at 100ms).
 
 **GLSL imports**: The `vite-plugin-glsl` plugin allows direct `.glsl` imports. Type declarations are in `src/glsl.d.ts`.
 

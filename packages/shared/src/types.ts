@@ -77,6 +77,23 @@ export type VisualizationType =
   | 'domain-warp' | 'voronoi' | 'flow-field'
   | 'kaleidoscope' | 'reaction-diffusion';
 
+// ── Song Section Types ──────────────────────────────────────
+
+export type SectionType =
+  | 'intro' | 'verse' | 'chorus' | 'bridge'
+  | 'outro' | 'drop' | 'breakdown' | 'buildup' | 'solo';
+
+export interface Section {
+  id: string;
+  name: string;
+  type: SectionType;
+  startBeat: number;       // 1-based
+  endBeat: number;         // exclusive
+  energyLevel: number;     // 0.0-1.0
+  visualMode?: VisualizationType;
+  visualTheme?: string;
+}
+
 // ── Automation Types ──────────────────────────────────────
 
 export type AutomatableParam =
@@ -106,6 +123,7 @@ export interface Composition {
   visuals?: AgentVisuals;
   automation?: AutomationLane[];
   visualizationMode?: VisualizationType;
+  sections?: Section[];
 }
 
 // ── WebSocket Message Types ─────────────────────────────────

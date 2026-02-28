@@ -56,6 +56,17 @@ export interface AgentVisuals {
     fractalInfluences: FractalInfluence[];
 }
 export type VisualizationType = 'julia' | 'mandelbrot' | 'domain-warp' | 'voronoi' | 'flow-field' | 'kaleidoscope' | 'reaction-diffusion';
+export type SectionType = 'intro' | 'verse' | 'chorus' | 'bridge' | 'outro' | 'drop' | 'breakdown' | 'buildup' | 'solo';
+export interface Section {
+    id: string;
+    name: string;
+    type: SectionType;
+    startBeat: number;
+    endBeat: number;
+    energyLevel: number;
+    visualMode?: VisualizationType;
+    visualTheme?: string;
+}
 export type AutomatableParam = 'volume' | 'pan' | 'filterCutoff' | 'filterResonance' | 'reverbWet' | 'delayWet' | 'delayFeedback' | 'distortion' | 'chorusWet' | 'tempo';
 export type InterpolationMode = 'linear' | 'exponential' | 'step' | 'smooth';
 export interface AutomationPoint {
@@ -76,6 +87,7 @@ export interface Composition {
     visuals?: AgentVisuals;
     automation?: AutomationLane[];
     visualizationMode?: VisualizationType;
+    sections?: Section[];
 }
 export interface StateUpdateMessage {
     type: 'state_update';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveChord, getChordPitches, DEFAULT_VELOCITY, DEFAULT_OCTAVE, } from '@midi-fractal/shared';
+import { resolveChord, getChordPitches, getScalePitches, DEFAULT_VELOCITY, DEFAULT_OCTAVE, } from '@midi-fractal/shared';
 export function registerNoteTools(server, state, bridge) {
     server.tool('add_notes', 'Add individual notes to a track. Pitches are MIDI values (0-127), startBeat is 1-based.', {
         trackId: z.string().describe('ID of the track'),
@@ -59,6 +59,135 @@ export function registerNoteTools(server, state, bridge) {
         const added = state.addNotes(args.trackId, notes);
         return {
             content: [{ type: 'text', text: JSON.stringify({ added: added.length, trackId: args.trackId, chordCount: args.chords.length }) }],
+        };
+    });
+    // ── Compositional Intelligence Tools ────────────────────────
+    server.tool('get_scale_pitches', 'Get MIDI pitches for a scale. Modes: major, minor, harmonicMinor, melodicMinor, dorian, mixolydian, pentatonicMajor, pentatonicMinor, blues.', {
+        root: z.string().describe('Root note name (C, F#, Bb, etc.)'),
+        mode: z.string().describe('Scale mode (major, minor, harmonicMinor, dorian, pentatonicMinor, blues, etc.)'),
+        octave: z.number().int().min(0).max(9).optional().describe('Octave, default 4'),
+    }, async (args) => {
+        const pitches = getScalePitches(args.root, args.mode, args.octave ?? DEFAULT_OCTAVE);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ root: args.root, mode: args.mode, octave: args.octave ?? DEFAULT_OCTAVE, pitches }) }],
+        };
+    });
+    server.tool('clone_notes', 'Copy notes from one beat range to another with optional transposition. Great for repeating patterns across sections.', {
+        trackId: z.string().describe('Source track ID'),
+        sourceStart: z.number().positive().describe('Start beat of source range (inclusive)'),
+        sourceEnd: z.number().positive().describe('End beat of source range (exclusive)'),
+        targetStart: z.number().positive().describe('Start beat of target range'),
+        transpose: z.number().int().min(-48).max(48).optional().describe('Semitones to transpose (default 0)'),
+        targetTrackId: z.string().optional().describe('Target track ID (default: same track)'),
+    }, async (args) => {
+        const composition = state.getComposition();
+        const sourceTrack = composition.tracks.find(t => t.id === args.trackId);
+        if (!sourceTrack) {
+            return {
+                content: [{ type: 'text', text: JSON.stringify({ error: `Source track not found: ${args.trackId}` }) }],
+                isError: true,
+            };
+        }
+        const destTrackId = args.targetTrackId ?? args.trackId;
+        const transpose = args.transpose ?? 0;
+        const beatOffset = args.targetStart - args.sourceStart;
+        const sourceNotes = sourceTrack.notes.filter(n => n.startBeat >= args.sourceStart && n.startBeat < args.sourceEnd);
+        if (sourceNotes.length === 0) {
+            return {
+                content: [{ type: 'text', text: JSON.stringify({ cloned: 0, message: 'No notes found in source range' }) }],
+            };
+        }
+        const clonedNotes = sourceNotes.map(n => ({
+            pitch: Math.max(0, Math.min(127, n.pitch + transpose)),
+            startBeat: n.startBeat + beatOffset,
+            duration: n.duration,
+            velocity: n.velocity,
+        }));
+        const added = state.addNotes(destTrackId, clonedNotes);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ cloned: added.length, sourceTrackId: args.trackId, targetTrackId: destTrackId, transpose }) }],
+        };
+    });
+    server.tool('add_arpeggio', 'Generate arpeggiated notes from a chord. Patterns: up, down, updown, random. The chord can be a Roman numeral (resolved against the current key) or an explicit {root, quality} object.', {
+        trackId: z.string().describe('Track ID'),
+        chord: z.union([
+            z.string().describe('Roman numeral (I, ii, IV, V, vi, etc.)'),
+            z.object({
+                root: z.string().describe('Root note name'),
+                quality: z.enum([
+                    'major', 'minor', 'diminished', 'augmented',
+                    'major7', 'minor7', 'dominant7', 'sus2', 'sus4',
+                ]).describe('Chord quality'),
+            }),
+        ]).describe('Chord as Roman numeral or {root, quality}'),
+        startBeat: z.number().positive().describe('Start beat (1-based)'),
+        beats: z.number().positive().describe('Total duration in beats for the arpeggio'),
+        pattern: z.enum(['up', 'down', 'updown', 'random']).describe('Arpeggio pattern'),
+        noteDuration: z.number().positive().optional().describe('Duration of each arp note in beats (default 0.25)'),
+        octave: z.number().int().min(0).max(9).optional().describe('Base octave (default 4)'),
+        velocity: z.number().int().min(0).max(127).optional().describe('Velocity (default 80)'),
+        octaveSpan: z.number().int().min(1).max(4).optional().describe('Number of octaves to span (default 1)'),
+    }, async (args) => {
+        const key = state.getComposition().metadata.key;
+        const resolved = resolveChord(args.chord, key);
+        const baseOctave = args.octave ?? DEFAULT_OCTAVE;
+        const velocity = args.velocity ?? DEFAULT_VELOCITY;
+        const noteDuration = args.noteDuration ?? 0.25;
+        const octaveSpan = args.octaveSpan ?? 1;
+        // Build pitch pool across octave span
+        const pitchPool = [];
+        for (let oct = 0; oct < octaveSpan; oct++) {
+            const chordPitches = getChordPitches(resolved.root, resolved.quality, baseOctave + oct);
+            pitchPool.push(...chordPitches);
+        }
+        // Build sequence based on pattern
+        let sequence;
+        switch (args.pattern) {
+            case 'up':
+                sequence = [...pitchPool];
+                break;
+            case 'down':
+                sequence = [...pitchPool].reverse();
+                break;
+            case 'updown': {
+                const up = [...pitchPool];
+                const down = [...pitchPool].reverse().slice(1, -1);
+                sequence = [...up, ...down];
+                break;
+            }
+            case 'random':
+                sequence = [...pitchPool];
+                // Shuffle
+                for (let i = sequence.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [sequence[i], sequence[j]] = [sequence[j], sequence[i]];
+                }
+                break;
+        }
+        if (sequence.length === 0) {
+            return {
+                content: [{ type: 'text', text: JSON.stringify({ error: 'Empty chord pitch pool' }) }],
+                isError: true,
+            };
+        }
+        // Generate notes filling the beat range
+        const notes = [];
+        let beat = args.startBeat;
+        let seqIdx = 0;
+        const endBeat = args.startBeat + args.beats;
+        while (beat < endBeat) {
+            notes.push({
+                pitch: sequence[seqIdx % sequence.length],
+                startBeat: beat,
+                duration: Math.min(noteDuration, endBeat - beat),
+                velocity,
+            });
+            beat += noteDuration;
+            seqIdx++;
+        }
+        const added = state.addNotes(args.trackId, notes);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ added: added.length, trackId: args.trackId, chord: `${resolved.root} ${resolved.quality}`, pattern: args.pattern }) }],
         };
     });
 }
