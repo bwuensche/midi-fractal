@@ -25,5 +25,23 @@ export function registerTrackTools(server, state, bridge) {
             content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId }) }],
         };
     });
+    server.tool('mute_track', 'Mute or unmute a track', {
+        trackId: z.string().describe('ID of the track to mute/unmute'),
+        muted: z.boolean().describe('True to mute, false to unmute'),
+    }, async (args) => {
+        state.muteTrack(args.trackId, args.muted);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId, muted: args.muted }) }],
+        };
+    });
+    server.tool('set_track_volume', 'Set the volume of a track (0.0 to 1.0)', {
+        trackId: z.string().describe('ID of the track'),
+        volume: z.number().min(0).max(1).describe('Volume level from 0.0 (silent) to 1.0 (full)'),
+    }, async (args) => {
+        state.setTrackVolume(args.trackId, args.volume);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ success: true, trackId: args.trackId, volume: args.volume }) }],
+        };
+    });
 }
 //# sourceMappingURL=track-tools.js.map

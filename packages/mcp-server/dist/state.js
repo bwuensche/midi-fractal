@@ -164,6 +164,23 @@ export class CompositionState extends EventEmitter {
             return [];
         }
     }
+    // ── Track Controls ───────────────────────────────────────
+    muteTrack(trackId, muted) {
+        const track = this.composition.tracks.find(t => t.id === trackId);
+        if (!track)
+            throw new Error(`Track not found: ${trackId}`);
+        track.muted = muted;
+        this.logAction('mute_track', `${muted ? 'Muted' : 'Unmuted'} track "${track.name}"`);
+        this.emitChange();
+    }
+    setTrackVolume(trackId, volume) {
+        const track = this.composition.tracks.find(t => t.id === trackId);
+        if (!track)
+            throw new Error(`Track not found: ${trackId}`);
+        track.volume = Math.max(0, Math.min(1, volume));
+        this.logAction('set_track_volume', `Set volume of track "${track.name}" to ${track.volume}`);
+        this.emitChange();
+    }
     // ── Agent Visuals ──────────────────────────────────────────
     getAgentVisuals() {
         return this.composition.visuals;

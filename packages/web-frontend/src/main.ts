@@ -4,6 +4,8 @@ import { StateManager } from './state';
 import { AudioPlayer } from './audio/player';
 import { createControls } from './ui/controls';
 import { AgentLayer } from './ui/agent-layer';
+import { SanskritLayer } from './ui/sanskrit-layer';
+import { MixerPanel } from './ui/mixer-panel';
 
 function main() {
   // 1. Initialize WebGL renderer
@@ -22,6 +24,12 @@ function main() {
   // 4b. Create agent layer for visual performers
   const agentLayer = new AgentLayer();
 
+  // 4c. Create beat-reactive Sanskrit text layer
+  const sanskritLayer = new SanskritLayer();
+
+  // 4d. Create track mixer panel
+  const mixerPanel = new MixerPanel();
+
   // 5. Wire state updates -> mapper -> renderer
   let playing = false;
 
@@ -29,6 +37,8 @@ function main() {
     mapper.updateFromComposition(composition);
     player.scheduleComposition(composition);
     agentLayer.updateComposition(composition);
+    sanskritLayer.updateComposition(composition);
+    mixerPanel.updateComposition(composition);
   });
 
   state.onAgentVisualsUpdate((visuals) => {
@@ -60,6 +70,7 @@ function main() {
   player.onBeat((beat) => {
     mapper.updateBeat(beat);
     agentLayer.updateBeat(beat);
+    sanskritLayer.updateBeat(beat);
   });
 
   // 8. Start render loop with mapper tick
@@ -67,6 +78,7 @@ function main() {
     const influence = agentLayer.tick();
     mapper.applyAgentInfluence(influence);
     const params = mapper.tick();
+    sanskritLayer.tick(params.colorShift);
     renderer.updateUniforms(params);
     requestAnimationFrame(renderLoop);
   }
@@ -111,6 +123,14 @@ function main() {
   // Connection status
   state.onConnectionChange((connected) => {
     controls.setConnected(connected);
+  });
+
+  // 10. Wire mixer panel callbacks -> WebSocket commands
+  mixerPanel.onMuteChange((trackId, muted) => {
+    state.send({ type: 'mute_track', trackId, muted });
+  });
+  mixerPanel.onVolumeChange((trackId, volume) => {
+    state.send({ type: 'set_track_volume', trackId, volume });
   });
 }
 

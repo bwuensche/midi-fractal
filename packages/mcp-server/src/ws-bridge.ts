@@ -54,6 +54,12 @@ export class WebSocketBridge {
             case 'list_compositions':
               this.broadcastCompositionList();
               break;
+            case 'mute_track':
+              this.state.muteTrack(message.trackId, message.muted);
+              break;
+            case 'set_track_volume':
+              this.state.setTrackVolume(message.trackId, message.volume);
+              break;
           }
         } catch (err) {
           console.error('[ws-bridge] Error handling client message:', err);

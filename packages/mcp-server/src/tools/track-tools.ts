@@ -51,4 +51,34 @@ export function registerTrackTools(
       };
     },
   );
+
+  server.tool(
+    'mute_track',
+    'Mute or unmute a track',
+    {
+      trackId: z.string().describe('ID of the track to mute/unmute'),
+      muted: z.boolean().describe('True to mute, false to unmute'),
+    },
+    async (args: { trackId: string; muted: boolean }) => {
+      state.muteTrack(args.trackId, args.muted);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ success: true, trackId: args.trackId, muted: args.muted }) }],
+      };
+    },
+  );
+
+  server.tool(
+    'set_track_volume',
+    'Set the volume of a track (0.0 to 1.0)',
+    {
+      trackId: z.string().describe('ID of the track'),
+      volume: z.number().min(0).max(1).describe('Volume level from 0.0 (silent) to 1.0 (full)'),
+    },
+    async (args: { trackId: string; volume: number }) => {
+      state.setTrackVolume(args.trackId, args.volume);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ success: true, trackId: args.trackId, volume: args.volume }) }],
+      };
+    },
+  );
 }

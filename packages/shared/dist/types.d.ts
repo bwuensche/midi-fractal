@@ -113,7 +113,17 @@ export interface DeleteCompositionCommand {
 export interface ListCompositionsCommand {
     type: 'list_compositions';
 }
-export type ClientMessage = SaveCompositionCommand | LoadCompositionCommand | DeleteCompositionCommand | ListCompositionsCommand;
+export interface MuteTrackCommand {
+    type: 'mute_track';
+    trackId: string;
+    muted: boolean;
+}
+export interface SetTrackVolumeCommand {
+    type: 'set_track_volume';
+    trackId: string;
+    volume: number;
+}
+export type ClientMessage = SaveCompositionCommand | LoadCompositionCommand | DeleteCompositionCommand | ListCompositionsCommand | MuteTrackCommand | SetTrackVolumeCommand;
 export interface CompositionListMessage {
     type: 'composition_list';
     compositions: SavedCompositionInfo[];

@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType } from '../types';
 import { createInstruments, isDrumKit, type Instrument } from './instruments';
+import { EffectsManager } from './effects';
 
 export type BeatCallback = (beat: number) => void;
 
@@ -14,11 +15,13 @@ function midiToNoteName(pitch: number): string {
 
 export class AudioPlayer {
   private instruments: Map<InstrumentType, Instrument>;
+  private effects: EffectsManager;
   private beatCallbacks: BeatCallback[] = [];
   private scheduledEvents: number[] = [];
   private beatEvent: number | null = null;
 
   constructor() {
+    this.effects = new EffectsManager();
     this.instruments = createInstruments();
   }
 
@@ -28,12 +31,38 @@ export class AudioPlayer {
     const { tempo } = composition.metadata;
     Tone.getTransport().bpm.value = tempo;
 
+    // Dispose old effects and instruments, rebuild with track-aware routing
+    this.disposeInstruments();
+    this.effects.dispose();
+    this.effects = new EffectsManager();
+
+    // Build a map of instrument type -> trackId for effects routing
+    const trackIds = new Map<InstrumentType, string>();
+    for (const track of composition.tracks) {
+      // Use the first track of each instrument type for effects routing
+      if (!trackIds.has(track.instrument)) {
+        trackIds.set(track.instrument, track.id);
+      }
+    }
+
+    this.instruments = createInstruments(this.effects, trackIds);
+
+    // Apply track volume and mute settings
+    for (const track of composition.tracks) {
+      this.effects.setTrackVolume(track.id, track.volume);
+      this.effects.muteTrack(track.id, track.muted);
+    }
+
     for (const track of composition.tracks) {
       if (track.muted) continue;
       const instrument = this.instruments.get(track.instrument);
       if (!instrument) continue;
 
-      for (const note of track.notes) {
+      // Sort notes by startBeat to ensure monotonically increasing schedule times
+      const sortedNotes = [...track.notes].sort((a, b) => a.startBeat - b.startBeat);
+      this.lastScheduledTime = -1;
+      this.scheduleOffset = 0;
+      for (const note of sortedNotes) {
         this.scheduleNote(note, instrument, track.instrument, track.volume);
       }
     }
@@ -51,34 +80,55 @@ export class AudioPlayer {
     }, '4n');
   }
 
+  private lastScheduledTime = -1;
+  private scheduleOffset = 0;
+
   private scheduleNote(note: Note, instrument: Instrument, type: InstrumentType, volume: number) {
-    const timeInBeats = `0:${note.startBeat - 1}:0`;
+    const beatTime = note.startBeat - 1;
     const durationInBeats = `0:${note.duration}:0`;
 
+    // For monophonic drum synths, stagger simultaneous hits by a tiny amount
+    // to avoid "start time must be strictly greater than previous start time"
+    if (type === 'drums') {
+      if (beatTime <= this.lastScheduledTime) {
+        this.scheduleOffset += 0.001;
+      } else {
+        this.scheduleOffset = 0;
+      }
+      this.lastScheduledTime = beatTime;
+    }
+
+    const adjustedTime = beatTime + (type === 'drums' ? this.scheduleOffset : 0);
+    const timeInBeats = `0:${adjustedTime}:0`;
+
     const eventId = Tone.getTransport().schedule((time) => {
-      if (type === 'drums' && isDrumKit(instrument)) {
-        // Low pitches -> membrane (kick), high pitches -> noise (hi-hat/snare)
-        if (note.pitch < 50) {
-          instrument.membrane.triggerAttackRelease(
+      try {
+        if (type === 'drums' && isDrumKit(instrument)) {
+          // Low pitches -> membrane (kick), high pitches -> noise (hi-hat/snare)
+          if (note.pitch < 50) {
+            instrument.membrane.triggerAttackRelease(
+              midiToNoteName(note.pitch),
+              durationInBeats,
+              time,
+              (note.velocity / 127) * volume
+            );
+          } else {
+            instrument.noise.triggerAttackRelease(
+              durationInBeats,
+              time,
+              (note.velocity / 127) * volume
+            );
+          }
+        } else if (!isDrumKit(instrument)) {
+          instrument.triggerAttackRelease(
             midiToNoteName(note.pitch),
             durationInBeats,
             time,
             (note.velocity / 127) * volume
           );
-        } else {
-          instrument.noise.triggerAttackRelease(
-            durationInBeats,
-            time,
-            (note.velocity / 127) * volume
-          );
         }
-      } else if (!isDrumKit(instrument)) {
-        instrument.triggerAttackRelease(
-          midiToNoteName(note.pitch),
-          durationInBeats,
-          time,
-          (note.velocity / 127) * volume
-        );
+      } catch {
+        // Silently handle scheduling conflicts from simultaneous notes
       }
     }, timeInBeats);
 
@@ -94,6 +144,17 @@ export class AudioPlayer {
       Tone.getTransport().clear(this.beatEvent);
       this.beatEvent = null;
     }
+  }
+
+  private disposeInstruments() {
+    this.instruments.forEach((inst) => {
+      if (isDrumKit(inst)) {
+        inst.noise.dispose();
+        inst.membrane.dispose();
+      } else {
+        inst.dispose();
+      }
+    });
   }
 
   play() {
@@ -116,14 +177,8 @@ export class AudioPlayer {
   destroy() {
     this.stop();
     this.clearScheduled();
-    this.instruments.forEach((inst) => {
-      if (isDrumKit(inst)) {
-        inst.noise.dispose();
-        inst.membrane.dispose();
-      } else {
-        inst.dispose();
-      }
-    });
+    this.disposeInstruments();
+    this.effects.dispose();
     this.beatCallbacks = [];
   }
 }

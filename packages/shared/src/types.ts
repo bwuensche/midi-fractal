@@ -156,11 +156,25 @@ export interface ListCompositionsCommand {
   type: 'list_compositions';
 }
 
+export interface MuteTrackCommand {
+  type: 'mute_track';
+  trackId: string;
+  muted: boolean;
+}
+
+export interface SetTrackVolumeCommand {
+  type: 'set_track_volume';
+  trackId: string;
+  volume: number;
+}
+
 export type ClientMessage =
   | SaveCompositionCommand
   | LoadCompositionCommand
   | DeleteCompositionCommand
-  | ListCompositionsCommand;
+  | ListCompositionsCommand
+  | MuteTrackCommand
+  | SetTrackVolumeCommand;
 
 // ── Composition List Message (Server → Client) ─────────────
 

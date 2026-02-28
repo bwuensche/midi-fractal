@@ -21,6 +21,8 @@ export declare class CompositionState extends EventEmitter {
     loadComposition(name: string): void;
     deleteComposition(name: string): void;
     listCompositions(): SavedCompositionInfo[];
+    muteTrack(trackId: string, muted: boolean): void;
+    setTrackVolume(trackId: string, volume: number): void;
     getAgentVisuals(): AgentVisuals;
     setTrackAvatar(trackId: string, avatar: Omit<AgentAvatar, 'trackId'>): void;
     setFractalInfluence(trackId: string, influence: Omit<FractalInfluence, 'trackId'>): void;
