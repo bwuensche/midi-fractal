@@ -15,10 +15,10 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
 
   // Piano: FM synthesis with warm timbre
   const piano = new Tone.PolySynth(Tone.FMSynth, {
-    harmonicity: 3,
-    modulationIndex: 10,
+    harmonicity: 2.5,
+    modulationIndex: 8,
     oscillator: { type: 'sine' },
-    envelope: { attack: 0.01, decay: 0.4, sustain: 0.2, release: 0.8 },
+    envelope: { attack: 0.01, decay: 0.5, sustain: 0.2, release: 1.0 },
     modulation: { type: 'triangle' },
     modulationEnvelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.5 },
   });
@@ -26,15 +26,15 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
 
   // Strings: DuoSynth for rich ensemble with two detuned voices
   const strings = new Tone.PolySynth(Tone.DuoSynth, {
-    vibratoAmount: 0.3,
+    vibratoAmount: 0.15,
     vibratoRate: 5,
     voice0: {
-      oscillator: { type: 'sawtooth' },
-      envelope: { attack: 0.4, decay: 0.2, sustain: 0.6, release: 1.2 },
+      oscillator: { type: 'fatsawtooth', spread: 20 },
+      envelope: { attack: 0.5, decay: 0.2, sustain: 0.6, release: 1.2 },
     },
     voice1: {
-      oscillator: { type: 'sawtooth' },
-      envelope: { attack: 0.5, decay: 0.2, sustain: 0.6, release: 1.4 },
+      oscillator: { type: 'fatsawtooth', spread: 20 },
+      envelope: { attack: 0.6, decay: 0.2, sustain: 0.6, release: 1.4 },
     },
   });
   instruments.set('strings', strings);
@@ -61,30 +61,30 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
   // Drums: noise + membrane + metal (3-component kit)
   const drums: DrumKit = {
     noise: new Tone.NoiseSynth({
-      noise: { type: 'white' },
+      noise: { type: 'pink' },
       envelope: { attack: 0.005, decay: 0.1, sustain: 0 },
     }),
     membrane: new Tone.MembraneSynth({
-      pitchDecay: 0.05,
-      octaves: 4,
+      pitchDecay: 0.08,
+      octaves: 6,
       envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.2 },
     }),
     metal: new Tone.MetalSynth({
       frequency: 200,
-      envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.1 },
+      envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.08 },
       harmonicity: 5.1,
       modulationIndex: 32,
-      resonance: 4000,
+      resonance: 5000,
       octaves: 1.5,
     }),
   };
   instruments.set('drums', drums);
 
-  // Organ: AM synthesis with sustained envelope
+  // Organ: AM synthesis with sustained envelope, immediate attack
   const organ = new Tone.PolySynth(Tone.AMSynth, {
-    harmonicity: 2,
-    oscillator: { type: 'sine' },
-    envelope: { attack: 0.05, decay: 0.1, sustain: 0.9, release: 0.3 },
+    harmonicity: 3,
+    oscillator: { type: 'square' },
+    envelope: { attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.3 },
     modulation: { type: 'square' },
     modulationEnvelope: { attack: 0.5, decay: 0.1, sustain: 0.9, release: 0.3 },
   });
@@ -134,20 +134,25 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
   lead.set({ portamento: 0.05 });
   instruments.set('lead', lead as unknown as Instrument);
 
-  // Brass: AM synthesis with bright harmonics, moderate attack
-  const brass = new Tone.PolySynth(Tone.AMSynth, {
-    harmonicity: 3,
+  // Brass: FM synthesis with characteristic attack blat
+  const brass = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 1,
+    modulationIndex: 4,
     oscillator: { type: 'sawtooth' },
     envelope: { attack: 0.1, decay: 0.2, sustain: 0.7, release: 0.4 },
     modulation: { type: 'sine' },
-    modulationEnvelope: { attack: 0.15, decay: 0.2, sustain: 0.6, release: 0.3 },
+    modulationEnvelope: { attack: 0.08, decay: 0.2, sustain: 0.6, release: 0.3 },
   });
   instruments.set('brass', brass);
 
-  // Woodwind: sine wave with gentle envelope for breathy feel
-  const woodwind = new Tone.PolySynth(Tone.Synth, {
+  // Woodwind: FM synthesis with reed-like odd harmonics
+  const woodwind = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 2,
+    modulationIndex: 3.5,
     oscillator: { type: 'sine' },
-    envelope: { attack: 0.1, decay: 0.3, sustain: 0.5, release: 0.8 },
+    envelope: { attack: 0.08, decay: 0.3, sustain: 0.6, release: 0.8 },
+    modulation: { type: 'triangle' },
+    modulationEnvelope: { attack: 0.06, decay: 0.2, sustain: 0.4, release: 0.5 },
   });
   instruments.set('woodwind', woodwind);
 
@@ -169,6 +174,36 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
     resonance: 0.97,
   });
   instruments.set('harp', harp);
+
+  // Guitar: PluckSynth with higher attack noise for strumming character
+  const guitar = new Tone.PluckSynth({
+    attackNoise: 1.5,
+    dampening: 3500,
+    resonance: 0.92,
+  });
+  instruments.set('guitar', guitar);
+
+  // Sitar: FM synthesis with high harmonicity for buzzing metallic quality
+  const sitar = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 7,
+    modulationIndex: 15,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.01, decay: 0.8, sustain: 0.2, release: 1.5 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.01, decay: 0.5, sustain: 0.1, release: 1.0 },
+  });
+  instruments.set('sitar', sitar);
+
+  // Kalimba: FM synthesis with zero sustain for percussive thumb piano
+  const kalimba = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 4,
+    modulationIndex: 2,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.6, sustain: 0, release: 0.6 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 0.4, sustain: 0, release: 0.4 },
+  });
+  instruments.set('kalimba', kalimba);
 
   // Route through effects chain or direct to destination
   if (effects && trackIds) {

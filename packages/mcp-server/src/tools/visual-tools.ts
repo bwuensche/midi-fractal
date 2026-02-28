@@ -25,7 +25,7 @@ export function registerVisualTools(
       }).optional().describe('Normalized position {x, y} from 0-1; auto-positioned if omitted'),
       scale: z.number().min(0.1).max(3.0).default(1.0).describe('Scale factor (0.1 - 3.0)'),
       hueShift: z.number().min(0).max(360).optional().describe('Hue rotation in degrees (0-360); auto-set by instrument if omitted'),
-      animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'none']).optional().describe('Animation style; defaults to preset suggestion or "breathe"'),
+      animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'pulse', 'ripple', 'none']).optional().describe('Animation style; defaults to preset suggestion or "breathe"'),
     },
     async (args: {
       trackId: string;
@@ -34,7 +34,7 @@ export function registerVisualTools(
       position?: { x: number; y: number };
       scale: number;
       hueShift?: number;
-      animation?: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+      animation?: 'breathe' | 'orbit' | 'float' | 'spin' | 'pulse' | 'ripple' | 'none';
     }) => {
       let svg = args.svgContent;
       let animation = args.animation ?? 'breathe';

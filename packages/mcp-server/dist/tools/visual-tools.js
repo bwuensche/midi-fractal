@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AVATAR_PRESETS } from '@midi-fractal/shared';
+import { AVATAR_PRESETS, VISUAL_THEMES } from '@midi-fractal/shared';
 export function registerVisualTools(server, state, bridge) {
     server.tool('set_track_avatar', 'Set an SVG avatar for a track, making the agent visible as a sacred geometry mandala floating above the fractal. Use a preset name (e.g., "yantra", "lotus-mandala") or provide custom SVG with currentColor strokes and 200x200 viewBox. Use list_avatar_presets to see all available presets.', {
         trackId: z.string().describe('ID of the track'),
@@ -12,7 +12,7 @@ export function registerVisualTools(server, state, bridge) {
         }).optional().describe('Normalized position {x, y} from 0-1; auto-positioned if omitted'),
         scale: z.number().min(0.1).max(3.0).default(1.0).describe('Scale factor (0.1 - 3.0)'),
         hueShift: z.number().min(0).max(360).optional().describe('Hue rotation in degrees (0-360); auto-set by instrument if omitted'),
-        animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'none']).optional().describe('Animation style; defaults to preset suggestion or "breathe"'),
+        animation: z.enum(['breathe', 'orbit', 'float', 'spin', 'pulse', 'ripple', 'none']).optional().describe('Animation style; defaults to preset suggestion or "breathe"'),
     }, async (args) => {
         let svg = args.svgContent;
         let animation = args.animation ?? 'breathe';
@@ -80,6 +80,34 @@ export function registerVisualTools(server, state, bridge) {
         }));
         return {
             content: [{ type: 'text', text: JSON.stringify(presets, null, 2) }],
+        };
+    });
+    server.tool('set_visual_theme', 'Set the fractal color theme. Use "auto" for automatic selection based on composition.', {
+        theme: z.string().describe('Theme ID (e.g., "cosmic", "neon-electric", "warm-jazz") or "auto" for automatic'),
+    }, async (args) => {
+        if (args.theme !== 'auto' && !VISUAL_THEMES.has(args.theme)) {
+            return {
+                content: [{ type: 'text', text: `Unknown theme: "${args.theme}". Use list_visual_themes to see available themes.` }],
+                isError: true,
+            };
+        }
+        state.setTheme(args.theme);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ success: true, theme: args.theme }) }],
+        };
+    });
+    server.tool('list_visual_themes', 'List all available visual themes for the fractal renderer', {}, async () => {
+        const themes = Array.from(VISUAL_THEMES.values()).map(t => ({
+            id: t.id,
+            name: t.name,
+            description: t.description,
+            suggestedGenres: t.suggestedGenres,
+            suggestedInstruments: t.suggestedInstruments,
+            suggestedModes: t.suggestedModes,
+            tempoRange: t.tempoRange,
+        }));
+        return {
+            content: [{ type: 'text', text: JSON.stringify(themes, null, 2) }],
         };
     });
 }

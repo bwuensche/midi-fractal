@@ -2,10 +2,10 @@ import type { InstrumentType } from './types.js';
 export interface AvatarPreset {
     id: string;
     name: string;
-    category: 'sacred-geometry' | 'nature' | 'abstract' | 'cosmic' | 'musical';
+    category: 'sacred-geometry' | 'nature' | 'abstract' | 'cosmic' | 'musical' | 'electronic' | 'world' | 'minimalist';
     description: string;
     svgContent: string;
-    suggestedAnimation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+    suggestedAnimation: 'breathe' | 'orbit' | 'float' | 'spin' | 'pulse' | 'ripple' | 'none';
     suggestedInstruments: InstrumentType[];
 }
 export declare const AVATAR_PRESETS: Map<string, AvatarPreset>;

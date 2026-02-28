@@ -3,10 +3,10 @@ import type { InstrumentType } from './types.js';
 export interface AvatarPreset {
   id: string;
   name: string;
-  category: 'sacred-geometry' | 'nature' | 'abstract' | 'cosmic' | 'musical';
+  category: 'sacred-geometry' | 'nature' | 'abstract' | 'cosmic' | 'musical' | 'electronic' | 'world' | 'minimalist';
   description: string;
   svgContent: string;
-  suggestedAnimation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+  suggestedAnimation: 'breathe' | 'orbit' | 'float' | 'spin' | 'pulse' | 'ripple' | 'none';
   suggestedInstruments: InstrumentType[];
 }
 
@@ -734,6 +734,275 @@ const frequencySpectrum: AvatarPreset = {
   })(),
 };
 
+// ── Electronic ─────────────────────────────────────────────
+
+const circuitBoard: AvatarPreset = {
+  id: 'circuit-board',
+  name: 'Circuit Board',
+  category: 'electronic',
+  description: 'Grid lines with right-angle connections and junction dots — digital circuitry.',
+  suggestedAnimation: 'none',
+  suggestedInstruments: ['synth', 'bass'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+  <circle cx="100" cy="100" r="88" stroke-width="0.6" opacity="0.3"/>
+  <line x1="30" y1="50" x2="80" y2="50"/>
+  <line x1="80" y1="50" x2="80" y2="30"/>
+  <line x1="80" y1="50" x2="130" y2="50"/>
+  <line x1="130" y1="50" x2="130" y2="80"/>
+  <line x1="130" y1="80" x2="170" y2="80"/>
+  <line x1="50" y1="80" x2="50" y2="120"/>
+  <line x1="50" y1="120" x2="90" y2="120"/>
+  <line x1="90" y1="120" x2="90" y2="100"/>
+  <line x1="90" y1="100" x2="130" y2="100"/>
+  <line x1="130" y1="100" x2="130" y2="140"/>
+  <line x1="130" y1="140" x2="160" y2="140"/>
+  <line x1="40" y1="150" x2="80" y2="150"/>
+  <line x1="80" y1="150" x2="80" y2="170"/>
+  <line x1="100" y1="140" x2="100" y2="170"/>
+  <line x1="60" y1="80" x2="90" y2="80"/>
+  <circle cx="80" cy="50" r="3" fill="currentColor"/>
+  <circle cx="130" cy="80" r="3" fill="currentColor"/>
+  <circle cx="50" cy="120" r="3" fill="currentColor"/>
+  <circle cx="90" cy="100" r="3" fill="currentColor"/>
+  <circle cx="130" cy="140" r="3" fill="currentColor"/>
+  <circle cx="80" cy="150" r="3" fill="currentColor"/>
+  <circle cx="100" cy="100" r="4" fill="currentColor"/>
+  <rect x="94" y="94" width="12" height="12" stroke-width="1.5"/>
+</svg>`,
+};
+
+const waveformOscilloscope: AvatarPreset = {
+  id: 'waveform-oscilloscope',
+  name: 'Waveform Oscilloscope',
+  category: 'electronic',
+  description: 'Overlapping sine, square, and sawtooth waves in a rounded display — oscilloscope readout.',
+  suggestedAnimation: 'breathe',
+  suggestedInstruments: ['lead', 'synth'],
+  svgContent: (() => {
+    const waves: string[] = [];
+    // Sine wave
+    const sinePts: string[] = [];
+    for (let x = 20; x <= 180; x += 2) {
+      const y = 80 + 25 * Math.sin((x - 20) * Math.PI / 40);
+      sinePts.push(`${x},${y.toFixed(1)}`);
+    }
+    waves.push(`<polyline points="${sinePts.join(' ')}" opacity="0.9"/>`);
+    // Square wave
+    const sqPts: string[] = [];
+    for (let x = 20; x <= 180; x++) {
+      const phase = ((x - 20) / 40) * Math.PI;
+      const y = 100 + 20 * (Math.sin(phase) >= 0 ? 1 : -1);
+      sqPts.push(`${x},${y}`);
+    }
+    waves.push(`<polyline points="${sqPts.join(' ')}" opacity="0.6"/>`);
+    // Sawtooth wave
+    const sawPts: string[] = [];
+    for (let x = 20; x <= 180; x++) {
+      const t = ((x - 20) % 40) / 40;
+      const y = 120 + 20 * (2 * t - 1);
+      sawPts.push(`${x},${y.toFixed(1)}`);
+    }
+    waves.push(`<polyline points="${sawPts.join(' ')}" opacity="0.45"/>`);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+  <rect x="15" y="25" width="170" height="150" rx="12" stroke-width="1.5"/>
+  ${waves.join('\n  ')}
+</svg>`;
+  })(),
+};
+
+const djTurntable: AvatarPreset = {
+  id: 'dj-turntable',
+  name: 'DJ Turntable',
+  category: 'electronic',
+  description: 'Concentric circles with a tonearm line — vinyl DJ platter.',
+  suggestedAnimation: 'spin',
+  suggestedInstruments: ['drums', 'bass'],
+  svgContent: (() => {
+    const circles: string[] = [];
+    for (let i = 1; i <= 8; i++) {
+      circles.push(`<circle cx="95" cy="100" r="${i * 10}" opacity="${0.2 + i * 0.07}"/>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="0.8">
+  <circle cx="95" cy="100" r="88" stroke-width="1.5"/>
+  ${circles.join('\n  ')}
+  <circle cx="95" cy="100" r="8" stroke-width="1.2"/>
+  <circle cx="95" cy="100" r="2.5" fill="currentColor"/>
+  <line x1="95" y1="100" x2="172" y2="35" stroke-width="2"/>
+  <line x1="172" y1="35" x2="180" y2="25" stroke-width="2.5"/>
+  <circle cx="180" cy="25" r="4" fill="currentColor" opacity="0.7"/>
+</svg>`;
+  })(),
+};
+
+const equalizerBars: AvatarPreset = {
+  id: 'equalizer-bars',
+  name: 'Equalizer Bars',
+  category: 'electronic',
+  description: 'Vertical bars of varying heights in an arc — graphic equalizer display.',
+  suggestedAnimation: 'breathe',
+  suggestedInstruments: ['drums', 'synth'],
+  svgContent: (() => {
+    const bars: string[] = [];
+    const n = 16;
+    const heights = [30, 50, 70, 85, 95, 80, 65, 90, 75, 60, 85, 70, 55, 45, 35, 25];
+    for (let i = 0; i < n; i++) {
+      const x = 25 + i * 10;
+      const h = heights[i];
+      const y = 160 - h;
+      bars.push(`<rect x="${x}" y="${y}" width="6" height="${h}" rx="1" opacity="${0.5 + (h / 95) * 0.5}"/>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="currentColor" stroke="none">
+  <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.3"/>
+  ${bars.join('\n  ')}
+</svg>`;
+  })(),
+};
+
+// ── World Music ───────────────────────────────────────────────
+
+const celticKnot: AvatarPreset = {
+  id: 'celtic-knot',
+  name: 'Celtic Knot',
+  category: 'world',
+  description: 'Interlocking braided loop with no beginning or end — eternal Celtic knotwork.',
+  suggestedAnimation: 'breathe',
+  suggestedInstruments: ['harp', 'woodwind'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.5">
+  <path d="M100,30 C140,30 170,55 170,85 C170,115 145,130 120,115 C95,100 85,80 100,60 C115,40 140,50 140,70 C140,90 120,100 100,90 C80,80 75,55 100,40" stroke-width="2"/>
+  <path d="M100,170 C60,170 30,145 30,115 C30,85 55,70 80,85 C105,100 115,120 100,140 C85,160 60,150 60,130 C60,110 80,100 100,110 C120,120 125,145 100,160" stroke-width="2"/>
+  <path d="M100,30 C60,30 30,55 30,85 C30,100 40,112 55,115"/>
+  <path d="M100,170 C140,170 170,145 170,115 C170,100 160,88 145,85"/>
+  <circle cx="100" cy="100" r="3" fill="currentColor"/>
+</svg>`,
+};
+
+const zenEnso: AvatarPreset = {
+  id: 'zen-enso',
+  name: 'Zen Enso',
+  category: 'world',
+  description: 'Single incomplete brushstroke circle — the Zen symbol of enlightenment and the void.',
+  suggestedAnimation: 'breathe',
+  suggestedInstruments: ['bells', 'pad'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor">
+  <path d="M155,60 C185,90 185,140 150,165 C115,190 65,185 40,155 C15,125 15,75 45,45 C75,15 125,15 150,40" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M150,40 C152,42 154,45 155,48" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <circle cx="100" cy="100" r="2" fill="currentColor" opacity="0.4"/>
+</svg>`,
+};
+
+const africanMask: AvatarPreset = {
+  id: 'african-mask',
+  name: 'African Mask',
+  category: 'world',
+  description: 'Geometric symmetric face pattern — stylized traditional African mask.',
+  suggestedAnimation: 'float',
+  suggestedInstruments: ['drums', 'marimba'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.5">
+  <ellipse cx="100" cy="95" rx="55" ry="75"/>
+  <ellipse cx="100" cy="95" rx="48" ry="68" stroke-dasharray="4,3" opacity="0.5"/>
+  <ellipse cx="78" cy="78" rx="14" ry="10"/>
+  <ellipse cx="122" cy="78" rx="14" ry="10"/>
+  <circle cx="78" cy="78" r="5" fill="currentColor"/>
+  <circle cx="122" cy="78" r="5" fill="currentColor"/>
+  <line x1="100" y1="88" x2="100" y2="112" stroke-width="2"/>
+  <ellipse cx="100" cy="118" rx="8" ry="4" stroke-width="1.5"/>
+  <line x1="68" y1="60" x2="55" y2="42"/>
+  <line x1="132" y1="60" x2="145" y2="42"/>
+  <path d="M75,140 Q100,160 125,140" stroke-width="1"/>
+  <line x1="100" y1="20" x2="100" y2="35" stroke-width="2"/>
+  <line x1="90" y1="22" x2="90" y2="32"/>
+  <line x1="110" y1="22" x2="110" y2="32"/>
+</svg>`,
+};
+
+const mandalaLotusEight: AvatarPreset = {
+  id: 'mandala-lotus-eight',
+  name: 'Eight-Fold Lotus',
+  category: 'world',
+  description: 'Eight-fold symmetric mandala — distinct from lotus-mandala with sharper pointed petals.',
+  suggestedAnimation: 'spin',
+  suggestedInstruments: ['strings', 'bells'],
+  svgContent: (() => {
+    const petals: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i * 45) * Math.PI / 180;
+      const tipR = 80;
+      const baseW = 18;
+      const aLeft = a - baseW * Math.PI / 180 / 2;
+      const aRight = a + baseW * Math.PI / 180 / 2;
+      const bx1 = 100 + 25 * Math.cos(aLeft);
+      const by1 = 100 + 25 * Math.sin(aLeft);
+      const bx2 = 100 + 25 * Math.cos(aRight);
+      const by2 = 100 + 25 * Math.sin(aRight);
+      const tx = 100 + tipR * Math.cos(a);
+      const ty = 100 + tipR * Math.sin(a);
+      const cx1 = 100 + 55 * Math.cos(a - 0.15);
+      const cy1 = 100 + 55 * Math.sin(a - 0.15);
+      const cx2 = 100 + 55 * Math.cos(a + 0.15);
+      const cy2 = 100 + 55 * Math.sin(a + 0.15);
+      petals.push(`<path d="M${bx1.toFixed(1)},${by1.toFixed(1)} Q${cx1.toFixed(1)},${cy1.toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)} Q${cx2.toFixed(1)},${cy2.toFixed(1)} ${bx2.toFixed(1)},${by2.toFixed(1)}"/>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+  <circle cx="100" cy="100" r="90" stroke-width="0.6" opacity="0.3"/>
+  <circle cx="100" cy="100" r="25"/>
+  ${petals.join('\n  ')}
+  <circle cx="100" cy="100" r="5" fill="currentColor"/>
+</svg>`;
+  })(),
+};
+
+// ── Minimalist ────────────────────────────────────────────────
+
+const singleCircle: AvatarPreset = {
+  id: 'single-circle',
+  name: 'Single Circle',
+  category: 'minimalist',
+  description: 'One circle and a center dot — pure minimal form.',
+  suggestedAnimation: 'breathe',
+  suggestedInstruments: ['piano'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2">
+  <circle cx="100" cy="100" r="70"/>
+  <circle cx="100" cy="100" r="4" fill="currentColor"/>
+</svg>`,
+};
+
+const threeLines: AvatarPreset = {
+  id: 'three-lines',
+  name: 'Three Lines',
+  category: 'minimalist',
+  description: 'Three parallel horizontal lines — minimal and grounded.',
+  suggestedAnimation: 'float',
+  suggestedInstruments: ['bass'],
+  svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.5">
+  <line x1="40" y1="80" x2="160" y2="80"/>
+  <line x1="40" y1="100" x2="160" y2="100"/>
+  <line x1="40" y1="120" x2="160" y2="120"/>
+</svg>`,
+};
+
+const dotMatrix: AvatarPreset = {
+  id: 'dot-matrix',
+  name: 'Dot Matrix',
+  category: 'minimalist',
+  description: '5x5 grid of dots — digital minimalism.',
+  suggestedAnimation: 'none',
+  suggestedInstruments: ['pluck', 'marimba'],
+  svgContent: (() => {
+    const dots: string[] = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        const cx = 55 + col * 22.5;
+        const cy = 55 + row * 22.5;
+        const r = (row === 2 && col === 2) ? 5 : 3.5;
+        dots.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor"/>`);
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1">
+  ${dots.join('\n  ')}
+</svg>`;
+  })(),
+};
+
 // ── Collect all presets ──────────────────────────────────────
 
 const ALL_PRESETS: AvatarPreset[] = [
@@ -768,6 +1037,20 @@ const ALL_PRESETS: AvatarPreset[] = [
   vinylGrooves,
   geometricFlames,
   frequencySpectrum,
+  // Electronic
+  circuitBoard,
+  waveformOscilloscope,
+  djTurntable,
+  equalizerBars,
+  // World Music
+  celticKnot,
+  zenEnso,
+  africanMask,
+  mandalaLotusEight,
+  // Minimalist
+  singleCircle,
+  threeLines,
+  dotMatrix,
 ];
 
 export const AVATAR_PRESETS: Map<string, AvatarPreset> = new Map(

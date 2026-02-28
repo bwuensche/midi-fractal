@@ -12,6 +12,7 @@ export class AgentLayer {
   private visuals: AgentVisuals = { avatars: [], fractalInfluences: [] };
   private composition: Composition | null = null;
   private currentBeat = 0;
+  private lastBeatInt = -1;
   private trackIntensities: Map<string, number> = new Map();
 
   constructor() {
@@ -67,6 +68,26 @@ export class AgentLayer {
       @keyframes spin {
         0% { transform: translate(-50%, -50%) rotate(0deg); }
         100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+      @keyframes pulse {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        15% { transform: translate(-50%, -50%) scale(1.15); }
+        30% { transform: translate(-50%, -50%) scale(1); }
+      }
+      @keyframes ripple-ring {
+        0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.8; }
+        100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+      }
+      .agent-avatar .ripple-effect {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        pointer-events: none;
+        animation: ripple-ring 0.8s ease-out forwards;
       }
     `;
     document.head.appendChild(style);
@@ -139,9 +160,23 @@ export class AgentLayer {
     }
 
     // Animation
-    if (avatar.animation !== 'none') {
-      const duration = avatar.animation === 'spin' ? '8s' : avatar.animation === 'orbit' ? '12s' : '4s';
+    if (avatar.animation !== 'none' && avatar.animation !== 'ripple') {
+      let duration: string;
+      if (avatar.animation === 'spin') {
+        duration = '8s';
+      } else if (avatar.animation === 'orbit') {
+        duration = '12s';
+      } else if (avatar.animation === 'pulse') {
+        // Sync pulse to BPM
+        const bpm = this.composition?.metadata.tempo ?? 120;
+        duration = `${60 / bpm}s`;
+      } else {
+        duration = '4s';
+      }
       el.style.animation = `${avatar.animation} ${duration} ease-in-out infinite`;
+    } else if (avatar.animation === 'ripple') {
+      // Ripple is triggered on beats in tick(), no continuous animation
+      el.style.animation = 'none';
     } else {
       el.style.animation = 'none';
     }
@@ -179,6 +214,11 @@ export class AgentLayer {
       zoomMultiplier: 1.0,
     };
 
+    // Detect beat boundaries for ripple animations
+    const beatInt = Math.floor(this.currentBeat);
+    const isNewBeat = beatInt > this.lastBeatInt;
+    this.lastBeatInt = beatInt;
+
     for (const avatar of this.visuals.avatars) {
       const activity = this.getTrackActivity(avatar.trackId);
       const currentIntensity = this.trackIntensities.get(avatar.trackId) ?? 0;
@@ -210,6 +250,14 @@ export class AgentLayer {
         el.style.filter = newIntensity > 0.05
           ? `drop-shadow(0 0 ${Math.round(newIntensity * 20)}px ${hsl})`
           : 'none';
+
+        // Spawn ripple element on beat boundary for ripple-animated avatars
+        if (isNewBeat && avatar.animation === 'ripple' && newIntensity > 0.05) {
+          const ripple = document.createElement('div');
+          ripple.className = 'ripple-effect';
+          el.appendChild(ripple);
+          ripple.addEventListener('animationend', () => ripple.remove());
+        }
       }
 
       // Accumulate fractal influence

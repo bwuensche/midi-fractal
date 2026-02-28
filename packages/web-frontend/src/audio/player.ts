@@ -83,8 +83,30 @@ export class AudioPlayer {
   private lastScheduledTime = -1;
   private scheduleOffset = 0;
 
+  private humanizeNote(beatTime: number, velocity: number, type: InstrumentType): { time: number; velocity: number } {
+    // Timing jitter: tighter for drums, looser for pads
+    const jitterMap: Partial<Record<InstrumentType, number>> = {
+      drums: 0.005, bass: 0.008, piano: 0.01, lead: 0.01,
+      strings: 0.015, pad: 0.02, harp: 0.012, bells: 0.01,
+    };
+    const maxJitter = jitterMap[type] ?? 0.012;
+    const timeOffset = (Math.random() * 2 - 1) * maxJitter;
+
+    // Velocity variation: subtle for drums, more for melodic
+    const velRange = type === 'drums' ? 5 : 8;
+    const velOffset = Math.round((Math.random() * 2 - 1) * velRange);
+
+    return {
+      time: Math.max(0, beatTime + timeOffset),
+      velocity: Math.max(1, Math.min(127, velocity + velOffset)),
+    };
+  }
+
   private scheduleNote(note: Note, instrument: Instrument, type: InstrumentType, volume: number) {
-    const beatTime = note.startBeat - 1;
+    const rawBeatTime = note.startBeat - 1;
+    const humanized = this.humanizeNote(rawBeatTime, note.velocity, type);
+    const beatTime = humanized.time;
+    const humanizedVelocity = humanized.velocity;
     const durationInBeats = `0:${note.duration}:0`;
 
     // For monophonic drum synths, stagger simultaneous hits by a tiny amount
@@ -104,27 +126,33 @@ export class AudioPlayer {
     const eventId = Tone.getTransport().schedule((time) => {
       try {
         if (type === 'drums' && isDrumKit(instrument)) {
-          if (note.pitch < 40) {
+          const vel = (humanizedVelocity / 127) * volume;
+          if (note.pitch <= 40) {
+            // Kicks and low toms
             instrument.membrane.triggerAttackRelease(
               midiToNoteName(note.pitch),
               durationInBeats,
               time,
-              (note.velocity / 127) * volume
+              vel
             );
-          } else if (note.pitch <= 70) {
+          } else if (note.pitch <= 53) {
+            // Snare, clap, rim, mid toms — shorter duration for snappiness
+            const snareDur = note.pitch <= 45 ? durationInBeats : '0:0.08:0';
             instrument.noise.triggerAttackRelease(
-              durationInBeats,
+              snareDur,
               time,
-              (note.velocity / 127) * volume
+              vel
             );
           } else {
-            // MetalSynth uses frequency in Hz
+            // Hihats and cymbals — open vs closed differentiation
             const freq = Tone.Frequency(note.pitch, 'midi').toFrequency();
+            const isOpen = note.pitch === 46 || note.pitch >= 49;
+            const hihatDur = isOpen ? durationInBeats : '0:0.05:0';
             instrument.metal.triggerAttackRelease(
               freq as unknown as string,
-              durationInBeats,
+              hihatDur,
               time,
-              (note.velocity / 127) * volume
+              vel
             );
           }
         } else if (isPluckSynth(instrument)) {
@@ -134,7 +162,7 @@ export class AudioPlayer {
             midiToNoteName(note.pitch),
             durationInBeats,
             time,
-            (note.velocity / 127) * volume
+            (humanizedVelocity / 127) * volume
           );
         }
       } catch {

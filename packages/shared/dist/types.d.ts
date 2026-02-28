@@ -5,7 +5,7 @@ export interface Note {
     velocity: number;
     trackId: string;
 }
-export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp';
+export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp' | 'guitar' | 'sitar' | 'kalimba';
 export interface Track {
     id: string;
     name: string;
@@ -42,7 +42,7 @@ export interface AgentAvatar {
     };
     scale: number;
     hueShift: number;
-    animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+    animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'pulse' | 'ripple' | 'none';
 }
 export interface FractalInfluence {
     trackId: string;

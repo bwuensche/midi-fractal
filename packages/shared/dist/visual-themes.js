@@ -189,6 +189,120 @@ const ALL_THEMES = [
         suggestedModes: ['major'],
         tempoRange: [80, 140],
     },
+    {
+        id: 'hip-hop-gold',
+        name: 'Hip-Hop Gold',
+        description: 'Blacks, gold, and royal purple. Bold and luxurious street energy.',
+        palette: [
+            { position: 0.0, color: [0.03, 0.02, 0.05] },
+            { position: 0.2, color: [0.15, 0.08, 0.25] },
+            { position: 0.35, color: [0.4, 0.3, 0.1] },
+            { position: 0.55, color: [0.85, 0.7, 0.15] },
+            { position: 0.75, color: [1.0, 0.85, 0.3] },
+            { position: 1.0, color: [0.03, 0.02, 0.05] },
+        ],
+        interiorColor: [0.015, 0.01, 0.025],
+        glowColor: [0.2, 0.15, 0.05],
+        suggestedGenres: ['hip-hop', 'rap', 'trap'],
+        suggestedInstruments: ['bass', 'drums', 'synth', 'lead'],
+        suggestedModes: ['minor'],
+        tempoRange: [80, 140],
+    },
+    {
+        id: 'world-spice',
+        name: 'World Spice',
+        description: 'Saffron, terracotta, and turquoise. Warm earthy tones of world music.',
+        palette: [
+            { position: 0.0, color: [0.1, 0.04, 0.02] },
+            { position: 0.2, color: [0.6, 0.25, 0.08] },
+            { position: 0.35, color: [0.85, 0.55, 0.1] },
+            { position: 0.55, color: [0.9, 0.75, 0.2] },
+            { position: 0.75, color: [0.15, 0.55, 0.55] },
+            { position: 1.0, color: [0.1, 0.04, 0.02] },
+        ],
+        interiorColor: [0.05, 0.02, 0.01],
+        glowColor: [0.2, 0.1, 0.03],
+        suggestedGenres: ['world', 'folk', 'raga', 'latin'],
+        suggestedInstruments: ['marimba', 'harp', 'woodwind', 'drums'],
+        suggestedModes: ['major', 'minor'],
+        tempoRange: [70, 130],
+    },
+    {
+        id: 'punk-raw',
+        name: 'Punk Raw',
+        description: 'Stark red, black, and white flash. Raw aggressive energy.',
+        palette: [
+            { position: 0.0, color: [0.04, 0.02, 0.02] },
+            { position: 0.2, color: [0.5, 0.02, 0.02] },
+            { position: 0.35, color: [0.85, 0.05, 0.05] },
+            { position: 0.55, color: [1.0, 0.15, 0.1] },
+            { position: 0.75, color: [0.95, 0.95, 0.95] },
+            { position: 1.0, color: [0.04, 0.02, 0.02] },
+        ],
+        interiorColor: [0.02, 0.01, 0.01],
+        glowColor: [0.3, 0.02, 0.02],
+        suggestedGenres: ['punk', 'garage', 'noise-rock'],
+        suggestedInstruments: ['drums', 'bass', 'lead', 'brass'],
+        suggestedModes: ['minor'],
+        tempoRange: [140, 220],
+    },
+    {
+        id: 'gospel-light',
+        name: 'Gospel Light',
+        description: 'Warm whites, gold, and lavender. Uplifting spiritual radiance.',
+        palette: [
+            { position: 0.0, color: [0.15, 0.1, 0.12] },
+            { position: 0.2, color: [0.5, 0.35, 0.5] },
+            { position: 0.35, color: [0.8, 0.65, 0.3] },
+            { position: 0.55, color: [1.0, 0.9, 0.5] },
+            { position: 0.75, color: [0.95, 0.92, 0.88] },
+            { position: 1.0, color: [0.15, 0.1, 0.12] },
+        ],
+        interiorColor: [0.08, 0.05, 0.06],
+        glowColor: [0.2, 0.15, 0.1],
+        suggestedGenres: ['gospel', 'choir', 'spiritual'],
+        suggestedInstruments: ['organ', 'piano', 'strings', 'brass'],
+        suggestedModes: ['major'],
+        tempoRange: [70, 130],
+    },
+    {
+        id: 'vapor-wave',
+        name: 'Vaporwave',
+        description: 'Pastel pink, cyan, and soft purple. Dreamy retro-digital nostalgia.',
+        palette: [
+            { position: 0.0, color: [0.1, 0.05, 0.15] },
+            { position: 0.2, color: [0.6, 0.3, 0.65] },
+            { position: 0.35, color: [0.9, 0.5, 0.7] },
+            { position: 0.55, color: [0.4, 0.8, 0.85] },
+            { position: 0.75, color: [0.7, 0.6, 0.9] },
+            { position: 1.0, color: [0.1, 0.05, 0.15] },
+        ],
+        interiorColor: [0.05, 0.025, 0.075],
+        glowColor: [0.2, 0.1, 0.2],
+        suggestedGenres: ['vaporwave', 'lo-fi', 'chillwave'],
+        suggestedInstruments: ['synth', 'pad', 'pluck', 'piano'],
+        suggestedModes: ['major', 'minor'],
+        tempoRange: [70, 110],
+    },
+    {
+        id: 'forest-night',
+        name: 'Forest Night',
+        description: 'Dark greens and bioluminescent accents. Mysterious nocturnal nature.',
+        palette: [
+            { position: 0.0, color: [0.01, 0.04, 0.02] },
+            { position: 0.2, color: [0.02, 0.1, 0.05] },
+            { position: 0.35, color: [0.05, 0.2, 0.1] },
+            { position: 0.55, color: [0.1, 0.35, 0.15] },
+            { position: 0.75, color: [0.2, 0.7, 0.4] },
+            { position: 1.0, color: [0.01, 0.04, 0.02] },
+        ],
+        interiorColor: [0.005, 0.02, 0.01],
+        glowColor: [0.03, 0.1, 0.05],
+        suggestedGenres: ['dark-ambient', 'drone', 'meditation'],
+        suggestedInstruments: ['pad', 'woodwind', 'bells', 'strings'],
+        suggestedModes: ['minor'],
+        tempoRange: [40, 80],
+    },
 ];
 export const VISUAL_THEMES = new Map(ALL_THEMES.map(t => [t.id, t]));
 export function getThemeForComposition(instruments, mode, tempo) {
@@ -196,23 +310,34 @@ export function getThemeForComposition(instruments, mode, tempo) {
     let bestScore = -1;
     for (const theme of ALL_THEMES) {
         let score = 0;
-        // Instrument overlap: count how many composition instruments match suggested
-        const instrumentOverlap = instruments.filter(i => theme.suggestedInstruments.includes(i)).length;
-        score += instrumentOverlap * 3;
-        // Mode match
-        if (theme.suggestedModes.includes(mode)) {
+        // Instrument overlap: diminishing returns (4/3/2/1 pts)
+        const matchingInstruments = instruments.filter(i => theme.suggestedInstruments.includes(i));
+        const diminishing = [4, 3, 2, 1];
+        for (let i = 0; i < Math.min(matchingInstruments.length, diminishing.length); i++) {
+            score += diminishing[i];
+        }
+        // Bonus for primary instrument match (first suggested instrument)
+        if (instruments.includes(theme.suggestedInstruments[0])) {
             score += 2;
         }
-        // Tempo range match
+        // Mode match
+        if (theme.suggestedModes.includes(mode)) {
+            score += 3;
+        }
+        // Tempo range match: continuous center-of-range scoring
         const [minTempo, maxTempo] = theme.tempoRange;
         if (tempo >= minTempo && tempo <= maxTempo) {
-            score += 2;
+            // Higher score closer to center of range
+            const center = (minTempo + maxTempo) / 2;
+            const halfRange = (maxTempo - minTempo) / 2;
+            const distFromCenter = Math.abs(tempo - center);
+            score += 2 + (1 - distFromCenter / halfRange);
         }
         else {
             // Partial credit for being close
             const distance = tempo < minTempo ? minTempo - tempo : tempo - maxTempo;
             if (distance < 30) {
-                score += 1;
+                score += Math.max(0, 1 - distance / 30);
             }
         }
         if (score > bestScore) {

@@ -11,7 +11,8 @@ export interface Note {
 export type InstrumentType =
   | 'piano' | 'strings' | 'bass' | 'synth' | 'drums'
   | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead'
-  | 'brass' | 'woodwind' | 'marimba' | 'harp';
+  | 'brass' | 'woodwind' | 'marimba' | 'harp'
+  | 'guitar' | 'sitar' | 'kalimba';
 
 export interface Track {
   id: string;
@@ -53,7 +54,7 @@ export interface AgentAvatar {
   position: { x: number; y: number };  // Normalized 0-1
   scale: number;              // 0.1 - 3.0
   hueShift: number;           // 0-360
-  animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+  animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'pulse' | 'ripple' | 'none';
 }
 
 export interface FractalInfluence {
