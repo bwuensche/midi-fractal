@@ -1,0 +1,1 @@
+{"version":3,"file":"note-tools.d.ts","sourceRoot":"","sources":["../../src/tools/note-tools.ts"],"names":[],"mappings":"AACA,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,yCAAyC,CAAC;AAQzE,OAAO,KAAK,EAAE,gBAAgB,EAAE,MAAM,aAAa,CAAC;AACpD,OAAO,KAAK,EAAE,eAAe,EAAE,MAAM,iBAAiB,CAAC;AAEvD,wBAAgB,iBAAiB,CAC/B,MAAM,EAAE,SAAS,EACjB,KAAK,EAAE,gBAAgB,EACvB,MAAM,EAAE,eAAe,GACtB,IAAI,CAuFN"}

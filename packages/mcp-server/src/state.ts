@@ -1,0 +1,292 @@
+import { EventEmitter } from 'events';
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync } from 'fs';
+import { join } from 'path';
+import type {
+  Composition,
+  CompositionMetadata,
+  Track,
+  Note,
+  InstrumentType,
+  KeySignature,
+  TimeSignature,
+  HistoryEntry,
+  SavedCompositionInfo,
+  AgentAvatar,
+  FractalInfluence,
+  AgentVisuals,
+} from '@midi-fractal/shared';
+
+const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
+const COMPOSITIONS_DIR = join(process.cwd(), 'compositions');
+
+function defaultComposition(): Composition {
+  return {
+    metadata: {
+      title: 'Untitled',
+      tempo: 120,
+      key: { root: 'C', mode: 'major' },
+      timeSignature: { numerator: 4, denominator: 4 },
+    },
+    tracks: [],
+    history: [],
+    visuals: { avatars: [], fractalInfluences: [] },
+  };
+}
+
+export class CompositionState extends EventEmitter {
+  private composition: Composition;
+
+  constructor() {
+    super();
+    mkdirSync(COMPOSITIONS_DIR, { recursive: true });
+    this.composition = this.loadFromDisk() ?? defaultComposition();
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+  }
+
+  private loadFromDisk(): Composition | null {
+    try {
+      const data = readFileSync(STATE_FILE, 'utf-8');
+      return JSON.parse(data) as Composition;
+    } catch {
+      return null;
+    }
+  }
+
+  private saveToDisk(): void {
+    try {
+      writeFileSync(STATE_FILE, JSON.stringify(this.composition, null, 2));
+    } catch {
+      // Silently ignore write errors
+    }
+  }
+
+  private logAction(action: string, details: string): void {
+    this.composition.history.push({
+      timestamp: Date.now(),
+      action,
+      details,
+    });
+  }
+
+  private emitChange(): void {
+    this.saveToDisk();
+    this.emit('change', this.composition);
+  }
+
+  private emitVisualsChange(): void {
+    this.saveToDisk();
+    this.emit('visuals_change', this.composition.visuals);
+  }
+
+  getComposition(): Composition {
+    return this.composition;
+  }
+
+  getHistory(): HistoryEntry[] {
+    return this.composition.history;
+  }
+
+  createTrack(name: string, instrument: InstrumentType): Track {
+    const track: Track = {
+      id: crypto.randomUUID(),
+      name,
+      instrument,
+      notes: [],
+      muted: false,
+      volume: 0.8,
+    };
+    this.composition.tracks.push(track);
+    this.logAction('create_track', `Created track "${name}" (${instrument})`);
+    this.emitChange();
+    return track;
+  }
+
+  deleteTrack(trackId: string): void {
+    const idx = this.composition.tracks.findIndex(t => t.id === trackId);
+    if (idx === -1) throw new Error(`Track not found: ${trackId}`);
+    const name = this.composition.tracks[idx].name;
+    if (this.composition.visuals) {
+      this.composition.visuals.avatars = this.composition.visuals.avatars.filter(a => a.trackId !== trackId);
+      this.composition.visuals.fractalInfluences = this.composition.visuals.fractalInfluences.filter(f => f.trackId !== trackId);
+    }
+    this.composition.tracks.splice(idx, 1);
+    this.logAction('delete_track', `Deleted track "${name}"`);
+    this.emitChange();
+  }
+
+  clearTrack(trackId: string): void {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+    track.notes = [];
+    this.logAction('clear_track', `Cleared all notes from track "${track.name}"`);
+    this.emitChange();
+  }
+
+  addNotes(trackId: string, notes: Omit<Note, 'trackId'>[]): Note[] {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    const fullNotes: Note[] = notes.map(n => ({
+      ...n,
+      trackId,
+    }));
+
+    track.notes.push(...fullNotes);
+    this.logAction('add_notes', `Added ${fullNotes.length} notes to track "${track.name}"`);
+    this.emitChange();
+    return fullNotes;
+  }
+
+  setTempo(bpm: number): void {
+    this.composition.metadata.tempo = bpm;
+    this.logAction('set_tempo', `Set tempo to ${bpm} BPM`);
+    this.emitChange();
+  }
+
+  setKey(root: string, mode: 'major' | 'minor'): void {
+    this.composition.metadata.key = { root, mode };
+    this.logAction('set_key', `Set key to ${root} ${mode}`);
+    this.emitChange();
+  }
+
+  setTimeSignature(numerator: number, denominator: number): void {
+    this.composition.metadata.timeSignature = { numerator, denominator };
+    this.logAction('set_time_signature', `Set time signature to ${numerator}/${denominator}`);
+    this.emitChange();
+  }
+
+  saveComposition(name: string): void {
+    this.composition.metadata.title = name;
+    const filePath = join(COMPOSITIONS_DIR, name + '.json');
+    writeFileSync(filePath, JSON.stringify(this.composition, null, 2));
+    this.logAction('save_composition', `Saved composition as "${name}"`);
+    this.emitChange();
+  }
+
+  loadComposition(name: string): void {
+    const filePath = join(COMPOSITIONS_DIR, name + '.json');
+    const data = readFileSync(filePath, 'utf-8');
+    this.composition = JSON.parse(data) as Composition;
+    this.logAction('load_composition', `Loaded composition "${name}"`);
+    this.emitChange();
+  }
+
+  deleteComposition(name: string): void {
+    const filePath = join(COMPOSITIONS_DIR, name + '.json');
+    unlinkSync(filePath);
+  }
+
+  listCompositions(): SavedCompositionInfo[] {
+    try {
+      const files = readdirSync(COMPOSITIONS_DIR);
+      return files
+        .filter(f => f.endsWith('.json'))
+        .map(f => {
+          const data = readFileSync(join(COMPOSITIONS_DIR, f), 'utf-8');
+          const comp = JSON.parse(data) as Composition;
+          return {
+            name: f.replace(/\.json$/, ''),
+            title: comp.metadata.title,
+            tempo: comp.metadata.tempo,
+            key: comp.metadata.key,
+            trackCount: comp.tracks.length,
+          };
+        });
+    } catch {
+      return [];
+    }
+  }
+
+  // ── Agent Visuals ──────────────────────────────────────────
+
+  getAgentVisuals(): AgentVisuals {
+    return this.composition.visuals!;
+  }
+
+  setTrackAvatar(trackId: string, avatar: Omit<AgentAvatar, 'trackId'>): void {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    const position = avatar.position ?? this.autoPosition(trackId);
+    const hueShift = avatar.hueShift ?? this.instrumentHue(trackId);
+
+    const full: AgentAvatar = {
+      trackId,
+      svgContent: avatar.svgContent,
+      position,
+      scale: avatar.scale,
+      hueShift,
+      animation: avatar.animation,
+    };
+
+    const visuals = this.composition.visuals!;
+    const idx = visuals.avatars.findIndex(a => a.trackId === trackId);
+    if (idx >= 0) {
+      visuals.avatars[idx] = full;
+    } else {
+      visuals.avatars.push(full);
+    }
+
+    this.logAction('set_track_avatar', `Set avatar for track "${track.name}"`);
+    this.emitVisualsChange();
+  }
+
+  setFractalInfluence(trackId: string, influence: Omit<FractalInfluence, 'trackId'>): void {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    const full: FractalInfluence = {
+      trackId,
+      juliaCOffset: influence.juliaCOffset,
+      colorShiftOffset: influence.colorShiftOffset,
+      zoomFactor: influence.zoomFactor,
+      intensity: influence.intensity,
+    };
+
+    const visuals = this.composition.visuals!;
+    const idx = visuals.fractalInfluences.findIndex(f => f.trackId === trackId);
+    if (idx >= 0) {
+      visuals.fractalInfluences[idx] = full;
+    } else {
+      visuals.fractalInfluences.push(full);
+    }
+
+    this.logAction('set_fractal_influence', `Set fractal influence for track "${track.name}"`);
+    this.emitVisualsChange();
+  }
+
+  removeTrackAvatar(trackId: string): void {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    const visuals = this.composition.visuals!;
+    visuals.avatars = visuals.avatars.filter(a => a.trackId !== trackId);
+    visuals.fractalInfluences = visuals.fractalInfluences.filter(f => f.trackId !== trackId);
+
+    this.logAction('remove_track_avatar', `Removed avatar for track "${track.name}"`);
+    this.emitVisualsChange();
+  }
+
+  private autoPosition(trackId: string): { x: number; y: number } {
+    const idx = this.composition.tracks.findIndex(t => t.id === trackId);
+    const total = this.composition.tracks.length;
+    const angle = (idx / total) * 2 * Math.PI;
+    return {
+      x: 0.5 + 0.3 * Math.cos(angle),
+      y: 0.5 + 0.3 * Math.sin(angle),
+    };
+  }
+
+  private instrumentHue(trackId: string): number {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) return 0;
+    const hueMap: Record<InstrumentType, number> = {
+      piano: 45,
+      strings: 270,
+      bass: 200,
+      synth: 160,
+      drums: 20,
+    };
+    return hueMap[track.instrument];
+  }
+}

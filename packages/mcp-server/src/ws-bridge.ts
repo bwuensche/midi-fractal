@@ -1,0 +1,101 @@
+import { WebSocketServer, WebSocket } from 'ws';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage } from '@midi-fractal/shared';
+import { CompositionState } from './state.js';
+
+const WS_PORT = 9900;
+
+export class WebSocketBridge {
+  private wss: WebSocketServer;
+  private state: CompositionState;
+
+  constructor(state: CompositionState) {
+    this.state = state;
+    this.wss = new WebSocketServer({ port: WS_PORT });
+
+    this.wss.on('connection', (ws) => {
+      // Send full state to newly connected client
+      const msg: WSMessage = {
+        type: 'state_update',
+        composition: this.state.getComposition(),
+      };
+      ws.send(JSON.stringify(msg));
+
+      // Send composition list to newly connected client
+      const listMsg: CompositionListMessage = {
+        type: 'composition_list',
+        compositions: this.state.listCompositions(),
+      };
+      ws.send(JSON.stringify(listMsg));
+
+      // Send agent visuals to newly connected client
+      const visualsMsg: AgentVisualsUpdateMessage = {
+        type: 'agent_visuals_update',
+        visuals: this.state.getAgentVisuals(),
+      };
+      ws.send(JSON.stringify(visualsMsg));
+
+      // Handle incoming messages from client
+      ws.on('message', (data) => {
+        try {
+          const message = JSON.parse(String(data)) as ClientMessage;
+          switch (message.type) {
+            case 'save_composition':
+              this.state.saveComposition(message.name);
+              this.broadcastCompositionList();
+              break;
+            case 'load_composition':
+              this.state.loadComposition(message.name);
+              this.broadcastCompositionList();
+              break;
+            case 'delete_composition':
+              this.state.deleteComposition(message.name);
+              this.broadcastCompositionList();
+              break;
+            case 'list_compositions':
+              this.broadcastCompositionList();
+              break;
+          }
+        } catch (err) {
+          console.error('[ws-bridge] Error handling client message:', err);
+        }
+      });
+    });
+
+    // Broadcast state updates whenever composition changes
+    this.state.on('change', (composition) => {
+      this.broadcast({ type: 'state_update', composition });
+    });
+
+    // Broadcast agent visuals updates
+    this.state.on('visuals_change', (visuals) => {
+      this.broadcast({ type: 'agent_visuals_update', visuals });
+    });
+
+    console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);
+  }
+
+  broadcast(message: WSMessage): void {
+    const data = JSON.stringify(message);
+    for (const client of this.wss.clients) {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data);
+      }
+    }
+  }
+
+  broadcastCompositionList(): void {
+    const msg: CompositionListMessage = {
+      type: 'composition_list',
+      compositions: this.state.listCompositions(),
+    };
+    this.broadcast(msg);
+  }
+
+  sendPlaybackCommand(command: 'play' | 'stop' | 'pause'): void {
+    const msg: PlaybackCommandMessage = {
+      type: 'playback_command',
+      command,
+    };
+    this.broadcast(msg);
+  }
+}

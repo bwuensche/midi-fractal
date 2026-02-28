@@ -1,0 +1,54 @@
+import { z } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { InstrumentType } from '@midi-fractal/shared';
+import type { CompositionState } from '../state.js';
+import type { WebSocketBridge } from '../ws-bridge.js';
+
+export function registerTrackTools(
+  server: McpServer,
+  state: CompositionState,
+  bridge: WebSocketBridge,
+): void {
+  server.tool(
+    'create_track',
+    'Create a new instrument track in the composition',
+    {
+      name: z.string().describe('Name for the track'),
+      instrument: z.enum(['piano', 'strings', 'bass', 'synth', 'drums']).describe('Instrument type'),
+    },
+    async (args: { name: string; instrument: InstrumentType }) => {
+      const track = state.createTrack(args.name, args.instrument);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ trackId: track.id, name: track.name, instrument: track.instrument }) }],
+      };
+    },
+  );
+
+  server.tool(
+    'clear_track',
+    'Remove all notes from a track',
+    {
+      trackId: z.string().describe('ID of the track to clear'),
+    },
+    async (args: { trackId: string }) => {
+      state.clearTrack(args.trackId);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ success: true, trackId: args.trackId }) }],
+      };
+    },
+  );
+
+  server.tool(
+    'delete_track',
+    'Delete a track from the composition',
+    {
+      trackId: z.string().describe('ID of the track to delete'),
+    },
+    async (args: { trackId: string }) => {
+      state.deleteTrack(args.trackId);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ success: true, trackId: args.trackId }) }],
+      };
+    },
+  );
+}

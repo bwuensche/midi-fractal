@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "midi-fractal": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"]
+    }
+  }
+}

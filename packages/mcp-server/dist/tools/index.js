@@ -1,0 +1,15 @@
+import { registerTrackTools } from './track-tools.js';
+import { registerNoteTools } from './note-tools.js';
+import { registerMetadataTools } from './metadata-tools.js';
+import { registerPlaybackTools } from './playback-tools.js';
+import { registerCompositionTools } from './composition-tools.js';
+import { registerVisualTools } from './visual-tools.js';
+export function registerAllTools(server, state, bridge) {
+    registerTrackTools(server, state, bridge);
+    registerNoteTools(server, state, bridge);
+    registerMetadataTools(server, state, bridge);
+    registerPlaybackTools(server, state, bridge);
+    registerCompositionTools(server, state, bridge);
+    registerVisualTools(server, state, bridge);
+}
+//# sourceMappingURL=index.js.map

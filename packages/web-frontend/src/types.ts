@@ -1,0 +1,147 @@
+// ── Core Music Types ────────────────────────────────────────
+
+export interface Note {
+  pitch: number;       // MIDI pitch 0-127
+  startBeat: number;   // Beat position (1-based)
+  duration: number;    // Duration in beats
+  velocity: number;    // 0-127
+  trackId: string;
+}
+
+export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums';
+
+export interface Track {
+  id: string;
+  name: string;
+  instrument: InstrumentType;
+  notes: Note[];
+  muted: boolean;
+  volume: number;      // 0.0 - 1.0
+}
+
+export interface KeySignature {
+  root: string;        // e.g. "C", "F#", "Bb"
+  mode: 'major' | 'minor';
+}
+
+export interface TimeSignature {
+  numerator: number;   // beats per measure
+  denominator: number; // beat unit (4 = quarter, 8 = eighth)
+}
+
+export interface CompositionMetadata {
+  title: string;
+  tempo: number;       // BPM (20-300)
+  key: KeySignature;
+  timeSignature: TimeSignature;
+}
+
+export interface HistoryEntry {
+  timestamp: number;
+  action: string;
+  details: string;
+}
+
+// ── Agent Visual Types ──────────────────────────────────────
+
+export interface AgentAvatar {
+  trackId: string;
+  svgContent: string;         // Raw SVG markup (max ~10KB)
+  position: { x: number; y: number };  // Normalized 0-1
+  scale: number;              // 0.1 - 3.0
+  hueShift: number;           // 0-360
+  animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+}
+
+export interface FractalInfluence {
+  trackId: string;
+  juliaCOffset: [number, number];  // Added to Julia C when playing
+  colorShiftOffset: number;
+  zoomFactor: number;              // 0.8-1.2 multiplier
+  intensity: number;               // 0-1
+}
+
+export interface AgentVisuals {
+  avatars: AgentAvatar[];
+  fractalInfluences: FractalInfluence[];
+}
+
+export interface Composition {
+  metadata: CompositionMetadata;
+  tracks: Track[];
+  history: HistoryEntry[];
+  visuals?: AgentVisuals;
+}
+
+// ── WebSocket Message Types ─────────────────────────────────
+
+export interface StateUpdateMessage {
+  type: 'state_update';
+  composition: Composition;
+}
+
+export interface PlaybackCommandMessage {
+  type: 'playback_command';
+  command: 'play' | 'stop' | 'pause';
+}
+
+export interface BeatPositionMessage {
+  type: 'beat_position';
+  beat: number;
+}
+
+export interface AgentVisualsUpdateMessage {
+  type: 'agent_visuals_update';
+  visuals: AgentVisuals;
+}
+
+export type WSMessage =
+  | StateUpdateMessage
+  | PlaybackCommandMessage
+  | BeatPositionMessage
+  | CompositionListMessage
+  | AgentVisualsUpdateMessage;
+
+// ── Saved Composition Types ────────────────────────────────
+
+export interface SavedCompositionInfo {
+  name: string;
+  title: string;
+  tempo: number;
+  key: KeySignature;
+  trackCount: number;
+}
+
+// ── Client → Server Command Messages ───────────────────────
+
+export interface SaveCompositionCommand {
+  type: 'save_composition';
+  name: string;
+}
+
+export interface LoadCompositionCommand {
+  type: 'load_composition';
+  name: string;
+}
+
+export interface DeleteCompositionCommand {
+  type: 'delete_composition';
+  name: string;
+}
+
+export interface ListCompositionsCommand {
+  type: 'list_compositions';
+}
+
+export type ClientMessage =
+  | SaveCompositionCommand
+  | LoadCompositionCommand
+  | DeleteCompositionCommand
+  | ListCompositionsCommand;
+
+// ── Composition List Message (Server → Client) ─────────────
+
+export interface CompositionListMessage {
+  type: 'composition_list';
+  compositions: SavedCompositionInfo[];
+}

@@ -1,0 +1,135 @@
+import type { AgentVisuals, Composition, SavedCompositionInfo, WSMessage } from './types';
+
+export type StateUpdateCallback = (composition: Composition) => void;
+export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
+export type ConnectionCallback = (connected: boolean) => void;
+export type AgentVisualsCallback = (visuals: AgentVisuals) => void;
+
+export class StateManager {
+  private ws: WebSocket | null = null;
+  private composition: Composition | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private stateListeners: StateUpdateCallback[] = [];
+  private playbackListeners: PlaybackCommandCallback[] = [];
+  private connectionListeners: ConnectionCallback[] = [];
+  private compositionListListeners: ((list: SavedCompositionInfo[]) => void)[] = [];
+  private agentVisualsListeners: AgentVisualsCallback[] = [];
+
+  private url: string;
+
+  constructor(url = 'ws://localhost:9900') {
+    this.url = url;
+    this.connect();
+  }
+
+  private connect() {
+    try {
+      this.ws = new WebSocket(this.url);
+
+      this.ws.onopen = () => {
+        this.notifyConnection(true);
+        this.send({ type: 'list_compositions' });
+        if (this.reconnectTimer) {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = null;
+        }
+      };
+
+      this.ws.onmessage = (event) => {
+        try {
+          const msg: WSMessage = JSON.parse(event.data);
+          this.handleMessage(msg);
+        } catch {
+          // ignore malformed messages
+        }
+      };
+
+      this.ws.onclose = () => {
+        this.notifyConnection(false);
+        this.scheduleReconnect();
+      };
+
+      this.ws.onerror = () => {
+        this.ws?.close();
+      };
+    } catch {
+      this.scheduleReconnect();
+    }
+  }
+
+  private scheduleReconnect() {
+    if (this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, 2000);
+  }
+
+  private handleMessage(msg: WSMessage) {
+    switch (msg.type) {
+      case 'state_update':
+        this.composition = msg.composition;
+        this.stateListeners.forEach((cb) => cb(msg.composition));
+        break;
+      case 'playback_command':
+        this.playbackListeners.forEach((cb) => cb(msg.command));
+        break;
+      case 'beat_position':
+        // Beat positions are handled by the audio player directly
+        break;
+      case 'composition_list':
+        this.compositionListListeners.forEach((cb) => cb(msg.compositions));
+        break;
+      case 'agent_visuals_update':
+        this.agentVisualsListeners.forEach((cb) => cb(msg.visuals));
+        break;
+    }
+  }
+
+  private notifyConnection(connected: boolean) {
+    this.connectionListeners.forEach((cb) => cb(connected));
+  }
+
+  getComposition(): Composition | null {
+    return this.composition;
+  }
+
+  isConnected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  onStateUpdate(cb: StateUpdateCallback) {
+    this.stateListeners.push(cb);
+  }
+
+  onPlaybackCommand(cb: PlaybackCommandCallback) {
+    this.playbackListeners.push(cb);
+  }
+
+  onConnectionChange(cb: ConnectionCallback) {
+    this.connectionListeners.push(cb);
+  }
+
+  onCompositionList(cb: (list: SavedCompositionInfo[]) => void) {
+    this.compositionListListeners.push(cb);
+  }
+
+  onAgentVisualsUpdate(cb: AgentVisualsCallback) {
+    this.agentVisualsListeners.push(cb);
+  }
+
+  send(msg: object) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  destroy() {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.ws?.close();
+    this.stateListeners = [];
+    this.playbackListeners = [];
+    this.connectionListeners = [];
+    this.compositionListListeners = [];
+    this.agentVisualsListeners = [];
+  }
+}

@@ -1,0 +1,121 @@
+export interface Note {
+    pitch: number;
+    startBeat: number;
+    duration: number;
+    velocity: number;
+    trackId: string;
+}
+export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums';
+export interface Track {
+    id: string;
+    name: string;
+    instrument: InstrumentType;
+    notes: Note[];
+    muted: boolean;
+    volume: number;
+}
+export interface KeySignature {
+    root: string;
+    mode: 'major' | 'minor';
+}
+export interface TimeSignature {
+    numerator: number;
+    denominator: number;
+}
+export interface CompositionMetadata {
+    title: string;
+    tempo: number;
+    key: KeySignature;
+    timeSignature: TimeSignature;
+}
+export interface HistoryEntry {
+    timestamp: number;
+    action: string;
+    details: string;
+}
+export interface AgentAvatar {
+    trackId: string;
+    svgContent: string;
+    position: {
+        x: number;
+        y: number;
+    };
+    scale: number;
+    hueShift: number;
+    animation: 'breathe' | 'orbit' | 'float' | 'spin' | 'none';
+}
+export interface FractalInfluence {
+    trackId: string;
+    juliaCOffset: [number, number];
+    colorShiftOffset: number;
+    zoomFactor: number;
+    intensity: number;
+}
+export interface AgentVisuals {
+    avatars: AgentAvatar[];
+    fractalInfluences: FractalInfluence[];
+}
+export interface Composition {
+    metadata: CompositionMetadata;
+    tracks: Track[];
+    history: HistoryEntry[];
+    visuals?: AgentVisuals;
+}
+export interface StateUpdateMessage {
+    type: 'state_update';
+    composition: Composition;
+}
+export interface PlaybackCommandMessage {
+    type: 'playback_command';
+    command: 'play' | 'stop' | 'pause';
+}
+export interface BeatPositionMessage {
+    type: 'beat_position';
+    beat: number;
+}
+export interface AgentVisualsUpdateMessage {
+    type: 'agent_visuals_update';
+    visuals: AgentVisuals;
+}
+export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage;
+export type ChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'major7' | 'minor7' | 'dominant7' | 'sus2' | 'sus4';
+export interface ChordSpec {
+    root: string;
+    quality: ChordQuality;
+}
+export type RomanNumeral = 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI' | 'VII' | 'i' | 'ii' | 'iii' | 'iv' | 'v' | 'vi' | 'vii';
+export interface ChordProgressionEntry {
+    chord: ChordSpec | RomanNumeral;
+    startBeat: number;
+    duration: number;
+    velocity?: number;
+    octave?: number;
+}
+export interface SavedCompositionInfo {
+    name: string;
+    title: string;
+    tempo: number;
+    key: KeySignature;
+    trackCount: number;
+}
+export interface SaveCompositionCommand {
+    type: 'save_composition';
+    name: string;
+}
+export interface LoadCompositionCommand {
+    type: 'load_composition';
+    name: string;
+}
+export interface DeleteCompositionCommand {
+    type: 'delete_composition';
+    name: string;
+}
+export interface ListCompositionsCommand {
+    type: 'list_compositions';
+}
+export type ClientMessage = SaveCompositionCommand | LoadCompositionCommand | DeleteCompositionCommand | ListCompositionsCommand;
+export interface CompositionListMessage {
+    type: 'composition_list';
+    compositions: SavedCompositionInfo[];
+}
+//# sourceMappingURL=types.d.ts.map
