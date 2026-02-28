@@ -352,8 +352,11 @@ export class EffectsManager {
         }
         break;
       case 'tempo':
-        // Tempo is handled globally, not per-track
-        Tone.getTransport().bpm.rampTo(Math.max(20, Math.min(300, value)), 0.1);
+        // Tempo is handled globally, not per-track.
+        // Use direct assignment instead of rampTo — the automation engine already
+        // interpolates smoothly at 16th-note resolution, and overlapping rampTo
+        // calls on the Transport BPM can corrupt Tone.js's internal TickSource.
+        Tone.getTransport().bpm.value = Math.max(20, Math.min(300, value));
         break;
     }
   }

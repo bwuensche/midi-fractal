@@ -55,6 +55,7 @@ export interface AgentVisuals {
     avatars: AgentAvatar[];
     fractalInfluences: FractalInfluence[];
 }
+export type VisualizationType = 'julia' | 'mandelbrot' | 'domain-warp' | 'voronoi' | 'flow-field' | 'kaleidoscope' | 'reaction-diffusion';
 export type AutomatableParam = 'volume' | 'pan' | 'filterCutoff' | 'filterResonance' | 'reverbWet' | 'delayWet' | 'delayFeedback' | 'distortion' | 'chorusWet' | 'tempo';
 export type InterpolationMode = 'linear' | 'exponential' | 'step' | 'smooth';
 export interface AutomationPoint {
@@ -74,6 +75,7 @@ export interface Composition {
     history: HistoryEntry[];
     visuals?: AgentVisuals;
     automation?: AutomationLane[];
+    visualizationMode?: VisualizationType;
 }
 export interface StateUpdateMessage {
     type: 'state_update';
@@ -95,7 +97,11 @@ export interface ThemeUpdateMessage {
     type: 'theme_update';
     themeId: string;
 }
-export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage;
+export interface VisualizationModeMessage {
+    type: 'visualization_mode';
+    mode: VisualizationType;
+}
+export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage | VisualizationModeMessage;
 export type ChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'major7' | 'minor7' | 'dominant7' | 'sus2' | 'sus4';
 export interface ChordSpec {
     root: string;

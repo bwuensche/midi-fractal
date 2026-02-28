@@ -1,11 +1,21 @@
 import * as Tone from 'tone';
-import type { SavedCompositionInfo } from '../types';
+import type { SavedCompositionInfo, VisualizationType } from '../types';
+
+const MODE_LABELS: Record<VisualizationType, string> = {
+  julia: 'Julia',
+  mandelbrot: 'Mandelbrot',
+  'domain-warp': 'Warp',
+  voronoi: 'Voronoi',
+  'flow-field': 'Flow',
+  kaleidoscope: 'Kaleid',
+  'reaction-diffusion': 'R-D',
+};
 
 export interface ControlsCallbacks {
   onPlayPause: () => void;
   onStop: () => void;
-  onToggleMode: () => void;
-  getCurrentMode: () => 'mandelbrot' | 'julia';
+  onCycleMode: () => void;
+  getCurrentMode: () => VisualizationType;
   isPlaying: () => boolean;
   onSave: (name: string) => void;
   onLoad: (name: string) => void;
@@ -270,21 +280,17 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   separator.className = 'controls-separator';
   container.appendChild(separator);
 
-  // Mandelbrot / Julia toggle
+  // Visualization mode cycle button
   const modeBtn = document.createElement('button');
   modeBtn.textContent = 'Julia';
   const updateModeStyle = () => {
     const mode = callbacks.getCurrentMode();
-    modeBtn.textContent = mode === 'mandelbrot' ? 'Mandelbrot' : 'Julia';
-    if (mode === 'julia') {
-      modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
-    } else {
-      modeBtn.style.boxShadow = '';
-    }
+    modeBtn.textContent = MODE_LABELS[mode] ?? mode;
+    modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
   };
   updateModeStyle();
   modeBtn.addEventListener('click', () => {
-    callbacks.onToggleMode();
+    callbacks.onCycleMode();
     updateModeStyle();
   });
   container.appendChild(modeBtn);
@@ -443,6 +449,10 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     updateCompositionList(list: SavedCompositionInfo[]) {
       currentList = list;
       renderList();
+    },
+    updateMode(mode: VisualizationType) {
+      modeBtn.textContent = MODE_LABELS[mode] ?? mode;
+      modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { AgentVisuals, Composition, SavedCompositionInfo, WSMessage } from './types';
+import type { AgentVisuals, Composition, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
 
 export type StateUpdateCallback = (composition: Composition) => void;
 export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
@@ -16,6 +16,7 @@ export class StateManager {
   private compositionListListeners: ((list: SavedCompositionInfo[]) => void)[] = [];
   private agentVisualsListeners: AgentVisualsCallback[] = [];
   private themeListeners: ((themeId: string) => void)[] = [];
+  private visualizationModeListeners: ((mode: VisualizationType) => void)[] = [];
 
   private url: string;
 
@@ -41,8 +42,8 @@ export class StateManager {
         try {
           const msg: WSMessage = JSON.parse(event.data);
           this.handleMessage(msg);
-        } catch {
-          // ignore malformed messages
+        } catch (err) {
+          console.error('[state] Error handling message:', err);
         }
       };
 
@@ -88,6 +89,9 @@ export class StateManager {
       case 'theme_update':
         this.themeListeners.forEach((cb) => cb(msg.themeId));
         break;
+      case 'visualization_mode':
+        this.visualizationModeListeners.forEach((cb) => cb(msg.mode));
+        break;
     }
   }
 
@@ -127,6 +131,10 @@ export class StateManager {
     this.themeListeners.push(cb);
   }
 
+  onVisualizationModeUpdate(cb: (mode: VisualizationType) => void) {
+    this.visualizationModeListeners.push(cb);
+  }
+
   send(msg: object) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -140,5 +148,6 @@ export class StateManager {
     this.compositionListListeners = [];
     this.agentVisualsListeners = [];
     this.themeListeners = [];
+    this.visualizationModeListeners = [];
   }
 }

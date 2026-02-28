@@ -1,8 +1,9 @@
 import { EventEmitter } from 'events';
-import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam } from '@midi-fractal/shared';
+import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
     private currentTheme;
+    private visualizationMode;
     constructor();
     private loadFromDisk;
     private saveToDisk;
@@ -32,6 +33,8 @@ export declare class CompositionState extends EventEmitter {
     private instrumentHue;
     getTheme(): string;
     setTheme(themeId: string): void;
+    getVisualizationMode(): VisualizationType;
+    setVisualizationMode(mode: VisualizationType): void;
     addAutomation(trackId: string, param: AutomatableParam, points: AutomationPoint[]): AutomationLane;
     clearAutomation(trackId: string, param: AutomatableParam): void;
     getAutomation(trackId?: string): AutomationLane[];

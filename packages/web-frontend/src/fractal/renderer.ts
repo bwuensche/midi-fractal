@@ -1,6 +1,13 @@
 import vertexSrc from './shaders/vertex.glsl';
 import mandelbrotSrc from './shaders/mandelbrot.glsl';
 import juliaSrc from './shaders/julia.glsl';
+import domainWarpSrc from './shaders/domain-warp.glsl';
+import voronoiSrc from './shaders/voronoi.glsl';
+import flowFieldSrc from './shaders/flow-field.glsl';
+import kaleidoscopeSrc from './shaders/kaleidoscope.glsl';
+import rdRenderSrc from './shaders/reaction-diffusion-render.glsl';
+import rdSimSrc from './shaders/reaction-diffusion-sim.glsl';
+import type { VisualizationType } from '../types';
 
 // Default cosmic palette values
 const COSMIC_PALETTE: [number, number, number][] = [
@@ -35,9 +42,8 @@ interface ProgramInfo {
 export class FractalRenderer {
   private gl: WebGLRenderingContext;
   private canvas: HTMLCanvasElement;
-  private mandelbrotProgram: ProgramInfo;
-  private juliaProgram: ProgramInfo;
-  private activeMode: 'mandelbrot' | 'julia' = 'julia';
+  private programs: Map<string, ProgramInfo> = new Map();
+  private activeMode: VisualizationType = 'julia';
   private animationId: number | null = null;
   private params: FractalParams = {
     center: [0.0, 0.0],
@@ -52,18 +58,44 @@ export class FractalRenderer {
     glowColor: [0.12, 0.08, 0.2],
   };
 
+  // Reaction-diffusion FBO ping-pong state
+  private rdFBOs: WebGLFramebuffer[] = [];
+  private rdTextures: WebGLTexture[] = [];
+  private rdPingPong: number = 0;
+  private rdSimProgram: ProgramInfo | null = null;
+  private rdInitialized: boolean = false;
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl');
     if (!gl) throw new Error('WebGL not supported');
     this.gl = gl;
 
-    this.mandelbrotProgram = this.createProgram(vertexSrc, mandelbrotSrc);
-    this.juliaProgram = this.createProgram(vertexSrc, juliaSrc);
-
     this.setupGeometry();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  private getFragmentSource(mode: VisualizationType): string {
+    switch (mode) {
+      case 'mandelbrot': return mandelbrotSrc;
+      case 'julia': return juliaSrc;
+      case 'domain-warp': return domainWarpSrc;
+      case 'voronoi': return voronoiSrc;
+      case 'flow-field': return flowFieldSrc;
+      case 'kaleidoscope': return kaleidoscopeSrc;
+      case 'reaction-diffusion': return rdRenderSrc;
+    }
+  }
+
+  private getProgram(mode: VisualizationType): ProgramInfo {
+    const cached = this.programs.get(mode);
+    if (cached) return cached;
+
+    const fragSrc = this.getFragmentSource(mode);
+    const info = this.createProgram(vertexSrc, fragSrc);
+    this.programs.set(mode, info);
+    return info;
   }
 
   private createShader(type: number, source: string): WebGLShader {
@@ -99,6 +131,7 @@ export class FractalRenderer {
       'u_palette[0]', 'u_palette[1]', 'u_palette[2]', 'u_palette[3]', 'u_palette[4]', 'u_palette[5]',
       'u_interiorColor', 'u_glowColor',
       'u_audioBass', 'u_audioEnergy',
+      'u_state',
     ];
     for (const name of uniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -123,33 +156,100 @@ export class FractalRenderer {
     this.canvas.width = this.canvas.clientWidth * dpr;
     this.canvas.height = this.canvas.clientHeight * dpr;
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    // Recreate RD textures on resize if active
+    if (this.rdInitialized) {
+      this.cleanupReactionDiffusion();
+      this.initReactionDiffusion();
+    }
   }
 
   updateUniforms(params: Partial<FractalParams>) {
     Object.assign(this.params, params);
   }
 
-  setMode(mode: 'mandelbrot' | 'julia') {
+  setMode(mode: VisualizationType) {
+    if (this.activeMode === mode) return;
+    // Clean up reaction-diffusion resources when switching away
+    if (this.activeMode === 'reaction-diffusion' && mode !== 'reaction-diffusion') {
+      this.cleanupReactionDiffusion();
+    }
     this.activeMode = mode;
   }
 
-  getMode(): 'mandelbrot' | 'julia' {
+  getMode(): VisualizationType {
     return this.activeMode;
   }
 
-  render() {
-    const gl = this.gl;
-    const info = this.activeMode === 'mandelbrot' ? this.mandelbrotProgram : this.juliaProgram;
+  // ── Reaction-Diffusion FBO Infrastructure ────────────────────
 
-    gl.useProgram(info.program);
+  private initReactionDiffusion(): void {
+    const gl = this.gl;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+
+    for (let i = 0; i < 2; i++) {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      // Initial state: A=1, B=0 everywhere -> RGBA(255, 0, 0, 255)
+      const pixels = new Uint8Array(width * height * 4);
+      for (let j = 0; j < width * height; j++) {
+        pixels[j * 4 + 0] = 255; // R = chemical A
+        pixels[j * 4 + 1] = 0;   // G = chemical B
+        pixels[j * 4 + 2] = 0;   // B = unused
+        pixels[j * 4 + 3] = 255; // A = 1
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      this.rdTextures.push(tex);
+      this.rdFBOs.push(fbo);
+    }
+
+    // Compile sim program
+    this.rdSimProgram = this.createProgram(vertexSrc, rdSimSrc);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.rdPingPong = 0;
+    this.rdInitialized = true;
+  }
+
+  private cleanupReactionDiffusion(): void {
+    const gl = this.gl;
+    for (const fbo of this.rdFBOs) {
+      gl.deleteFramebuffer(fbo);
+    }
+    for (const tex of this.rdTextures) {
+      gl.deleteTexture(tex);
+    }
+    this.rdFBOs = [];
+    this.rdTextures = [];
+    this.rdSimProgram = null;
+    this.rdPingPong = 0;
+    this.rdInitialized = false;
+  }
+
+  // ── Uniform Helpers ──────────────────────────────────────────
+
+  private setCommonUniforms(info: ProgramInfo): void {
+    const gl = this.gl;
+    const u = info.uniforms;
 
     // Bind vertex attribute
     const posLoc = gl.getAttribLocation(info.program, 'a_position');
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-    // Set uniforms
-    const u = info.uniforms;
     gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
     gl.uniform2f(u['u_center']!, this.params.center[0], this.params.center[1]);
     gl.uniform1f(u['u_zoom']!, this.params.zoom);
@@ -183,6 +283,74 @@ export class FractalRenderer {
     if (bassLoc) gl.uniform1f(bassLoc, this.params.audioBass ?? 0);
     const energyLoc = u['u_audioEnergy'];
     if (energyLoc) gl.uniform1f(energyLoc, this.params.audioEnergy ?? 0);
+  }
+
+  // ── Main Render ──────────────────────────────────────────────
+
+  render() {
+    const gl = this.gl;
+
+    if (this.activeMode === 'reaction-diffusion') {
+      this.renderReactionDiffusion();
+      return;
+    }
+
+    const info = this.getProgram(this.activeMode);
+    gl.useProgram(info.program);
+    this.setCommonUniforms(info);
+
+    // u_state will be null for non-RD shaders, which is fine
+    const stateLoc = info.uniforms['u_state'];
+    if (stateLoc) gl.uniform1i(stateLoc, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  private renderReactionDiffusion(): void {
+    const gl = this.gl;
+
+    if (!this.rdInitialized) {
+      this.initReactionDiffusion();
+    }
+
+    // Simulation passes (4 per frame)
+    const simProgram = this.rdSimProgram!;
+    gl.useProgram(simProgram.program);
+    this.setCommonUniforms(simProgram);
+
+    for (let i = 0; i < 4; i++) {
+      const readIdx = this.rdPingPong;
+      const writeIdx = 1 - this.rdPingPong;
+
+      // Bind write FBO
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.rdFBOs[writeIdx]);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+      // Bind read texture to unit 0
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.rdTextures[readIdx]);
+      const simStateLoc = simProgram.uniforms['u_state'];
+      if (simStateLoc) gl.uniform1i(simStateLoc, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // Swap ping-pong
+      this.rdPingPong = writeIdx;
+    }
+
+    // Render to screen using the render program
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    const renderProgram = this.getProgram('reaction-diffusion');
+    gl.useProgram(renderProgram.program);
+    this.setCommonUniforms(renderProgram);
+
+    // Bind final simulation texture
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.rdTextures[this.rdPingPong]);
+    const renderStateLoc = renderProgram.uniforms['u_state'];
+    if (renderStateLoc) gl.uniform1i(renderStateLoc, 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
@@ -204,6 +372,7 @@ export class FractalRenderer {
 
   destroy() {
     this.stopLoop();
+    this.cleanupReactionDiffusion();
     window.removeEventListener('resize', () => this.resize());
   }
 }

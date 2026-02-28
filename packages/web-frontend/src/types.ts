@@ -70,6 +70,13 @@ export interface AgentVisuals {
   fractalInfluences: FractalInfluence[];
 }
 
+// ── Visualization Types ─────────────────────────────────────
+
+export type VisualizationType =
+  | 'julia' | 'mandelbrot'
+  | 'domain-warp' | 'voronoi' | 'flow-field'
+  | 'kaleidoscope' | 'reaction-diffusion';
+
 // ── Automation Types ──────────────────────────────────────
 
 export type AutomatableParam =
@@ -98,6 +105,7 @@ export interface Composition {
   history: HistoryEntry[];
   visuals?: AgentVisuals;
   automation?: AutomationLane[];
+  visualizationMode?: VisualizationType;
 }
 
 // ── WebSocket Message Types ─────────────────────────────────
@@ -127,13 +135,19 @@ export interface ThemeUpdateMessage {
   themeId: string;
 }
 
+export interface VisualizationModeMessage {
+  type: 'visualization_mode';
+  mode: VisualizationType;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
   | BeatPositionMessage
   | CompositionListMessage
   | AgentVisualsUpdateMessage
-  | ThemeUpdateMessage;
+  | ThemeUpdateMessage
+  | VisualizationModeMessage;
 
 // ── Saved Composition Types ────────────────────────────────
 

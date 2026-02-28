@@ -1,4 +1,4 @@
-import type { Composition, Note } from '../types';
+import type { Composition, Note, VisualizationType } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
@@ -67,6 +67,7 @@ export class FractalMapper {
   private agentInfluence: FractalInfluenceResult | null = null;
   private manualTheme: string | null = null;
   private currentThemeId: string = 'cosmic';
+  private visualizationMode: VisualizationType = 'julia';
 
   // Audio reactivity state
   private audioAnalysis: AudioAnalysis | null = null;
@@ -91,6 +92,49 @@ export class FractalMapper {
     this.targetParams.palette = theme.palette.map(s => [...s.color] as [number, number, number]);
     this.targetParams.interiorColor = [...theme.interiorColor] as [number, number, number];
     this.targetParams.glowColor = [...theme.glowColor] as [number, number, number];
+  }
+
+  setVisualizationMode(mode: VisualizationType): void {
+    this.visualizationMode = mode;
+    this.applyModeDefaults(mode);
+  }
+
+  getVisualizationMode(): VisualizationType {
+    return this.visualizationMode;
+  }
+
+  private applyModeDefaults(mode: VisualizationType): void {
+    switch (mode) {
+      case 'julia':
+      case 'mandelbrot':
+        // Defaults already correct, no changes needed
+        break;
+      case 'domain-warp':
+        this.targetParams.zoom = 0.5;
+        this.targetParams.colorCycles = 2.0;
+        this.targetParams.maxIterations = 150;
+        break;
+      case 'voronoi':
+        this.targetParams.zoom = 0.4;
+        this.targetParams.colorCycles = 1.0;
+        this.targetParams.maxIterations = 100;
+        break;
+      case 'flow-field':
+        this.targetParams.zoom = 0.45;
+        this.targetParams.colorCycles = 1.5;
+        this.targetParams.maxIterations = 200;
+        break;
+      case 'kaleidoscope':
+        this.targetParams.zoom = 0.5;
+        this.targetParams.colorCycles = 2.5;
+        this.targetParams.maxIterations = 150;
+        break;
+      case 'reaction-diffusion':
+        this.targetParams.zoom = 0.5;
+        this.targetParams.colorCycles = 1.5;
+        this.targetParams.maxIterations = 100;
+        break;
+    }
   }
 
   updateFromComposition(composition: Composition) {
@@ -243,12 +287,44 @@ export class FractalMapper {
       }
     }
 
-    // Julia C parameter driven by beat and tempo, modulated by audio mid energy
+    // Julia C parameter driven by beat, tempo, and visualization mode,
+    // modulated by audio mid energy
     const tempoFactor = 0.03 * this.audioJuliaSpeed;
-    this.currentParams.juliaC = [
-      0.7885 * Math.sin(this.beatPosition * tempoFactor),
-      0.7885 * Math.cos(this.beatPosition * tempoFactor * 0.7),
-    ];
+    switch (this.visualizationMode) {
+      case 'julia':
+      case 'mandelbrot':
+        this.currentParams.juliaC = [
+          0.7885 * Math.sin(this.beatPosition * tempoFactor),
+          0.7885 * Math.cos(this.beatPosition * tempoFactor * 0.7),
+        ];
+        break;
+      case 'domain-warp':
+      case 'kaleidoscope':
+        this.currentParams.juliaC = [
+          0.3 + 0.2 * Math.sin(this.beatPosition * tempoFactor),
+          0.3 + 0.2 * Math.cos(this.beatPosition * tempoFactor),
+        ];
+        break;
+      case 'flow-field':
+        this.currentParams.juliaC = [
+          0.5 * Math.sin(this.beatPosition * tempoFactor * 0.3),
+          0.5 * Math.cos(this.beatPosition * tempoFactor * 0.3),
+        ];
+        break;
+      case 'voronoi':
+        this.currentParams.juliaC = [
+          Math.sin(this.beatPosition * tempoFactor * 0.5),
+          Math.cos(this.beatPosition * tempoFactor * 0.5),
+        ];
+        break;
+      case 'reaction-diffusion':
+        // feed/kill rates for Gray-Scott model
+        this.currentParams.juliaC = [
+          0.04 + 0.02 * Math.sin(this.beatPosition * tempoFactor * 0.2),
+          0.06 + 0.005 * Math.cos(this.beatPosition * tempoFactor * 0.15),
+        ];
+        break;
+    }
 
     // Apply agent fractal influence
     if (this.agentInfluence) {

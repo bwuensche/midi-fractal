@@ -54,8 +54,8 @@ export class AudioPlayer {
 
     // Apply track volume and mute settings
     for (const track of composition.tracks) {
-      this.effects.setTrackVolume(track.id, track.volume);
-      this.effects.muteTrack(track.id, track.muted);
+      this.effects.setTrackVolume(track.id, track.volume ?? 0.8);
+      this.effects.muteTrack(track.id, track.muted ?? false);
     }
 
     for (const track of composition.tracks) {
@@ -95,6 +95,7 @@ export class AudioPlayer {
       // Convert to 1-based beat position to match automation point beats
       this.automationEngine.applyAtBeat(totalBeat + 1);
     }, '16n');
+
   }
 
   private lastScheduledTime = -1;

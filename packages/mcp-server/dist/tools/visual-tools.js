@@ -110,5 +110,28 @@ export function registerVisualTools(server, state, bridge) {
             content: [{ type: 'text', text: JSON.stringify(themes, null, 2) }],
         };
     });
+    server.tool('set_visualization_mode', 'Set the visualization rendering mode. Each mode creates a distinct visual aesthetic that responds to music.', {
+        mode: z.enum(['julia', 'mandelbrot', 'domain-warp', 'voronoi', 'flow-field', 'kaleidoscope', 'reaction-diffusion'])
+            .describe('Visualization mode'),
+    }, async (args) => {
+        state.setVisualizationMode(args.mode);
+        return {
+            content: [{ type: 'text', text: JSON.stringify({ success: true, mode: args.mode }) }],
+        };
+    });
+    server.tool('list_visualization_modes', 'List all available visualization rendering modes with descriptions', {}, async () => {
+        const modes = [
+            { id: 'julia', name: 'Julia Set', description: 'Classic Julia set fractal with smooth orbits', category: 'fractal' },
+            { id: 'mandelbrot', name: 'Mandelbrot Set', description: 'Classic Mandelbrot fractal', category: 'fractal' },
+            { id: 'domain-warp', name: 'Domain Warp', description: 'Flowing aurora/watercolor effect using layered noise warping', category: 'generative' },
+            { id: 'voronoi', name: 'Voronoi', description: 'Stained glass cellular pattern with animated cell centers', category: 'generative' },
+            { id: 'flow-field', name: 'Flow Field', description: 'Wind-map streamlines using curl noise, Starry Night aesthetic', category: 'generative' },
+            { id: 'kaleidoscope', name: 'Kaleidoscope', description: 'Radial mandala symmetry with noise-warped texture', category: 'generative' },
+            { id: 'reaction-diffusion', name: 'Reaction-Diffusion', description: 'Living organic patterns via Gray-Scott simulation', category: 'simulation' },
+        ];
+        return {
+            content: [{ type: 'text', text: JSON.stringify(modes, null, 2) }],
+        };
+    });
 }
 //# sourceMappingURL=visual-tools.js.map

@@ -31,6 +31,12 @@ export class WebSocketBridge {
                 themeId: this.state.getTheme(),
             };
             ws.send(JSON.stringify(themeMsg));
+            // Send current visualization mode to newly connected client
+            const vizMsg = {
+                type: 'visualization_mode',
+                mode: this.state.getVisualizationMode(),
+            };
+            ws.send(JSON.stringify(vizMsg));
             // Handle incoming messages from client
             ws.on('message', (data) => {
                 try {
@@ -75,6 +81,11 @@ export class WebSocketBridge {
         // Broadcast theme changes
         this.state.on('theme_change', (themeId) => {
             const msg = { type: 'theme_update', themeId };
+            this.broadcast(msg);
+        });
+        // Broadcast visualization mode changes
+        this.state.on('visualization_mode_change', (mode) => {
+            const msg = { type: 'visualization_mode', mode: mode };
             this.broadcast(msg);
         });
         console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);

@@ -7,6 +7,12 @@ import { createControls } from './ui/controls';
 import { AgentLayer } from './ui/agent-layer';
 import { SanskritLayer } from './ui/sanskrit-layer';
 import { MixerPanel } from './ui/mixer-panel';
+import type { VisualizationType } from './types';
+
+const VIZ_MODES: VisualizationType[] = [
+  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
+  'flow-field', 'kaleidoscope', 'reaction-diffusion',
+];
 
 function main() {
   // 1. Initialize WebGL renderer
@@ -37,7 +43,11 @@ function main() {
 
   state.onStateUpdate((composition) => {
     mapper.updateFromComposition(composition);
-    player.scheduleComposition(composition);
+    try {
+      player.scheduleComposition(composition);
+    } catch (err) {
+      console.warn('[main] scheduleComposition error (will retry on play):', err);
+    }
     agentLayer.updateComposition(composition);
     sanskritLayer.updateComposition(composition);
     mixerPanel.updateComposition(composition);
@@ -52,6 +62,12 @@ function main() {
   state.onThemeUpdate((themeId) => {
     mapper.setTheme(themeId);
     sanskritLayer.setTheme(themeId);
+  });
+
+  state.onVisualizationModeUpdate((mode) => {
+    renderer.setMode(mode);
+    mapper.setVisualizationMode(mode);
+    controls.updateMode(mode);
   });
 
   // 6. Wire playback commands -> audio player
@@ -119,9 +135,12 @@ function main() {
       player.stop();
       playing = false;
     },
-    onToggleMode() {
+    onCycleMode() {
       const current = renderer.getMode();
-      renderer.setMode(current === 'mandelbrot' ? 'julia' : 'mandelbrot');
+      const idx = VIZ_MODES.indexOf(current);
+      const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
+      renderer.setMode(next);
+      mapper.setVisualizationMode(next);
     },
     getCurrentMode() {
       return renderer.getMode();

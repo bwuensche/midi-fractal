@@ -19,11 +19,13 @@ function defaultComposition() {
 export class CompositionState extends EventEmitter {
     composition;
     currentTheme = 'auto';
+    visualizationMode = 'julia';
     constructor() {
         super();
         mkdirSync(COMPOSITIONS_DIR, { recursive: true });
         this.composition = this.loadFromDisk() ?? defaultComposition();
         this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+        this.visualizationMode = this.composition.visualizationMode ?? 'julia';
     }
     loadFromDisk() {
         try {
@@ -285,6 +287,17 @@ export class CompositionState extends EventEmitter {
         this.currentTheme = themeId;
         this.logAction('set_theme', `Set visual theme to "${themeId}"`);
         this.emit('theme_change', themeId);
+    }
+    // ── Visualization Mode ─────────────────────────────────────
+    getVisualizationMode() {
+        return this.visualizationMode;
+    }
+    setVisualizationMode(mode) {
+        this.visualizationMode = mode;
+        this.composition.visualizationMode = mode;
+        this.logAction('set_visualization_mode', `Set visualization mode to "${mode}"`);
+        this.emit('visualization_mode_change', mode);
+        this.saveToDisk();
     }
     // ── Automation ───────────────────────────────────────────
     addAutomation(trackId, param, points) {

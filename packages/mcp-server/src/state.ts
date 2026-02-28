@@ -17,6 +17,7 @@ import type {
   AutomationLane,
   AutomationPoint,
   AutomatableParam,
+  VisualizationType,
 } from '@midi-fractal/shared';
 
 const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
@@ -39,12 +40,14 @@ function defaultComposition(): Composition {
 export class CompositionState extends EventEmitter {
   private composition: Composition;
   private currentTheme: string = 'auto';
+  private visualizationMode: VisualizationType = 'julia';
 
   constructor() {
     super();
     mkdirSync(COMPOSITIONS_DIR, { recursive: true });
     this.composition = this.loadFromDisk() ?? defaultComposition();
     this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    this.visualizationMode = this.composition.visualizationMode ?? 'julia';
   }
 
   private loadFromDisk(): Composition | null {
@@ -334,6 +337,20 @@ export class CompositionState extends EventEmitter {
     this.currentTheme = themeId;
     this.logAction('set_theme', `Set visual theme to "${themeId}"`);
     this.emit('theme_change', themeId);
+  }
+
+  // ── Visualization Mode ─────────────────────────────────────
+
+  getVisualizationMode(): VisualizationType {
+    return this.visualizationMode;
+  }
+
+  setVisualizationMode(mode: VisualizationType): void {
+    this.visualizationMode = mode;
+    this.composition.visualizationMode = mode;
+    this.logAction('set_visualization_mode', `Set visualization mode to "${mode}"`);
+    this.emit('visualization_mode_change', mode);
+    this.saveToDisk();
   }
 
   // ── Automation ───────────────────────────────────────────

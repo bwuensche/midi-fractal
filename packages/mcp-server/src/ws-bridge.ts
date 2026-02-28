@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage } from '@midi-fractal/shared';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
 
 const WS_PORT = 9900;
@@ -40,6 +40,13 @@ export class WebSocketBridge {
         themeId: this.state.getTheme(),
       };
       ws.send(JSON.stringify(themeMsg));
+
+      // Send current visualization mode to newly connected client
+      const vizMsg: VisualizationModeMessage = {
+        type: 'visualization_mode',
+        mode: this.state.getVisualizationMode(),
+      };
+      ws.send(JSON.stringify(vizMsg));
 
       // Handle incoming messages from client
       ws.on('message', (data) => {
@@ -87,6 +94,12 @@ export class WebSocketBridge {
     // Broadcast theme changes
     this.state.on('theme_change', (themeId: string) => {
       const msg: ThemeUpdateMessage = { type: 'theme_update', themeId };
+      this.broadcast(msg);
+    });
+
+    // Broadcast visualization mode changes
+    this.state.on('visualization_mode_change', (mode: string) => {
+      const msg: VisualizationModeMessage = { type: 'visualization_mode', mode: mode as any };
       this.broadcast(msg);
     });
 
