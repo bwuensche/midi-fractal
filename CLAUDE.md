@@ -91,6 +91,57 @@ Use `list_avatar_presets` to see all. Key categories:
 
 Animations: `breathe`, `orbit`, `float`, `spin`, `pulse`, `ripple`, `none`
 
+## Automation (Parameter Automation Over Time)
+
+Automation allows smooth parameter changes during playback — filter sweeps, volume fades, reverb swells, tempo changes. Automation data lives in `Composition.automation[]` and persists with save/load.
+
+### MCP Tools
+- `add_automation` — Add/merge automation points: `{ trackId, param, points: [{ beat, value, curve }] }`
+- `clear_automation` — Clear automation for a track+param pair
+- `get_automation` — Retrieve automation lanes (optionally filtered by trackId)
+
+### AutomatableParam Reference
+
+| Param | Range | Recommended Curve | Notes |
+|-------|-------|-------------------|-------|
+| `volume` | 0.0-1.0 | linear | Track volume |
+| `pan` | -1.0 to 1.0 | smooth | Stereo position |
+| `filterCutoff` | 20-20000 Hz | exponential | Every track has a transparent automation filter |
+| `filterResonance` | 0-20 | linear | Filter Q factor |
+| `reverbWet` | 0.0-1.0 | smooth | Requires track to have reverb in chain |
+| `delayWet` | 0.0-1.0 | smooth | Requires track to have delay in chain |
+| `delayFeedback` | 0.0-0.95 | linear | Echo feedback amount |
+| `distortion` | 0.0-1.0 | linear | Requires track to have distortion |
+| `chorusWet` | 0.0-1.0 | linear | Requires track to have chorus |
+| `tempo` | 20-300 BPM | smooth | Global (use trackId "global") |
+
+### Interpolation Curves
+- `linear` — Straight line between points
+- `exponential` — Musical frequency/volume curves (e.g., filter sweeps)
+- `smooth` — Cubic Hermite ease in/out
+- `step` — Instant jump (good for drops)
+
+### Architecture
+- Types: `AutomationLane`, `AutomationPoint` in both `shared/src/types.ts` and `web-frontend/src/types.ts`
+- Evaluation: `shared/src/automation.ts` — pure functions with binary search + interpolation
+- State: `mcp-server/src/state.ts` — `addAutomation()`, `clearAutomation()`, `getAutomation()`
+- Frontend: `web-frontend/src/audio/automation-engine.ts` — evaluates lanes at 16th-note resolution
+- Effects: `web-frontend/src/audio/effects.ts` — `setTrackParam()` routes to correct audio nodes
+
+## Audio-Reactive Visuals
+
+The fractal renderer responds to actual audio output in real-time via `AudioAnalyzer` (FFT + waveform analysis).
+
+- **Bass energy** → fractal edge glow intensification + zoom breathing
+- **Mid energy** → Julia C oscillation speed (faster morphing)
+- **High energy** → color cycle shimmer
+- **RMS** → iteration count boost (louder = more detail) + avatar throb
+- **Beat detection** → sharp zoom kick (exponential decay) + avatar flash
+- **Spectral centroid** → color shift modulation
+- Shader uniforms `u_audioBass` and `u_audioEnergy` drive per-pixel effects (glow + brightness)
+
+Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentLayer.applyAudioAnalysis()` → shader uniforms.
+
 ## Key Patterns
 
 **Dual type files**: `shared/src/types.ts` and `web-frontend/src/types.ts` mirror each other. When changing types (especially `InstrumentType`), update both files. The frontend maintains its own copy because it uses `bundler` module resolution while shared uses `Node16`.
@@ -108,7 +159,7 @@ Animations: `breathe`, `orbit`, `float`, `spin`, `pulse`, `ripple`, `none`
 
 **Visual event flow**: Theme changes (manual or auto-detected) propagate to both the fractal renderer (palette, glow, interior colors) and the text layer (genre-matched text content, font, color). Avatars pulse and glow proportional to their track's note activity.
 
-**Render loop**: A single `requestAnimationFrame` callback in `main.ts` drives the entire visual pipeline: agent tick → mapper tick(dt) → text layer tick → uniform update → WebGL draw. Delta time is computed from RAF timestamps (capped at 100ms).
+**Render loop**: A single `requestAnimationFrame` callback in `main.ts` drives the entire visual pipeline: audio analyze → mapper applyAudioAnalysis → agent applyAudioAnalysis → agent tick → mapper tick(dt) → text layer tick → uniform update → WebGL draw. Delta time is computed from RAF timestamps (capped at 100ms).
 
 **GLSL imports**: The `vite-plugin-glsl` plugin allows direct `.glsl` imports. Type declarations are in `src/glsl.d.ts`.
 

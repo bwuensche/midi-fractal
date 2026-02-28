@@ -54,6 +54,15 @@ You are the **melody-writer** — a specialist in creating memorable, expressive
 - `remove_track_avatar` — Remove visual identity from a track
 - `list_avatar_presets` — List all 37 available preset avatars
 
+### Automation Tools
+- `add_automation` — Add parameter automation points over time
+  - `trackId`: Your track's ID
+  - `param`: `volume`, `pan`, `filterCutoff`, `filterResonance`, `reverbWet`, `delayWet`, `delayFeedback`, `distortion`, `chorusWet`
+  - `points`: Array of `{ beat, value, curve }` — curve: `linear`/`exponential`/`step`/`smooth`
+- `clear_automation` — Remove automation for a track+param pair
+
+**Creative uses for melody**: Filter cutoff sweeps (exponential 200→8000 for brightness builds), volume crescendos (linear 0.3→1.0), delay wet swells for echoing sections, pan movement for spatial interest.
+
 ### Playback/Query Tools
 - `get_composition` — Get the full current composition state (key, tempo, existing tracks)
 

@@ -14,6 +14,9 @@ import type {
   AgentAvatar,
   FractalInfluence,
   AgentVisuals,
+  AutomationLane,
+  AutomationPoint,
+  AutomatableParam,
 } from '@midi-fractal/shared';
 
 const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
@@ -331,5 +334,68 @@ export class CompositionState extends EventEmitter {
     this.currentTheme = themeId;
     this.logAction('set_theme', `Set visual theme to "${themeId}"`);
     this.emit('theme_change', themeId);
+  }
+
+  // ── Automation ───────────────────────────────────────────
+
+  addAutomation(trackId: string, param: AutomatableParam, points: AutomationPoint[]): AutomationLane {
+    // Tempo automation doesn't require a track
+    if (param !== 'tempo') {
+      const track = this.composition.tracks.find(t => t.id === trackId);
+      if (!track) throw new Error(`Track not found: ${trackId}`);
+    }
+
+    if (!this.composition.automation) {
+      this.composition.automation = [];
+    }
+
+    // Find existing lane or create new one
+    let lane = this.composition.automation.find(
+      l => l.trackId === trackId && l.param === param
+    );
+
+    if (!lane) {
+      lane = {
+        id: crypto.randomUUID(),
+        trackId,
+        param,
+        points: [],
+      };
+      this.composition.automation.push(lane);
+    }
+
+    // Merge new points, replacing any at the same beat
+    for (const newPoint of points) {
+      const existingIdx = lane.points.findIndex(p => p.beat === newPoint.beat);
+      if (existingIdx >= 0) {
+        lane.points[existingIdx] = newPoint;
+      } else {
+        lane.points.push(newPoint);
+      }
+    }
+
+    // Sort by beat
+    lane.points.sort((a, b) => a.beat - b.beat);
+
+    this.logAction('add_automation', `Added ${points.length} automation points for ${param} on track ${trackId}`);
+    this.emitChange();
+    return lane;
+  }
+
+  clearAutomation(trackId: string, param: AutomatableParam): void {
+    if (!this.composition.automation) return;
+
+    this.composition.automation = this.composition.automation.filter(
+      l => !(l.trackId === trackId && l.param === param)
+    );
+
+    this.logAction('clear_automation', `Cleared automation for ${param} on track ${trackId}`);
+    this.emitChange();
+  }
+
+  getAutomation(trackId?: string): AutomationLane[] {
+    if (!this.composition.automation) return [];
+    if (!trackId) return this.composition.automation;
+    return this.composition.automation.filter(l => l.trackId === trackId);
   }
 }

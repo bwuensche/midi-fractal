@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType } from '../types';
 import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager } from './effects';
+import { AutomationEngine } from './automation-engine';
 
 export type BeatCallback = (beat: number) => void;
 
@@ -16,12 +17,15 @@ function midiToNoteName(pitch: number): string {
 export class AudioPlayer {
   private instruments: Map<InstrumentType, Instrument>;
   private effects: EffectsManager;
+  private automationEngine: AutomationEngine;
   private beatCallbacks: BeatCallback[] = [];
   private scheduledEvents: number[] = [];
   private beatEvent: number | null = null;
+  private automationEvent: number | null = null;
 
   constructor() {
     this.effects = new EffectsManager();
+    this.automationEngine = new AutomationEngine(this.effects);
     this.instruments = createInstruments();
   }
 
@@ -35,6 +39,7 @@ export class AudioPlayer {
     this.disposeInstruments();
     this.effects.dispose();
     this.effects = new EffectsManager();
+    this.automationEngine = new AutomationEngine(this.effects);
 
     // Build a map of instrument type -> trackId for effects routing
     const trackIds = new Map<InstrumentType, string>();
@@ -78,6 +83,18 @@ export class AudioPlayer {
         this.beatCallbacks.forEach((cb) => cb(totalBeat));
       }, time);
     }, '4n');
+
+    // Set up automation lanes
+    this.automationEngine.setLanes(composition.automation ?? []);
+
+    // Schedule automation evaluation at 16th-note resolution for smooth parameter changes
+    this.automationEvent = Tone.getTransport().scheduleRepeat(() => {
+      const pos = Tone.getTransport().position;
+      const parts = (pos as string).split(':');
+      const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
+      // Convert to 1-based beat position to match automation point beats
+      this.automationEngine.applyAtBeat(totalBeat + 1);
+    }, '16n');
   }
 
   private lastScheduledTime = -1;
@@ -181,6 +198,10 @@ export class AudioPlayer {
     if (this.beatEvent !== null) {
       Tone.getTransport().clear(this.beatEvent);
       this.beatEvent = null;
+    }
+    if (this.automationEvent !== null) {
+      Tone.getTransport().clear(this.automationEvent);
+      this.automationEvent = null;
     }
   }
 

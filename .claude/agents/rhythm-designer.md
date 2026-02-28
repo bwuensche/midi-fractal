@@ -49,6 +49,15 @@ You are the **rhythm-designer** — a specialist in percussion patterns and rhyt
 - `remove_track_avatar` — Remove visual identity from a track
 - `list_avatar_presets` — List all 37 available preset avatars
 
+### Automation Tools
+- `add_automation` — Add parameter automation points over time
+  - `trackId`: Your track's ID
+  - `param`: `volume`, `pan`, `filterCutoff`, `filterResonance`, `reverbWet`, `delayWet`, `delayFeedback`, `distortion`
+  - `points`: Array of `{ beat, value, curve }` — curve: `linear`/`exponential`/`step`/`smooth`
+- `clear_automation` — Remove automation for a track+param pair
+
+**Creative uses for drums**: Filter cutoff sweeps for build-ups (exponential 200→20000 over 8 beats then step drop), distortion ramp for aggressive sections, volume crescendo for fills, delay feedback for dub effects.
+
 ### Playback/Query Tools
 - `get_composition` — Get the full current composition state
 

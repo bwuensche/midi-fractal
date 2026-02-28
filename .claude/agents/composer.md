@@ -104,6 +104,41 @@ You are creating a **synaesthetic experience** — music and visuals that feel i
 - **Drums**: Minimal Julia C, strong color shift (0.1-0.3), zoom pulses — percussive color explosions
 - **Pad/Strings**: Slow Julia C drift (±0.03), no zoom — ambient morphing
 
+### Automation Tools (Dynamic Parameter Changes)
+- `add_automation` — Add automation points to control parameters over time. Creates smooth parameter changes like filter sweeps, volume fades, and tempo changes.
+  - `trackId`: Track ID (use "global" for tempo)
+  - `param`: Parameter to automate (see table below)
+  - `points`: Array of `{ beat, value, curve }` — beat is 1-based, curve is `linear`/`exponential`/`step`/`smooth`
+- `clear_automation` — Remove all automation for a track+param pair
+- `get_automation` — Retrieve automation lanes for a track or all tracks
+
+**Automatable Parameters:**
+
+| Param | Range | Best Curve | Creative Use |
+|-------|-------|-----------|--------------|
+| `volume` | 0.0-1.0 | linear | Crescendo/decrescendo, fade in/out |
+| `pan` | -1.0 to 1.0 | smooth | Stereo movement, spatial effects |
+| `filterCutoff` | 20-20000 Hz | exponential | Filter sweeps, builds, drops |
+| `filterResonance` | 0-20 | linear | Filter emphasis, wah effects |
+| `reverbWet` | 0.0-1.0 | smooth | Space expansion, wash effects |
+| `delayWet` | 0.0-1.0 | smooth | Echo builds, dub effects |
+| `delayFeedback` | 0.0-0.95 | linear | Echo trails, runaway feedback |
+| `distortion` | 0.0-1.0 | linear | Grit and aggression |
+| `chorusWet` | 0.0-1.0 | linear | Width and movement |
+| `tempo` | 20-300 BPM | smooth | Ritardando, accelerando |
+
+**Automation + Visuals Synergy**: The fractal now reacts to actual audio output via real-time analysis. This means automation is *visible*: a filter sweep changes the spectral content, which changes how the fractal glows and pulses. A reverb swell increases energy, which brightens the fractal. Builds and drops are both heard AND seen.
+
+**Example — Filter Build + Drop:**
+```
+add_automation(trackId, "filterCutoff", [
+  { beat: 1, value: 200, curve: "exponential" },   // Start dark
+  { beat: 16, value: 18000, curve: "exponential" }, // Build to bright
+  { beat: 17, value: 200, curve: "step" },          // Drop! Instant cut
+  { beat: 17, value: 20000, curve: "exponential" }  // Slowly reopen
+])
+```
+
 ## Step-by-Step Workflow
 
 ### 1. Establish the Foundation

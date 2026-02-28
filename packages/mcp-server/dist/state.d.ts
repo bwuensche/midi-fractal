@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals } from '@midi-fractal/shared';
+import type { Composition, Track, Note, InstrumentType, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
     private currentTheme;
@@ -32,5 +32,8 @@ export declare class CompositionState extends EventEmitter {
     private instrumentHue;
     getTheme(): string;
     setTheme(themeId: string): void;
+    addAutomation(trackId: string, param: AutomatableParam, points: AutomationPoint[]): AutomationLane;
+    clearAutomation(trackId: string, param: AutomatableParam): void;
+    getAutomation(trackId?: string): AutomationLane[];
 }
 //# sourceMappingURL=state.d.ts.map

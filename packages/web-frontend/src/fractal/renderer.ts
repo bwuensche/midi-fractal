@@ -23,6 +23,8 @@ export interface FractalParams {
   palette?: [number, number, number][];  // 6 RGB triplets
   interiorColor?: [number, number, number];
   glowColor?: [number, number, number];
+  audioBass?: number;
+  audioEnergy?: number;
 }
 
 interface ProgramInfo {
@@ -96,6 +98,7 @@ export class FractalRenderer {
       'u_colorShift', 'u_colorCycles', 'u_time', 'u_juliaC',
       'u_palette[0]', 'u_palette[1]', 'u_palette[2]', 'u_palette[3]', 'u_palette[4]', 'u_palette[5]',
       'u_interiorColor', 'u_glowColor',
+      'u_audioBass', 'u_audioEnergy',
     ];
     for (const name of uniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -174,6 +177,12 @@ export class FractalRenderer {
       const loc = u['u_glowColor'];
       if (loc) gl.uniform3f(loc, this.params.glowColor[0], this.params.glowColor[1], this.params.glowColor[2]);
     }
+
+    // Audio-reactive uniforms
+    const bassLoc = u['u_audioBass'];
+    if (bassLoc) gl.uniform1f(bassLoc, this.params.audioBass ?? 0);
+    const energyLoc = u['u_audioEnergy'];
+    if (energyLoc) gl.uniform1f(energyLoc, this.params.audioEnergy ?? 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }

@@ -1,6 +1,7 @@
 import type { Composition, Note } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
+import type { AudioAnalysis } from '../audio/analyzer';
 import { VISUAL_THEMES, getThemeForComposition } from '@midi-fractal/shared';
 
 // Circle of fifths mapping: note name -> hue position 0-1
@@ -66,6 +67,13 @@ export class FractalMapper {
   private agentInfluence: FractalInfluenceResult | null = null;
   private manualTheme: string | null = null;
   private currentThemeId: string = 'cosmic';
+
+  // Audio reactivity state
+  private audioAnalysis: AudioAnalysis | null = null;
+  private beatKick = 0; // Decaying beat impulse
+  private audioZoomPulse = 1.0;
+  private audioColorSpeed = 0;
+  private audioJuliaSpeed = 1.0;
 
   setTheme(themeId: string): void {
     if (themeId === 'auto') {
@@ -148,6 +156,24 @@ export class FractalMapper {
     this.agentInfluence = influence;
   }
 
+  applyAudioAnalysis(analysis: AudioAnalysis): void {
+    this.audioAnalysis = analysis;
+
+    // Bass → zoom pulse (fractal breathes with bass)
+    this.audioZoomPulse = 1.0 + analysis.bass * 0.15;
+
+    // Mid energy → Julia C oscillation speed
+    this.audioJuliaSpeed = 1.0 + analysis.mid * 2.0;
+
+    // High energy → color cycle speed (shimmer)
+    this.audioColorSpeed = analysis.high * 0.02;
+
+    // Beat detection → sharp zoom kick (decays exponentially)
+    if (analysis.isBeat) {
+      this.beatKick = Math.max(this.beatKick, 0.08 * analysis.beatStrength);
+    }
+  }
+
   getCurrentThemeId(): string {
     return this.currentThemeId;
   }
@@ -164,12 +190,23 @@ export class FractalMapper {
     if (this.agentInfluence) {
       this.currentParams.zoom *= this.agentInfluence.zoomMultiplier;
     }
+    // Audio-reactive zoom: bass breathing + beat kick
+    this.currentParams.zoom *= this.audioZoomPulse * (1.0 + this.beatKick);
+    this.beatKick *= 0.85; // Exponential decay
+    // RMS → iteration count boost (louder = more fractal detail)
+    const rmsBoost = (this.audioAnalysis?.rms ?? 0) * 50;
     this.currentParams.maxIterations = Math.round(
-      lerp(this.currentParams.maxIterations, this.targetParams.maxIterations, t)
+      lerp(this.currentParams.maxIterations, this.targetParams.maxIterations, t) + rmsBoost
     );
     this.currentParams.colorShift = lerp(this.currentParams.colorShift, this.targetParams.colorShift, t);
     if (this.agentInfluence) {
       this.currentParams.colorShift += this.agentInfluence.colorShiftDelta;
+    }
+    // High-frequency shimmer from audio
+    this.currentParams.colorShift += this.audioColorSpeed;
+    // Spectral centroid modulates color shift
+    if (this.audioAnalysis) {
+      this.currentParams.colorShift += (this.audioAnalysis.spectralCentroid - 0.5) * 0.01;
     }
     this.currentParams.colorCycles = lerp(this.currentParams.colorCycles, this.targetParams.colorCycles, t);
 
@@ -206,8 +243,8 @@ export class FractalMapper {
       }
     }
 
-    // Julia C parameter driven by beat and tempo
-    const tempoFactor = 0.03;
+    // Julia C parameter driven by beat and tempo, modulated by audio mid energy
+    const tempoFactor = 0.03 * this.audioJuliaSpeed;
     this.currentParams.juliaC = [
       0.7885 * Math.sin(this.beatPosition * tempoFactor),
       0.7885 * Math.cos(this.beatPosition * tempoFactor * 0.7),
@@ -218,6 +255,10 @@ export class FractalMapper {
       this.currentParams.juliaC[0] += this.agentInfluence.juliaCDelta[0];
       this.currentParams.juliaC[1] += this.agentInfluence.juliaCDelta[1];
     }
+
+    // Pass audio data to shader uniforms
+    this.currentParams.audioBass = this.audioAnalysis?.bass ?? 0;
+    this.currentParams.audioEnergy = this.audioAnalysis?.rms ?? 0;
 
     this.currentParams.time += dt;
 

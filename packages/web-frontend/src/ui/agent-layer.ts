@@ -1,4 +1,5 @@
 import type { AgentVisuals, AgentAvatar, FractalInfluence, Composition, Note } from '../types';
+import type { AudioAnalysis } from '../audio/analyzer';
 
 export interface FractalInfluenceResult {
   juliaCDelta: [number, number];
@@ -14,6 +15,8 @@ export class AgentLayer {
   private currentBeat = 0;
   private lastBeatInt = -1;
   private trackIntensities: Map<string, number> = new Map();
+  private audioRms = 0;
+  private audioBeatFlash = 0;
 
   constructor() {
     this.container = document.createElement('div');
@@ -104,6 +107,13 @@ export class AgentLayer {
 
   updateBeat(beat: number) {
     this.currentBeat = beat;
+  }
+
+  applyAudioAnalysis(analysis: AudioAnalysis): void {
+    this.audioRms = analysis.rms;
+    if (analysis.isBeat) {
+      this.audioBeatFlash = Math.max(this.audioBeatFlash, analysis.beatStrength);
+    }
   }
 
   private reconcileDOM() {
@@ -236,22 +246,24 @@ export class AgentLayer {
       const newIntensity = currentIntensity + (targetIntensity - currentIntensity) * 0.08;
       this.trackIntensities.set(avatar.trackId, newIntensity);
 
-      // Update DOM based on intensity
+      // Update DOM based on intensity (boosted by audio RMS)
       const el = this.avatarElements.get(avatar.trackId);
       if (el) {
-        const isActive = newIntensity > 0.05;
+        const audioBoost = newIntensity * (1.0 + this.audioRms * 0.5);
+        const isActive = audioBoost > 0.05;
         el.classList.toggle('active', isActive);
 
-        // Glow intensity
+        // Glow intensity, amplified by audio energy
         const glow = el.querySelector('.avatar-glow') as HTMLDivElement;
         if (glow) {
-          glow.style.opacity = String(newIntensity * 0.6);
+          glow.style.opacity = String(Math.min(1, audioBoost * 0.6 + this.audioBeatFlash * 0.3));
         }
 
-        // Drop shadow glow
+        // Drop shadow glow with beat flash
         const hsl = `hsl(${avatar.hueShift}, 80%, 60%)`;
-        el.style.filter = newIntensity > 0.05
-          ? `drop-shadow(0 0 ${Math.round(newIntensity * 20)}px ${hsl})`
+        const glowSize = Math.round((audioBoost + this.audioBeatFlash * 0.5) * 20);
+        el.style.filter = audioBoost > 0.05
+          ? `drop-shadow(0 0 ${glowSize}px ${hsl})`
           : 'none';
 
         // Spawn ripple element on beat boundary for ripple-animated avatars
@@ -273,6 +285,9 @@ export class AgentLayer {
         result.zoomMultiplier *= 1.0 + (influence.zoomFactor - 1.0) * weight;
       }
     }
+
+    // Decay beat flash
+    this.audioBeatFlash *= 0.85;
 
     return result;
   }

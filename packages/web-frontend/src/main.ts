@@ -2,6 +2,7 @@ import { FractalRenderer } from './fractal/renderer';
 import { FractalMapper } from './fractal/mapper';
 import { StateManager } from './state';
 import { AudioPlayer } from './audio/player';
+import { AudioAnalyzer } from './audio/analyzer';
 import { createControls } from './ui/controls';
 import { AgentLayer } from './ui/agent-layer';
 import { SanskritLayer } from './ui/sanskrit-layer';
@@ -15,8 +16,9 @@ function main() {
   // 2. Create state manager (WebSocket client)
   const state = new StateManager();
 
-  // 3. Create audio player
+  // 3. Create audio player and analyzer
   const player = new AudioPlayer();
+  const analyzer = new AudioAnalyzer();
 
   // 4. Create fractal mapper
   const mapper = new FractalMapper();
@@ -85,6 +87,11 @@ function main() {
   function renderLoop(timestamp: number) {
     const dt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
     lastTime = timestamp;
+
+    // Analyze audio and feed into visuals
+    const analysis = analyzer.analyze();
+    mapper.applyAudioAnalysis(analysis);
+    agentLayer.applyAudioAnalysis(analysis);
 
     const influence = agentLayer.tick();
     mapper.applyAgentInfluence(influence);

@@ -13,6 +13,8 @@ uniform vec2 u_juliaC;
 uniform vec3 u_palette[6];
 uniform vec3 u_interiorColor;
 uniform vec3 u_glowColor;
+uniform float u_audioBass;
+uniform float u_audioEnergy;
 
 vec3 palette(float t) {
   t = fract(t);
@@ -65,6 +67,8 @@ void main() {
     );
     float pulse = 0.5 + 0.5 * sin(u_time * 0.15 + length(z) * 2.0);
     interior += vec3(0.005, 0.003, 0.015) * pulse;
+    // Audio-reactive interior heartbeat
+    interior += u_interiorColor * u_audioEnergy * 0.4 * (0.5 + 0.5 * sin(u_time * 2.0 + length(z) * 3.0));
     gl_FragColor = vec4(interior, 1.0);
   } else {
     float smoothIter = float(iterations) + 1.0 - log(log(length(z))) / log(2.0);
@@ -78,9 +82,12 @@ void main() {
     float maxF = float(u_maxIterations);
     float edgeFactor = smoothstep(0.6, 0.95, smoothIter / maxF);
     float glowPulse = 1.0 + 0.08 * sin(u_time * 0.2 + smoothIter * 0.5);
-    color += u_glowColor * edgeFactor * 0.7 * glowPulse;
+    // Bass-reactive glow intensification near fractal edges
+    float bassGlow = 1.0 + u_audioBass * 1.5;
+    color += u_glowColor * edgeFactor * 0.7 * glowPulse * bassGlow;
 
-    color *= 1.05;
+    // Energy-reactive brightness boost
+    color *= 1.05 + u_audioEnergy * 0.3;
 
     gl_FragColor = vec4(color, 1.0);
   }

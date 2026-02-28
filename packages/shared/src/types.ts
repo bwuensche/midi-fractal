@@ -70,11 +70,34 @@ export interface AgentVisuals {
   fractalInfluences: FractalInfluence[];
 }
 
+// ── Automation Types ──────────────────────────────────────
+
+export type AutomatableParam =
+  | 'volume' | 'pan' | 'filterCutoff' | 'filterResonance'
+  | 'reverbWet' | 'delayWet' | 'delayFeedback' | 'distortion'
+  | 'chorusWet' | 'tempo';
+
+export type InterpolationMode = 'linear' | 'exponential' | 'step' | 'smooth';
+
+export interface AutomationPoint {
+  beat: number;
+  value: number;
+  curve: InterpolationMode;
+}
+
+export interface AutomationLane {
+  id: string;
+  trackId: string;
+  param: AutomatableParam;
+  points: AutomationPoint[];
+}
+
 export interface Composition {
   metadata: CompositionMetadata;
   tracks: Track[];
   history: HistoryEntry[];
   visuals?: AgentVisuals;
+  automation?: AutomationLane[];
 }
 
 // ── WebSocket Message Types ─────────────────────────────────

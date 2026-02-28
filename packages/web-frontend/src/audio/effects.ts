@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import type { InstrumentType } from '../types';
+import type { InstrumentType, AutomatableParam } from '../types';
 import type { Instrument, DrumKit } from './instruments';
 import { isDrumKit, isPluckSynth } from './instruments';
 
@@ -11,6 +11,15 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   guitar: -0.1, sitar: 0.2, kalimba: -0.2,
 };
 
+/** Named effect node references for a track, enabling automation addressing */
+interface TrackEffectNodes {
+  automationFilter: Tone.Filter; // Transparent filter for automation sweeps
+  reverb?: Tone.Reverb;
+  delay?: Tone.FeedbackDelay;
+  chorus?: Tone.Chorus;
+  distortion?: Tone.Distortion;
+}
+
 export class EffectsManager {
   private masterChannel: Tone.Channel;
   private masterCompressor: Tone.Compressor;
@@ -18,6 +27,7 @@ export class EffectsManager {
   private masterLimiter: Tone.Limiter;
   private trackChannels: Map<string, Tone.Channel> = new Map();
   private perTrackEffects: Map<string, Tone.ToneAudioNode[]> = new Map();
+  private trackEffectNodes: Map<string, TrackEffectNodes> = new Map();
 
   constructor() {
     // Master signal chain: masterChannel -> compressor -> reverb -> limiter -> destination
@@ -38,13 +48,23 @@ export class EffectsManager {
     this.trackChannels.set(trackId, channel);
     const effects: Tone.ToneAudioNode[] = [];
 
+    // Automation filter: transparent by default (20kHz lowpass), enables filter sweeps on any track
+    const automationFilter = new Tone.Filter({ frequency: 20000, type: 'lowpass', rolloff: -12 });
+    effects.push(automationFilter);
+
+    // Track named effect nodes for automation addressing
+    const namedNodes: TrackEffectNodes = { automationFilter };
+
+    // Helper: the final output of the per-instrument chain connects to automationFilter → channel
+    // Each case should connect its last effect to automationFilter (not directly to channel)
     switch (type) {
       case 'piano': {
         const chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.7, wet: 0.15 }).start();
         effects.push(chorus);
+        namedNodes.chorus = chorus;
         if (isDrumKit(instrument)) break;
         instrument.connect(chorus);
-        chorus.connect(channel);
+        chorus.connect(automationFilter);
         break;
       }
       case 'strings': {
@@ -52,9 +72,11 @@ export class EffectsManager {
         const stringsChorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.1 }).start();
         const stringsReverb = new Tone.Reverb({ decay: 4, wet: 0.5 });
         effects.push(stringsChorus, stringsReverb);
+        namedNodes.chorus = stringsChorus;
+        namedNodes.reverb = stringsReverb;
         instrument.connect(stringsChorus);
         stringsChorus.connect(stringsReverb);
-        stringsReverb.connect(channel);
+        stringsReverb.connect(automationFilter);
         break;
       }
       case 'bass': {
@@ -64,15 +86,16 @@ export class EffectsManager {
         if (isDrumKit(instrument)) break;
         instrument.connect(bassComp);
         bassComp.connect(bassLPF);
-        bassLPF.connect(channel);
+        bassLPF.connect(automationFilter);
         break;
       }
       case 'synth': {
         const delay = new Tone.FeedbackDelay({ delayTime: '8n', feedback: 0.3, wet: 0.2 });
         effects.push(delay);
+        namedNodes.delay = delay;
         if (isDrumKit(instrument)) break;
         instrument.connect(delay);
-        delay.connect(channel);
+        delay.connect(automationFilter);
         break;
       }
       case 'drums': {
@@ -84,7 +107,7 @@ export class EffectsManager {
           instrument.membrane.connect(drumHPF);
           instrument.metal.connect(drumHPF);
           drumHPF.connect(drumComp);
-          drumComp.connect(channel);
+          drumComp.connect(automationFilter);
         }
         break;
       }
@@ -92,38 +115,42 @@ export class EffectsManager {
         const organChorus = new Tone.Chorus({ frequency: 4, delayTime: 2.5, depth: 0.8, wet: 0.5 }).start();
         const tremolo = new Tone.Tremolo({ frequency: 5, depth: 0.6 }).start();
         effects.push(organChorus, tremolo);
+        namedNodes.chorus = organChorus;
         if (isDrumKit(instrument)) break;
         instrument.connect(organChorus);
         organChorus.connect(tremolo);
-        tremolo.connect(channel);
+        tremolo.connect(automationFilter);
         break;
       }
       case 'bells': {
         const bellsReverb = new Tone.Reverb({ decay: 5, wet: 0.6 });
         effects.push(bellsReverb);
+        namedNodes.reverb = bellsReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(bellsReverb);
-        bellsReverb.connect(channel);
+        bellsReverb.connect(automationFilter);
         break;
       }
       case 'pluck': {
         const pluckChorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.4, wet: 0.15 }).start();
         const pluckComp = new Tone.Compressor({ threshold: -15, ratio: 3 });
         effects.push(pluckChorus, pluckComp);
+        namedNodes.chorus = pluckChorus;
         if (isDrumKit(instrument)) break;
         instrument.connect(pluckChorus);
         pluckChorus.connect(pluckComp);
-        pluckComp.connect(channel);
+        pluckComp.connect(automationFilter);
         break;
       }
       case 'pad': {
         const phaser = new Tone.Phaser({ frequency: 0.5, octaves: 3, baseFrequency: 350 });
         const padReverb = new Tone.Reverb({ decay: 6, wet: 0.7 });
         effects.push(phaser, padReverb);
+        namedNodes.reverb = padReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(phaser);
         phaser.connect(padReverb);
-        padReverb.connect(channel);
+        padReverb.connect(automationFilter);
         break;
       }
       case 'lead': {
@@ -131,21 +158,24 @@ export class EffectsManager {
         const leadVibrato = new Tone.Vibrato({ frequency: 5, depth: 0.1 });
         const leadDelay = new Tone.FeedbackDelay({ delayTime: '8n', feedback: 0.25, wet: 0.2 });
         effects.push(distortion, leadVibrato, leadDelay);
+        namedNodes.distortion = distortion;
+        namedNodes.delay = leadDelay;
         if (isDrumKit(instrument)) break;
         instrument.connect(distortion);
         distortion.connect(leadVibrato);
         leadVibrato.connect(leadDelay);
-        leadDelay.connect(channel);
+        leadDelay.connect(automationFilter);
         break;
       }
       case 'brass': {
         const brassComp = new Tone.Compressor({ threshold: -15, ratio: 3 });
         const brassReverb = new Tone.Reverb({ decay: 1.5, wet: 0.3 });
         effects.push(brassComp, brassReverb);
+        namedNodes.reverb = brassReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(brassComp);
         brassComp.connect(brassReverb);
-        brassReverb.connect(channel);
+        brassReverb.connect(automationFilter);
         break;
       }
       case 'woodwind': {
@@ -153,84 +183,97 @@ export class EffectsManager {
         const wwReverb = new Tone.Reverb({ decay: 2.5, wet: 0.4 });
         const wwChorus = new Tone.Chorus({ frequency: 1, delayTime: 3, depth: 0.3, wet: 0.15 }).start();
         effects.push(wwFilter, wwReverb, wwChorus);
+        namedNodes.reverb = wwReverb;
+        namedNodes.chorus = wwChorus;
         if (isDrumKit(instrument)) break;
         instrument.connect(wwFilter);
         wwFilter.connect(wwReverb);
         wwReverb.connect(wwChorus);
-        wwChorus.connect(channel);
+        wwChorus.connect(automationFilter);
         break;
       }
       case 'marimba': {
         const marimbaReverb = new Tone.Reverb({ decay: 2, wet: 0.4 });
         effects.push(marimbaReverb);
+        namedNodes.reverb = marimbaReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(marimbaReverb);
-        marimbaReverb.connect(channel);
+        marimbaReverb.connect(automationFilter);
         break;
       }
       case 'harp': {
         const harpReverb = new Tone.Reverb({ decay: 4, wet: 0.5 });
         const harpChorus = new Tone.Chorus({ frequency: 1, delayTime: 3, depth: 0.3, wet: 0.2 }).start();
         effects.push(harpReverb, harpChorus);
+        namedNodes.reverb = harpReverb;
+        namedNodes.chorus = harpChorus;
         if (isDrumKit(instrument)) break;
         instrument.connect(harpReverb);
         harpReverb.connect(harpChorus);
-        harpChorus.connect(channel);
+        harpChorus.connect(automationFilter);
         break;
       }
       case 'guitar': {
         const guitarChorus = new Tone.Chorus({ frequency: 1.2, delayTime: 3, depth: 0.4, wet: 0.12 }).start();
         const guitarReverb = new Tone.Reverb({ decay: 1.5, wet: 0.25 });
         effects.push(guitarChorus, guitarReverb);
+        namedNodes.chorus = guitarChorus;
+        namedNodes.reverb = guitarReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(guitarChorus);
         guitarChorus.connect(guitarReverb);
-        guitarReverb.connect(channel);
+        guitarReverb.connect(automationFilter);
         break;
       }
       case 'sitar': {
         const sitarVibrato = new Tone.Vibrato({ frequency: 5.5, depth: 0.15 });
         const sitarReverb = new Tone.Reverb({ decay: 4, wet: 0.5 });
         effects.push(sitarVibrato, sitarReverb);
+        namedNodes.reverb = sitarReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(sitarVibrato);
         sitarVibrato.connect(sitarReverb);
-        sitarReverb.connect(channel);
+        sitarReverb.connect(automationFilter);
         break;
       }
       case 'kalimba': {
         const kalimbaReverb = new Tone.Reverb({ decay: 3, wet: 0.45 });
         effects.push(kalimbaReverb);
+        namedNodes.reverb = kalimbaReverb;
         if (isDrumKit(instrument)) break;
         instrument.connect(kalimbaReverb);
-        kalimbaReverb.connect(channel);
+        kalimbaReverb.connect(automationFilter);
         break;
       }
       default: {
-        // Fallback: connect instrument directly to channel
+        // Fallback: connect instrument directly to automation filter
         if (isDrumKit(instrument)) {
-          instrument.noise.connect(channel);
-          instrument.membrane.connect(channel);
-          instrument.metal.connect(channel);
+          instrument.noise.connect(automationFilter);
+          instrument.membrane.connect(automationFilter);
+          instrument.metal.connect(automationFilter);
         } else {
-          instrument.connect(channel);
+          instrument.connect(automationFilter);
         }
         break;
       }
     }
 
-    // If no effects path was set up (fallback), connect instrument directly
-    if (effects.length === 0) {
+    // If no instrument-specific effects were connected, connect instrument directly to automation filter
+    // (effects array always has automationFilter, so check length > 1)
+    if (effects.length <= 1) {
       if (isDrumKit(instrument)) {
-        instrument.noise.connect(channel);
-        instrument.membrane.connect(channel);
-        instrument.metal.connect(channel);
+        instrument.noise.connect(automationFilter);
+        instrument.membrane.connect(automationFilter);
+        instrument.metal.connect(automationFilter);
       } else {
-        instrument.connect(channel);
+        instrument.connect(automationFilter);
       }
     }
 
+    // Automation filter → channel → master
+    automationFilter.connect(channel);
     this.perTrackEffects.set(trackId, effects);
+    this.trackEffectNodes.set(trackId, namedNodes);
     channel.connect(this.masterChannel);
     return channel;
   }
@@ -254,6 +297,67 @@ export class EffectsManager {
     return this.trackChannels.get(trackId);
   }
 
+  /**
+   * Set an automatable parameter on a track's effect chain.
+   * Uses rampTo() for smooth transitions.
+   */
+  setTrackParam(trackId: string, param: AutomatableParam, value: number): void {
+    const channel = this.trackChannels.get(trackId);
+    const nodes = this.trackEffectNodes.get(trackId);
+
+    switch (param) {
+      case 'volume':
+        if (channel) {
+          channel.volume.rampTo(value <= 0 ? -60 : 20 * Math.log10(value), 0.05);
+        }
+        break;
+      case 'pan':
+        if (channel) {
+          channel.pan.rampTo(Math.max(-1, Math.min(1, value)), 0.05);
+        }
+        break;
+      case 'filterCutoff':
+        if (nodes?.automationFilter) {
+          nodes.automationFilter.frequency.rampTo(Math.max(20, Math.min(20000, value)), 0.05);
+        }
+        break;
+      case 'filterResonance':
+        if (nodes?.automationFilter) {
+          nodes.automationFilter.Q.rampTo(Math.max(0, Math.min(20, value)), 0.05);
+        }
+        break;
+      case 'reverbWet':
+        if (nodes?.reverb) {
+          nodes.reverb.wet.rampTo(Math.max(0, Math.min(1, value)), 0.05);
+        }
+        break;
+      case 'delayWet':
+        if (nodes?.delay) {
+          nodes.delay.wet.rampTo(Math.max(0, Math.min(1, value)), 0.05);
+        }
+        break;
+      case 'delayFeedback':
+        if (nodes?.delay) {
+          nodes.delay.feedback.rampTo(Math.max(0, Math.min(0.95, value)), 0.05);
+        }
+        break;
+      case 'distortion':
+        if (nodes?.distortion) {
+          nodes.distortion.distortion = Math.max(0, Math.min(1, value));
+        }
+        break;
+      case 'chorusWet':
+        if (nodes?.chorus) {
+          nodes.chorus.wet.rampTo(Math.max(0, Math.min(1, value)), 0.05);
+        }
+        break;
+      case 'tempo':
+        // Tempo is handled globally, not per-track
+        Tone.getTransport().bpm.rampTo(Math.max(20, Math.min(300, value)), 0.1);
+        break;
+    }
+  }
+
   dispose() {
     for (const [, effects] of this.perTrackEffects) {
       effects.forEach(e => e.dispose());
@@ -263,6 +367,7 @@ export class EffectsManager {
     }
     this.perTrackEffects.clear();
     this.trackChannels.clear();
+    this.trackEffectNodes.clear();
     this.masterChannel.dispose();
     this.masterCompressor.dispose();
     this.masterReverb.dispose();
