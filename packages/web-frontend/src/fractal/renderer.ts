@@ -116,7 +116,7 @@ export class FractalRenderer {
   }
 
   private resize() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = this.canvas.clientWidth * dpr;
     this.canvas.height = this.canvas.clientHeight * dpr;
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -134,7 +134,7 @@ export class FractalRenderer {
     return this.activeMode;
   }
 
-  private render() {
+  render() {
     const gl = this.gl;
     const info = this.activeMode === 'mandelbrot' ? this.mandelbrotProgram : this.juliaProgram;
 

@@ -197,14 +197,17 @@ export class AgentLayer {
     if (!track || track.muted) return { active: false, avgVelocity: 0, noteCount: 0 };
 
     const beat = this.currentBeat;
-    const activeNotes = track.notes.filter(
-      (n: Note) => beat >= n.startBeat && beat < n.startBeat + n.duration
-    );
+    let totalVelocity = 0;
+    let noteCount = 0;
+    for (const n of track.notes) {
+      if (beat >= n.startBeat && beat < n.startBeat + n.duration) {
+        totalVelocity += n.velocity;
+        noteCount++;
+      }
+    }
 
-    if (activeNotes.length === 0) return { active: false, avgVelocity: 0, noteCount: 0 };
-
-    const avgVelocity = activeNotes.reduce((sum: number, n: Note) => sum + n.velocity, 0) / activeNotes.length;
-    return { active: true, avgVelocity, noteCount: activeNotes.length };
+    if (noteCount === 0) return { active: false, avgVelocity: 0, noteCount: 0 };
+    return { active: true, avgVelocity: totalVelocity / noteCount, noteCount };
   }
 
   tick(): FractalInfluenceResult {

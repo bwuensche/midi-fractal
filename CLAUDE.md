@@ -33,18 +33,63 @@ AI Agent ←──stdio──→ MCP Server ←──WebSocket:9900──→ Web
 ```
 
 ### packages/shared
-Type definitions, constants, music theory utilities, avatar SVG presets, and visual theme palettes. Consumed by both other packages.
+Type definitions, constants, music theory utilities, avatar SVG presets (37 presets across 8 categories), and visual theme palettes (16 themes). Consumed by both other packages.
 
 ### packages/mcp-server
 Node.js MCP server (stdio transport) with ~25 tools and 4 resources. `CompositionState` is the single source of truth — it persists to disk and emits events. `WebSocketBridge` listens on port 9900 and broadcasts state/visuals/theme changes to connected frontends. Tools are registered in `src/tools/` by category.
 
 ### packages/web-frontend
 Vite-built SPA with three main subsystems:
-- **Audio** (`src/audio/`): Tone.js synthesis with 14 instrument types (FMSynth, DuoSynth, MonoSynth, PluckSynth, MetalSynth, AMSynth), per-instrument effect chains, and transport-based note scheduling.
-- **Fractal** (`src/fractal/`): WebGL renderer with Julia/Mandelbrot shaders. `FractalMapper` translates composition state (pitch, velocity, key, tempo) into shader uniforms. Shaders accept palette colors as uniforms for dynamic theming.
-- **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), Sanskrit text layer, mixer panel, playback controls.
+- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, and transport-based note scheduling.
+- **Fractal** (`src/fractal/`): WebGL renderer with Julia/Mandelbrot shaders. Single RAF loop drives uniforms + draw. `FractalMapper` translates composition state (pitch, velocity, key, tempo) into shader uniforms. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300.
+- **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
+
+## Instruments (17 types)
+
+`piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`
+
+Each instrument has a distinct sonic character and effect chain. Choose instruments deliberately to shape both audio and visuals — instrument selection drives auto-theme detection.
+
+## Visual Themes (16 themes)
+
+Themes control fractal palette, glow colors, interior color, and the text overlay content/style. Set via `set_visual_theme` or auto-detected from instruments + mode + tempo.
+
+| ID | Best For | Genres |
+|----|----------|--------|
+| `cosmic` | Default — ambient, classical, electronic | ambient, classical, electronic |
+| `warm-jazz` | Intimate jazz, blues, soul | jazz, blues, soul |
+| `neon-electric` | Energetic synth-driven music | electronic, synthwave, techno |
+| `earth-ambient` | Natural, grounding ambience | ambient, new-age, folk |
+| `ocean-deep` | Mysterious, deep atmospheres | ambient, downtempo, experimental |
+| `fire-forge` | Aggressive, high-energy | metal, industrial, drum-and-bass |
+| `aurora` | Ethereal, dreamy | ambient, classical, new-age |
+| `midnight` | Dark, minimal | dark-ambient, drone, minimal |
+| `sunrise` | Warm, optimistic | classical, folk, pop |
+| `crystal` | Bright, clean, prismatic | classical, electronic, new-age |
+| `hip-hop-gold` | Bold urban energy | hip-hop, rap, trap |
+| `world-spice` | Warm earthy world music | world, folk, raga, latin |
+| `punk-raw` | Raw aggressive energy | punk, garage, noise-rock |
+| `gospel-light` | Uplifting spiritual radiance | gospel, choir, spiritual |
+| `vapor-wave` | Dreamy retro-digital | vaporwave, lo-fi, chillwave |
+| `forest-night` | Mysterious nocturnal nature | dark-ambient, drone, meditation |
+
+**Auto-detection**: When no manual theme is set, the mapper scores each theme against the composition's instruments, mode, and tempo to pick the best match. The text overlay automatically updates to match — jazz gets "GROOVE", "Blue Note", etc.; electronic gets "SYNTH", "PULSE", etc.
+
+## Avatar Presets (37 presets, 8 categories)
+
+Use `list_avatar_presets` to see all. Key categories:
+- **sacred-geometry**: yantra, lotus-mandala, sri-yantra, metatrons-cube, flower-of-life, seed-of-life, vesica-piscis, torus-knot
+- **nature**: tree-of-life, nautilus-spiral, snowflake, wave-form, mountain-echo
+- **abstract**: concentric-rings, spiral-galaxy, tessellation, moire-pattern, voronoi-cells
+- **cosmic**: supernova, nebula-cloud, orbital-paths, constellation
+- **musical**: sound-wave, vinyl-grooves, geometric-flames, frequency-spectrum
+- **electronic**: circuit-board, waveform-oscilloscope, dj-turntable, equalizer-bars
+- **world**: celtic-knot, zen-enso, african-mask, mandala-lotus-eight
+- **minimalist**: single-circle, three-lines, dot-matrix
+
+Animations: `breathe`, `orbit`, `float`, `spin`, `pulse`, `ripple`, `none`
 
 ## Key Patterns
 
@@ -61,6 +106,10 @@ Vite-built SPA with three main subsystems:
 
 **Event flow**: MCP tool call → `CompositionState` mutation → `emitChange()` → `WebSocketBridge.broadcast()` → frontend `StateManager` → dispatches to mapper/player/agentLayer/mixer.
 
+**Visual event flow**: Theme changes (manual or auto-detected) propagate to both the fractal renderer (palette, glow, interior colors) and the text layer (genre-matched text content, font, color). Avatars pulse and glow proportional to their track's note activity.
+
+**Render loop**: A single `requestAnimationFrame` callback in `main.ts` drives the entire visual pipeline: agent tick → mapper tick(dt) → text layer tick → uniform update → WebGL draw. Delta time is computed from RAF timestamps (capped at 100ms).
+
 **GLSL imports**: The `vite-plugin-glsl` plugin allows direct `.glsl` imports. Type declarations are in `src/glsl.d.ts`.
 
 ## MCP Server Configuration
@@ -74,4 +123,4 @@ Build the mcp-server before using it. The server must be running for the fronten
 
 ## Custom Agents
 
-`.claude/agents/` contains 4 role definitions for multi-agent music composition: composer (lead), melody-writer, harmony-specialist, rhythm-designer. These are used when spawning team-based compositions.
+`.claude/agents/` contains 4 role definitions for multi-agent music composition: composer (lead), melody-writer, harmony-specialist, rhythm-designer. These are used when spawning team-based compositions. The composer coordinates the team, designs the visual identity, and selects the theme.

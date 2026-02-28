@@ -44,7 +44,7 @@ void main() {
   int iterations = 0;
   float minDist = 1000.0;
 
-  for (int i = 0; i < 500; i++) {
+  for (int i = 0; i < 300; i++) {
     if (i >= u_maxIterations) break;
     float x = z.x * z.x - z.y * z.y + u_juliaC.x;
     float y = 2.0 * z.x * z.y + u_juliaC.y;

@@ -110,7 +110,7 @@ export class FractalMapper {
 
       // Average velocity -> Max iterations
       const avgVelocity = allNotes.reduce((sum, n) => sum + n.velocity, 0) / allNotes.length;
-      const maxIterations = Math.round(50 + (avgVelocity / 127) * 450);
+      const maxIterations = Math.round(80 + (avgVelocity / 127) * 220);
 
       // Note density -> Zoom level
       const noteCount = allNotes.length;
@@ -148,7 +148,11 @@ export class FractalMapper {
     this.agentInfluence = influence;
   }
 
-  tick(): FractalParams {
+  getCurrentThemeId(): string {
+    return this.currentThemeId;
+  }
+
+  tick(dt: number = 0.016): FractalParams {
     const t = this.lerpFactor;
 
     // Smooth interpolation toward target
@@ -215,9 +219,9 @@ export class FractalMapper {
       this.currentParams.juliaC[1] += this.agentInfluence.juliaCDelta[1];
     }
 
-    this.currentParams.time += 0.016; // ~60fps
+    this.currentParams.time += dt;
 
-    return { ...this.currentParams };
+    return this.currentParams;
   }
 
   private getActiveNotes(composition: Composition): Note[] {

@@ -39,6 +39,8 @@ function main() {
     agentLayer.updateComposition(composition);
     sanskritLayer.updateComposition(composition);
     mixerPanel.updateComposition(composition);
+    // Sync auto-detected theme to text layer
+    sanskritLayer.setTheme(mapper.getCurrentThemeId());
   });
 
   state.onAgentVisualsUpdate((visuals) => {
@@ -47,6 +49,7 @@ function main() {
 
   state.onThemeUpdate((themeId) => {
     mapper.setTheme(themeId);
+    sanskritLayer.setTheme(themeId);
   });
 
   // 6. Wire playback commands -> audio player
@@ -77,17 +80,21 @@ function main() {
     sanskritLayer.updateBeat(beat);
   });
 
-  // 8. Start render loop with mapper tick
-  function renderLoop() {
+  // 8. Start render loop with mapper tick (single RAF loop)
+  let lastTime = 0;
+  function renderLoop(timestamp: number) {
+    const dt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
+    lastTime = timestamp;
+
     const influence = agentLayer.tick();
     mapper.applyAgentInfluence(influence);
-    const params = mapper.tick();
+    const params = mapper.tick(dt);
     sanskritLayer.tick(params.colorShift);
     renderer.updateUniforms(params);
+    renderer.render();
     requestAnimationFrame(renderLoop);
   }
-  renderer.startLoop();
-  renderLoop();
+  requestAnimationFrame(renderLoop);
 
   // 9. Set up controls UI
   const controlsEl = document.getElementById('controls')!;
