@@ -192,7 +192,8 @@ export class AgentLayer {
     }
   }
 
-  private sanitizeSVG(svgContent: string): string {
+  private sanitizeSVG(svgContent: string | undefined): string {
+    if (!svgContent) return '';
     // Strip script tags, on* handlers, javascript: URIs
     let clean = svgContent.replace(/<script[\s\S]*?<\/script>/gi, '');
     clean = clean.replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '');

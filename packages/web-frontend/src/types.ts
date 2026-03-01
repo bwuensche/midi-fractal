@@ -182,6 +182,48 @@ export interface CompositionBlueprint {
   visualNarrative: VisualDirective[];
 }
 
+// ── Camera Journey Types ──────────────────────────────────
+
+export interface CameraKeyframe {
+  beat: number;
+  center: [number, number];
+  zoom: number;
+  curve: InterpolationMode;
+}
+
+export interface CameraAudioModulation {
+  bassSway: number;
+  centroidDrift: number;
+  beatPulseZoom: number;
+}
+
+export interface CameraPath {
+  id: string;
+  keyframes: CameraKeyframe[];
+  loopMode?: 'none' | 'loop' | 'pingpong';
+  audioModulation?: CameraAudioModulation;
+}
+
+export type CameraPathStyle = 'deep-dive' | 'panoramic' | 'orbit' | 'zoom-breathe' | 'static';
+
+// ── Multi-Layer Compositing Types ─────────────────────────
+
+export type BlendMode = 'additive' | 'multiply' | 'screen' | 'overlay' | 'soft-light';
+
+export interface LayerConfig {
+  mode: VisualizationType;
+  opacity: number;
+  blendMode: BlendMode;
+  cameraPath?: CameraPath;
+}
+
+export interface LayerSetup {
+  layers: [LayerConfig, LayerConfig];
+  transitionBeats?: number;
+}
+
+// ── Composition ──────────────────────────────────────────
+
 export interface Composition {
   metadata: CompositionMetadata;
   tracks: Track[];
@@ -191,6 +233,8 @@ export interface Composition {
   visualizationMode?: VisualizationType;
   sections?: Section[];
   blueprint?: CompositionBlueprint;
+  cameraPath?: CameraPath;
+  layerSetup?: LayerSetup;
 }
 
 // ── WebSocket Message Types ─────────────────────────────────
@@ -230,6 +274,16 @@ export interface BlueprintUpdateMessage {
   blueprint: CompositionBlueprint;
 }
 
+export interface CameraPathUpdateMessage {
+  type: 'camera_path_update';
+  cameraPath: CameraPath | null;
+}
+
+export interface LayerSetupUpdateMessage {
+  type: 'layer_setup_update';
+  layerSetup: LayerSetup | null;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
@@ -238,7 +292,9 @@ export type WSMessage =
   | AgentVisualsUpdateMessage
   | ThemeUpdateMessage
   | VisualizationModeMessage
-  | BlueprintUpdateMessage;
+  | BlueprintUpdateMessage
+  | CameraPathUpdateMessage
+  | LayerSetupUpdateMessage;
 
 // ── Saved Composition Types ────────────────────────────────
 

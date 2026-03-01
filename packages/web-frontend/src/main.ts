@@ -7,6 +7,8 @@ import { createControls } from './ui/controls';
 import { AgentLayer } from './ui/agent-layer';
 import { SanskritLayer } from './ui/sanskrit-layer';
 import { MixerPanel } from './ui/mixer-panel';
+import { ParticleSystem } from './particles/particle-system';
+import { NoteEmitter } from './particles/note-emitter';
 import type { VisualizationType } from './types';
 
 const VIZ_MODES: VisualizationType[] = [
@@ -38,6 +40,15 @@ function main() {
   // 4d. Create track mixer panel
   const mixerPanel = new MixerPanel();
 
+  // 4e. Create GPU particle system and note emitter
+  const particleSystem = new ParticleSystem(renderer.getGL());
+  const noteEmitter = new NoteEmitter();
+  try {
+    particleSystem.init();
+  } catch (err) {
+    console.warn('[main] Particle system init failed (will continue without particles):', err);
+  }
+
   // 5. Wire state updates -> mapper -> renderer
   let playing = false;
 
@@ -47,6 +58,19 @@ function main() {
     if (composition.sections) {
       mapper.updateSections(composition.sections);
     }
+    // Extract camera path from composition (may not arrive via dedicated message)
+    if (composition.cameraPath) {
+      mapper.setCameraPath(composition.cameraPath);
+    }
+    // Extract layer setup from composition
+    if (composition.layerSetup) {
+      renderer.updateLayerSetup({
+        layer0Mode: composition.layerSetup.layers[0].mode,
+        layer1Mode: composition.layerSetup.layers[1].mode,
+        layer1Opacity: composition.layerSetup.layers[1].opacity,
+        blendMode: composition.layerSetup.layers[1].blendMode,
+      });
+    }
     try {
       player.scheduleComposition(composition);
     } catch (err) {
@@ -55,6 +79,7 @@ function main() {
     agentLayer.updateComposition(composition);
     sanskritLayer.updateComposition(composition);
     mixerPanel.updateComposition(composition);
+    noteEmitter.updateTracks(composition.tracks);
     // Sync auto-detected theme to text layer
     sanskritLayer.setTheme(mapper.getCurrentThemeId());
   });
@@ -79,6 +104,23 @@ function main() {
     if (blueprint.visualNarrative.length > 0) {
       // Sections are auto-generated server-side and come via state_update
       // but we wire the energy curve directly for smooth interpolation
+    }
+  });
+
+  state.onCameraPathUpdate((cameraPath) => {
+    mapper.setCameraPath(cameraPath);
+  });
+
+  state.onLayerSetupUpdate((layerSetup) => {
+    if (layerSetup) {
+      renderer.updateLayerSetup({
+        layer0Mode: layerSetup.layers[0].mode,
+        layer1Mode: layerSetup.layers[1].mode,
+        layer1Opacity: layerSetup.layers[1].opacity,
+        blendMode: layerSetup.layers[1].blendMode,
+      });
+    } else {
+      renderer.updateLayerSetup(null);
     }
   });
 
@@ -116,20 +158,58 @@ function main() {
     sanskritLayer.updateBeat(beat);
   });
 
+  // 7b. Wire note events -> particle emitter
+  player.onNote((note) => {
+    noteEmitter.emitNote(note);
+  });
+
   // 8. Start render loop with mapper tick (single RAF loop)
   let lastTime = 0;
+  let currentAnalysis = { bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0 };
+  let currentDt = 0.016;
+  let currentTime = 0;
+
+  // Register particle rendering callback to inject between fractal and post-process
+  renderer.setBeforePostProcess(() => {
+    // Drain pending spawns from note emitter
+    const spawns = noteEmitter.drainSpawns();
+    if (spawns.length > 0) {
+      particleSystem.spawn(spawns);
+    }
+
+    // Run particle simulation
+    particleSystem.simulate(
+      currentDt,
+      currentTime,
+      currentAnalysis.bass,
+      currentAnalysis.rms,
+      currentAnalysis.mid,
+    );
+
+    // Render particles into postFBO with additive blending
+    particleSystem.render(
+      renderer.getPostFBO(),
+      canvas.width,
+      canvas.height,
+      currentTime,
+      [1.0, 1.0, 1.0],
+    );
+  });
+
   function renderLoop(timestamp: number) {
-    const dt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
+    currentDt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
     lastTime = timestamp;
+    currentTime += currentDt;
 
     // Analyze audio and feed into visuals
     const analysis = analyzer.analyze();
+    currentAnalysis = analysis;
     mapper.applyAudioAnalysis(analysis);
     agentLayer.applyAudioAnalysis(analysis);
 
     const influence = agentLayer.tick();
     mapper.applyAgentInfluence(influence);
-    const params = mapper.tick(dt);
+    const params = mapper.tick(currentDt);
     sanskritLayer.tick(params.colorShift);
     renderer.updateUniforms(params);
     renderer.updatePostParams(mapper.getPostParams());

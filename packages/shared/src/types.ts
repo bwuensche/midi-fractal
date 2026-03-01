@@ -167,6 +167,171 @@ export interface CompositionBlueprint {
   visualNarrative: VisualDirective[];
 }
 
+// ── Camera Journey Types ──────────────────────────────────
+
+export interface CameraKeyframe {
+  beat: number;
+  center: [number, number];
+  zoom: number;
+  curve: InterpolationMode;
+}
+
+export interface CameraAudioModulation {
+  bassSway: number;       // 0-1, how much bass causes lateral sway
+  centroidDrift: number;  // 0-1, spectral centroid perpendicular drift
+  beatPulseZoom: number;  // 0-1, zoom pulse on detected beats
+}
+
+export interface CameraPath {
+  id: string;
+  keyframes: CameraKeyframe[];
+  loopMode?: 'none' | 'loop' | 'pingpong';
+  audioModulation?: CameraAudioModulation;
+}
+
+export type CameraPathStyle = 'deep-dive' | 'panoramic' | 'orbit' | 'zoom-breathe' | 'static';
+
+// ── Multi-Layer Compositing Types ─────────────────────────
+
+export type BlendMode = 'additive' | 'multiply' | 'screen' | 'overlay' | 'soft-light';
+
+export interface LayerConfig {
+  mode: VisualizationType;
+  opacity: number;        // 0-1
+  blendMode: BlendMode;
+  cameraPath?: CameraPath;
+}
+
+export interface LayerSetup {
+  layers: [LayerConfig, LayerConfig]; // exactly 2 layers
+  transitionBeats?: number;           // beats for crossfade transitions
+}
+
+// ── Melodic Generation Types ──────────────────────────────
+
+export type MelodyContour = 'arch' | 'ascending' | 'descending' | 'wave' | 'plateau' | 'valley' | 'random';
+export type RhythmDensity = 'sparse' | 'moderate' | 'dense' | 'very-dense';
+
+export interface MelodyOptions {
+  contour: MelodyContour;
+  startBeat: number;
+  beats: number;
+  rhythmDensity?: RhythmDensity;
+  octave?: number;
+  scaleMode?: string;
+  phraseLength?: number;   // beats per phrase (default 4)
+  restProbability?: number; // 0-1, chance of rest instead of note
+}
+
+export interface GeneratedNote {
+  pitch: number;
+  startBeat: number;
+  duration: number;
+  velocity: number;
+}
+
+// ── Bass Line Types ───────────────────────────────────────
+
+export type BassStyle = 'walking' | 'root-fifth' | 'arpeggio' | 'pedal' | 'octave';
+
+export interface BassLineOptions {
+  style: BassStyle;
+  startBeat: number;
+  beats: number;
+  octave?: number;
+}
+
+// ── Countermelody Types ───────────────────────────────────
+
+export type CountermelodyTechnique = 'contrary-motion' | 'oblique' | 'rhythmic-complement' | 'imitation';
+
+export interface CountermelodyOptions {
+  technique: CountermelodyTechnique;
+  sourceTrackId: string;
+  startBeat: number;
+  beats: number;
+  interval?: number;  // semitones offset (default varies by technique)
+  octave?: number;
+}
+
+// ── Drum Pattern Types ────────────────────────────────────
+
+export type DrumGenre = 'rock' | 'jazz' | 'funk' | 'latin' | 'electronic' | 'hip-hop' | 'reggae' | 'bossa-nova' | 'halftime';
+
+export interface DrumPatternOptions {
+  genre: DrumGenre;
+  startBeat: number;
+  beats: number;
+  energy?: number;        // 0-1, drives complexity + ghost notes
+  swing?: number;         // 0-100, shuffle amount
+  fillFrequency?: number; // 0-1, probability of fills at phrase boundaries
+}
+
+// ── Groove Types ──────────────────────────────────────────
+
+export interface GrooveOptions {
+  swing: number;           // 0-100 (0=straight, 50=light, 100=full triplet)
+  syncopation?: number;    // 0-1, amount of timing randomization
+}
+
+// ── Fill Types ────────────────────────────────────────────
+
+export type FillType = 'crash' | 'snare-roll' | 'tom-cascade' | 'buildup' | 'breakdown';
+
+export interface FillOptions {
+  type: FillType;
+  startBeat: number;
+  beats: number;
+  intensity?: number;  // 0-1
+}
+
+// ── Voicing Types ─────────────────────────────────────────
+
+export type VoicingType = 'close' | 'open' | 'drop-2' | 'drop-3' | 'spread' | 'shell';
+
+export interface VoicingOptions {
+  voicingType: VoicingType;
+  chord: ChordSpec | RomanNumeral;
+  octave?: number;
+  previousPitches?: number[];  // for voice leading
+}
+
+// ── Harmony Analysis Types ────────────────────────────────
+
+export type CadenceType = 'authentic' | 'plagal' | 'deceptive' | 'half';
+
+export interface HarmonyAnalysisResult {
+  detectedChords: { beat: number; chord: string; quality: string }[];
+  cadences: { type: CadenceType; beat: number }[];
+  tensionCurve: { beat: number; tension: number }[];
+}
+
+// ── Arrangement Suggestion Types ──────────────────────────
+
+export interface ArrangementSuggestion {
+  instruments: InstrumentType[];
+  sections: { type: SectionType; startBeat: number; endBeat: number; energy: number }[];
+  tempo: number;
+  key: KeySignature;
+  theme: string;
+  visualizationMode: VisualizationType;
+  description: string;
+}
+
+// ── Texture Types ─────────────────────────────────────────
+
+export type TextureType = 'pad-sustain' | 'drone' | 'shimmer' | 'evolving-chord' | 'granular';
+
+export interface TextureOptions {
+  type: TextureType;
+  startBeat: number;
+  beats: number;
+  octave?: number;
+  density?: number;  // 0-1, note density within texture
+}
+
+// ── Composition ──────────────────────────────────────────
+
 export interface Composition {
   metadata: CompositionMetadata;
   tracks: Track[];
@@ -176,6 +341,8 @@ export interface Composition {
   visualizationMode?: VisualizationType;
   sections?: Section[];
   blueprint?: CompositionBlueprint;
+  cameraPath?: CameraPath;
+  layerSetup?: LayerSetup;
 }
 
 // ── WebSocket Message Types ─────────────────────────────────
@@ -215,6 +382,16 @@ export interface BlueprintUpdateMessage {
   blueprint: CompositionBlueprint;
 }
 
+export interface CameraPathUpdateMessage {
+  type: 'camera_path_update';
+  cameraPath: CameraPath | null;
+}
+
+export interface LayerSetupUpdateMessage {
+  type: 'layer_setup_update';
+  layerSetup: LayerSetup | null;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
@@ -223,7 +400,9 @@ export type WSMessage =
   | AgentVisualsUpdateMessage
   | ThemeUpdateMessage
   | VisualizationModeMessage
-  | BlueprintUpdateMessage;
+  | BlueprintUpdateMessage
+  | CameraPathUpdateMessage
+  | LayerSetupUpdateMessage;
 
 // ── Chord Types ─────────────────────────────────────────────
 

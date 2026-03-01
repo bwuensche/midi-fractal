@@ -10,6 +10,8 @@ import { registerVisualTools } from './visual-tools.js';
 import { registerAutomationTools } from './automation-tools.js';
 import { registerSectionTools } from './section-tools.js';
 import { registerBlueprintTools } from './blueprint-tools.js';
+import { registerCameraTools } from './camera-tools.js';
+import { registerGenerationTools } from './generation-tools.js';
 
 export function registerAllTools(
   server: McpServer,
@@ -25,4 +27,6 @@ export function registerAllTools(
   registerAutomationTools(server, state, bridge);
   registerSectionTools(server, state, bridge);
   registerBlueprintTools(server, state, bridge);
+  registerCameraTools(server, state, bridge);
+  registerGenerationTools(server, state, bridge);
 }

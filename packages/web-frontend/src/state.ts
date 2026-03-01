@@ -1,10 +1,12 @@
-import type { AgentVisuals, Composition, CompositionBlueprint, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
+import type { AgentVisuals, CameraPath, Composition, CompositionBlueprint, LayerSetup, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
 
 export type StateUpdateCallback = (composition: Composition) => void;
 export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
 export type ConnectionCallback = (connected: boolean) => void;
 export type AgentVisualsCallback = (visuals: AgentVisuals) => void;
 export type BlueprintCallback = (blueprint: CompositionBlueprint) => void;
+export type CameraPathCallback = (cameraPath: CameraPath | null) => void;
+export type LayerSetupCallback = (layerSetup: LayerSetup | null) => void;
 
 export class StateManager {
   private ws: WebSocket | null = null;
@@ -19,6 +21,8 @@ export class StateManager {
   private themeListeners: ((themeId: string) => void)[] = [];
   private visualizationModeListeners: ((mode: VisualizationType) => void)[] = [];
   private blueprintListeners: BlueprintCallback[] = [];
+  private cameraPathListeners: CameraPathCallback[] = [];
+  private layerSetupListeners: LayerSetupCallback[] = [];
 
   private url: string;
 
@@ -97,6 +101,12 @@ export class StateManager {
       case 'blueprint_update':
         this.blueprintListeners.forEach((cb) => cb(msg.blueprint));
         break;
+      case 'camera_path_update':
+        this.cameraPathListeners.forEach((cb) => cb(msg.cameraPath));
+        break;
+      case 'layer_setup_update':
+        this.layerSetupListeners.forEach((cb) => cb(msg.layerSetup));
+        break;
     }
   }
 
@@ -144,6 +154,14 @@ export class StateManager {
     this.blueprintListeners.push(cb);
   }
 
+  onCameraPathUpdate(cb: CameraPathCallback) {
+    this.cameraPathListeners.push(cb);
+  }
+
+  onLayerSetupUpdate(cb: LayerSetupCallback) {
+    this.layerSetupListeners.push(cb);
+  }
+
   send(msg: object) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -159,5 +177,7 @@ export class StateManager {
     this.themeListeners = [];
     this.visualizationModeListeners = [];
     this.blueprintListeners = [];
+    this.cameraPathListeners = [];
+    this.layerSetupListeners = [];
   }
 }

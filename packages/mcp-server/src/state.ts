@@ -26,6 +26,8 @@ import type {
   EnergyPoint,
   VisualDirective,
   Motif,
+  CameraPath,
+  LayerSetup,
 } from '@midi-fractal/shared';
 import { getEnergyAtBeat, getScalePitches, pitchClass } from '@midi-fractal/shared';
 
@@ -526,6 +528,67 @@ export class CompositionState extends EventEmitter {
       dynamic: directive?.dynamic ?? 'mf',
       energy,
     };
+  }
+
+  // ── Note Replacement ─────────────────────────────────────
+
+  replaceNotesInRange(trackId: string, startBeat: number, endBeat: number, newNotes: Omit<Note, 'trackId'>[]): Note[] {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    // Remove existing notes in the range
+    track.notes = track.notes.filter(
+      n => n.startBeat < startBeat || n.startBeat >= endBeat
+    );
+
+    // Add new notes
+    const fullNotes: Note[] = newNotes.map(n => ({ ...n, trackId }));
+    track.notes.push(...fullNotes);
+    track.notes.sort((a, b) => a.startBeat - b.startBeat);
+
+    this.logAction('replace_notes', `Replaced notes in beats ${startBeat}-${endBeat} on track "${track.name}" (${fullNotes.length} new notes)`);
+    this.emitChange();
+    return fullNotes;
+  }
+
+  // ── Camera Path ─────────────────────────────────────────
+
+  getCameraPath(): CameraPath | undefined {
+    return this.composition.cameraPath;
+  }
+
+  setCameraPath(path: CameraPath): void {
+    this.composition.cameraPath = path;
+    this.logAction('set_camera_path', `Set camera path with ${path.keyframes.length} keyframes`);
+    this.emit('camera_path_change', path);
+    this.emitChange();
+  }
+
+  clearCameraPath(): void {
+    this.composition.cameraPath = undefined;
+    this.logAction('clear_camera_path', 'Cleared camera path');
+    this.emit('camera_path_change', null);
+    this.emitChange();
+  }
+
+  // ── Layer Setup ─────────────────────────────────────────
+
+  getLayerSetup(): LayerSetup | undefined {
+    return this.composition.layerSetup;
+  }
+
+  setLayerSetup(setup: LayerSetup): void {
+    this.composition.layerSetup = setup;
+    this.logAction('set_layer_setup', `Set dual-layer compositing: ${setup.layers[0].mode} + ${setup.layers[1].mode}`);
+    this.emit('layer_setup_change', setup);
+    this.emitChange();
+  }
+
+  clearLayerSetup(): void {
+    this.composition.layerSetup = undefined;
+    this.logAction('clear_layer_setup', 'Cleared layer setup (single layer mode)');
+    this.emit('layer_setup_change', null);
+    this.emitChange();
   }
 
   private generateSectionsFromBlueprint(blueprint: CompositionBlueprint): void {

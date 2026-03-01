@@ -1,0 +1,407 @@
+import type { SpawnCommand } from './note-emitter';
+
+// Import shaders
+import particleSimSrc from './particle-shaders/particle-sim.glsl';
+import particleRenderVert from './particle-shaders/particle-render.vert';
+import particleRenderFrag from './particle-shaders/particle-render.frag';
+
+// Fullscreen quad vertex shader for simulation pass
+const SIM_VERT_SRC = `
+attribute vec2 a_position;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+const PARTICLE_TEX_WIDTH = 128;
+const PARTICLE_TEX_HEIGHT = 128;
+const PARTICLE_COUNT = PARTICLE_TEX_WIDTH * PARTICLE_TEX_HEIGHT; // 16384
+
+interface ProgramUniforms {
+  program: WebGLProgram;
+  uniforms: Record<string, WebGLUniformLocation | null>;
+}
+
+export class ParticleSystem {
+  private gl: WebGLRenderingContext;
+  private initialized = false;
+
+  // FBO ping-pong for simulation
+  private fbos: WebGLFramebuffer[] = [];
+  private textures: WebGLTexture[] = [];
+  private pingPong = 0;
+
+  // Shader programs
+  private simProg: ProgramUniforms | null = null;
+  private renderProg: ProgramUniforms | null = null;
+
+  // Geometry buffers
+  private quadBuffer: WebGLBuffer | null = null;
+  private indexBuffer: WebGLBuffer | null = null;
+
+  // CPU-side spawn queue
+  private spawnQueue: SpawnCommand[] = [];
+  private nextFreeSlot = 0;
+
+  // OES_texture_float availability
+  private hasFloatTexture = false;
+
+  constructor(gl: WebGLRenderingContext) {
+    this.gl = gl;
+  }
+
+  init(): void {
+    if (this.initialized) return;
+
+    const gl = this.gl;
+
+    // Try to enable float textures for better precision
+    const floatExt = gl.getExtension('OES_texture_float');
+    this.hasFloatTexture = floatExt !== null;
+
+    // Also try linear filtering for float textures
+    if (this.hasFloatTexture) {
+      gl.getExtension('OES_texture_float_linear');
+    }
+
+    // Create 2 particle data textures (size: PARTICLE_TEX_WIDTH x PARTICLE_TEX_HEIGHT*2)
+    // Bottom half: position (RG) + velocity (BA)
+    // Top half: life (R), initial life (G), instrument index (B), size (A)
+    const texWidth = PARTICLE_TEX_WIDTH;
+    const texHeight = PARTICLE_TEX_HEIGHT * 2;
+
+    for (let i = 0; i < 2; i++) {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      if (this.hasFloatTexture) {
+        // Float texture: all zeros = dead particles
+        const data = new Float32Array(texWidth * texHeight * 4);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texWidth, texHeight, 0, gl.RGBA, gl.FLOAT, data);
+      } else {
+        // Unsigned byte fallback: all zeros
+        const data = new Uint8Array(texWidth * texHeight * 4);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texWidth, texHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      }
+
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      // Verify framebuffer completeness
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+        console.warn('[ParticleSystem] FBO incomplete with float textures, falling back to UNSIGNED_BYTE');
+        // Fall back to UNSIGNED_BYTE
+        if (this.hasFloatTexture) {
+          this.hasFloatTexture = false;
+          const data = new Uint8Array(texWidth * texHeight * 4);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texWidth, texHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        }
+      }
+
+      this.textures.push(tex);
+      this.fbos.push(fbo);
+    }
+
+    // If we fell back on the first texture, redo the second
+    if (!this.hasFloatTexture && this.textures.length === 2) {
+      const secondTex = this.textures[1];
+      gl.bindTexture(gl.TEXTURE_2D, secondTex);
+      const status2 = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status2 !== gl.FRAMEBUFFER_COMPLETE) {
+        const data = new Uint8Array(texWidth * texHeight * 4);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texWidth, texHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      }
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    // Compile simulation program (fullscreen quad)
+    this.simProg = this.compileProgram(SIM_VERT_SRC, particleSimSrc, [
+      'u_particles', 'u_resolution', 'u_dt', 'u_time',
+      'u_audioBass', 'u_audioEnergy', 'u_gravity', 'u_damping', 'u_turbulence',
+    ]);
+
+    // Compile render program (point sprites)
+    this.renderProg = this.compileProgram(particleRenderVert, particleRenderFrag, [
+      'u_particles', 'u_texSize', 'u_pointScale',
+      'u_baseColor', 'u_time',
+    ]);
+
+    // Create fullscreen quad buffer for simulation
+    this.quadBuffer = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1,  1, -1,  -1, 1,
+      -1,  1,  1, -1,   1, 1,
+    ]), gl.STATIC_DRAW);
+
+    // Create index buffer for particle rendering (float indices 0..PARTICLE_COUNT-1)
+    this.indexBuffer = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.indexBuffer);
+    const indices = new Float32Array(PARTICLE_COUNT);
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      indices[i] = i;
+    }
+    gl.bufferData(gl.ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+    this.pingPong = 0;
+    this.nextFreeSlot = 0;
+    this.initialized = true;
+  }
+
+  private createShader(type: number, src: string): WebGLShader {
+    const gl = this.gl;
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const info = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(`[ParticleSystem] Shader compile error: ${info}`);
+    }
+    return shader;
+  }
+
+  private compileProgram(vertSrc: string, fragSrc: string, uniformNames: string[]): ProgramUniforms {
+    const gl = this.gl;
+    const vs = this.createShader(gl.VERTEX_SHADER, vertSrc);
+    const fs = this.createShader(gl.FRAGMENT_SHADER, fragSrc);
+    const program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
+      throw new Error(`[ParticleSystem] Program link error: ${info}`);
+    }
+
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    for (const name of uniformNames) {
+      uniforms[name] = gl.getUniformLocation(program, name);
+    }
+
+    return { program, uniforms };
+  }
+
+  spawn(commands: SpawnCommand[]): void {
+    this.spawnQueue.push(...commands);
+  }
+
+  /**
+   * Write spawn data to the current read texture via texSubImage2D.
+   * Each particle occupies one pixel in the bottom half (pos/vel)
+   * and one pixel in the top half (metadata).
+   */
+  private processSpawns(): void {
+    if (this.spawnQueue.length === 0) return;
+    if (!this.initialized) return;
+
+    const gl = this.gl;
+    const readIdx = this.pingPong;
+    const tex = this.textures[readIdx];
+
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+
+    for (const cmd of this.spawnQueue) {
+      const slot = this.nextFreeSlot;
+      this.nextFreeSlot = (this.nextFreeSlot + 1) % PARTICLE_COUNT;
+
+      const col = slot % PARTICLE_TEX_WIDTH;
+      const row = Math.floor(slot / PARTICLE_TEX_WIDTH);
+
+      if (this.hasFloatTexture) {
+        // Position/velocity (bottom half)
+        const posVelData = new Float32Array([cmd.x, cmd.y, cmd.vx, cmd.vy]);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, posVelData);
+
+        // Metadata (top half): life, initialLife, instrumentIndex (normalized), size (normalized)
+        const metaData = new Float32Array([
+          cmd.life,
+          cmd.life,
+          cmd.instrumentIndex / 17.0,  // normalize to 0-1
+          cmd.size / 20.0,             // normalize to 0-1
+        ]);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, metaData);
+      } else {
+        // UNSIGNED_BYTE fallback: encode 0-1 values as 0-255
+        const posVelData = new Uint8Array([
+          Math.round(cmd.x * 255),
+          Math.round(cmd.y * 255),
+          Math.round(((cmd.vx + 1) * 0.5) * 255), // map -1..1 to 0..255
+          Math.round(((cmd.vy + 1) * 0.5) * 255),
+        ]);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelData);
+
+        const metaData = new Uint8Array([
+          Math.round(Math.min(1, cmd.life / 5.0) * 255),    // life normalized to 0-5s range
+          Math.round(Math.min(1, cmd.life / 5.0) * 255),    // initial life
+          Math.round((cmd.instrumentIndex / 17.0) * 255),
+          Math.round(Math.min(1, cmd.size / 20.0) * 255),
+        ]);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaData);
+      }
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    this.spawnQueue = [];
+  }
+
+  /**
+   * Run the simulation pass: read from current texture, write to the other FBO.
+   */
+  simulate(dt: number, time: number, audioBass: number, audioEnergy: number, turbulence: number): void {
+    if (!this.initialized || !this.simProg) return;
+
+    // Process any pending spawns into the read texture
+    this.processSpawns();
+
+    const gl = this.gl;
+    const readIdx = this.pingPong;
+    const writeIdx = 1 - this.pingPong;
+
+    // Save state
+    const prevFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+
+    // Bind write FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[writeIdx]);
+    gl.viewport(0, 0, PARTICLE_TEX_WIDTH, PARTICLE_TEX_HEIGHT * 2);
+
+    gl.useProgram(this.simProg.program);
+
+    // Bind quad buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
+    const posLoc = gl.getAttribLocation(this.simProg.program, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    // Bind read texture
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.textures[readIdx]);
+
+    const u = this.simProg.uniforms;
+    gl.uniform1i(u['u_particles']!, 0);
+    gl.uniform2f(u['u_resolution']!, PARTICLE_TEX_WIDTH, PARTICLE_TEX_HEIGHT * 2);
+    gl.uniform1f(u['u_dt']!, Math.min(dt, 0.05)); // Cap dt to prevent instability
+    gl.uniform1f(u['u_time']!, time);
+    gl.uniform1f(u['u_audioBass']!, audioBass);
+    gl.uniform1f(u['u_audioEnergy']!, audioEnergy);
+    gl.uniform2f(u['u_gravity']!, 0.0, -0.5);
+    gl.uniform1f(u['u_damping']!, 0.98);
+    gl.uniform1f(u['u_turbulence']!, turbulence * 0.3);
+
+    // Disable blending for simulation (pure data pass)
+    gl.disable(gl.BLEND);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Swap ping-pong
+    this.pingPong = writeIdx;
+
+    // Restore framebuffer
+    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
+  }
+
+  /**
+   * Render particles as point sprites to the given FBO (or screen if null).
+   * Uses additive blending so particles glow against the fractal background.
+   */
+  render(
+    targetFBO: WebGLFramebuffer | null,
+    canvasWidth: number,
+    canvasHeight: number,
+    time: number,
+    baseColor: [number, number, number],
+  ): void {
+    if (!this.initialized || !this.renderProg) return;
+
+    const gl = this.gl;
+
+    // Save blending state
+    const prevBlend = gl.getParameter(gl.BLEND);
+    const prevBlendSrcRGB = gl.getParameter(gl.BLEND_SRC_RGB);
+    const prevBlendDstRGB = gl.getParameter(gl.BLEND_DST_RGB);
+
+    // Bind target FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
+    gl.viewport(0, 0, canvasWidth, canvasHeight);
+
+    gl.useProgram(this.renderProg.program);
+
+    // Bind particle index buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.indexBuffer);
+    const indexLoc = gl.getAttribLocation(this.renderProg.program, 'a_index');
+    gl.enableVertexAttribArray(indexLoc);
+    gl.vertexAttribPointer(indexLoc, 1, gl.FLOAT, false, 0, 0);
+
+    // Bind current particle texture
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.textures[this.pingPong]);
+
+    const u = this.renderProg.uniforms;
+    gl.uniform1i(u['u_particles']!, 0);
+    gl.uniform2f(u['u_texSize']!, PARTICLE_TEX_WIDTH, PARTICLE_TEX_HEIGHT);
+    gl.uniform1f(u['u_pointScale']!, Math.min(canvasWidth, canvasHeight) / 400);
+    gl.uniform3f(u['u_baseColor']!, baseColor[0], baseColor[1], baseColor[2]);
+    gl.uniform1f(u['u_time']!, time);
+
+    // Enable additive blending
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+    // Draw particles as points
+    gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
+
+    // Restore blending state
+    if (prevBlend) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(prevBlendSrcRGB, prevBlendDstRGB);
+    } else {
+      gl.disable(gl.BLEND);
+    }
+
+    // Clean up attribute
+    gl.disableVertexAttribArray(indexLoc);
+  }
+
+  destroy(): void {
+    if (!this.initialized) return;
+
+    const gl = this.gl;
+
+    for (const fbo of this.fbos) {
+      gl.deleteFramebuffer(fbo);
+    }
+    for (const tex of this.textures) {
+      gl.deleteTexture(tex);
+    }
+    if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
+    if (this.indexBuffer) gl.deleteBuffer(this.indexBuffer);
+    if (this.simProg) gl.deleteProgram(this.simProg.program);
+    if (this.renderProg) gl.deleteProgram(this.renderProg.program);
+
+    this.fbos = [];
+    this.textures = [];
+    this.quadBuffer = null;
+    this.indexBuffer = null;
+    this.simProg = null;
+    this.renderProg = null;
+    this.spawnQueue = [];
+    this.initialized = false;
+  }
+}

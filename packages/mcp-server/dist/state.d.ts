@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import type { Composition, Track, Note, InstrumentType, KeySignature, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section, CompositionBlueprint, HarmonicEvent, Motif } from '@midi-fractal/shared';
+import type { Composition, Track, Note, InstrumentType, KeySignature, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section, CompositionBlueprint, HarmonicEvent, Motif, CameraPath, LayerSetup } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
     private currentTheme;
@@ -53,6 +53,13 @@ export declare class CompositionState extends EventEmitter {
         dynamic: string;
         energy: number;
     };
+    replaceNotesInRange(trackId: string, startBeat: number, endBeat: number, newNotes: Omit<Note, 'trackId'>[]): Note[];
+    getCameraPath(): CameraPath | undefined;
+    setCameraPath(path: CameraPath): void;
+    clearCameraPath(): void;
+    getLayerSetup(): LayerSetup | undefined;
+    setLayerSetup(setup: LayerSetup): void;
+    clearLayerSetup(): void;
     private generateSectionsFromBlueprint;
 }
 //# sourceMappingURL=state.d.ts.map

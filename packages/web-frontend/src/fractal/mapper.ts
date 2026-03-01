@@ -1,8 +1,8 @@
-import type { Composition, Note, VisualizationType, Section, EnergyPoint } from '../types';
+import type { Composition, Note, VisualizationType, Section, EnergyPoint, CameraPath } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
-import { VISUAL_THEMES, getThemeForComposition } from '@midi-fractal/shared';
+import { VISUAL_THEMES, getThemeForComposition, evaluateCameraPath } from '@midi-fractal/shared';
 
 // Circle of fifths mapping: note name -> hue position 0-1
 const CIRCLE_OF_FIFTHS: Record<string, number> = {
@@ -84,6 +84,9 @@ export class FractalMapper {
   // Continuous energy curve from blueprint
   private energyCurve: EnergyPoint[] = [];
 
+  // Camera path for scripted camera journeys
+  private cameraPath: CameraPath | null = null;
+
   // Audio reactivity state
   private audioAnalysis: AudioAnalysis | null = null;
   private beatKick = 0; // Decaying beat impulse
@@ -132,6 +135,10 @@ export class FractalMapper {
 
   updateEnergyCurve(curve: EnergyPoint[]): void {
     this.energyCurve = curve;
+  }
+
+  setCameraPath(path: CameraPath | null): void {
+    this.cameraPath = path;
   }
 
   private getEnergyFromCurve(beat: number): number {
@@ -340,6 +347,40 @@ export class FractalMapper {
       lerp(this.currentParams.center[1], this.targetParams.center[1], t),
     ];
     this.currentParams.zoom = lerp(this.currentParams.zoom, this.targetParams.zoom, t);
+
+    // Camera path overrides center/zoom when active
+    if (this.cameraPath) {
+      const camResult = evaluateCameraPath(this.cameraPath, this.beatPosition);
+      if (camResult) {
+        this.currentParams.center = camResult.center;
+        this.currentParams.zoom = camResult.zoom;
+
+        // Apply audio modulation to camera if configured
+        if (this.cameraPath.audioModulation && this.audioAnalysis) {
+          const mod = this.cameraPath.audioModulation;
+
+          // Bass sway: perpendicular offset from bass energy
+          if (mod.bassSway > 0) {
+            const bassOffset = this.audioAnalysis.bass * mod.bassSway * 0.1;
+            this.currentParams.center[0] += bassOffset * Math.sin(this.beatPosition * 0.1);
+            this.currentParams.center[1] += bassOffset * Math.cos(this.beatPosition * 0.1);
+          }
+
+          // Centroid drift: spectral centroid shifts center
+          if (mod.centroidDrift > 0) {
+            const drift = (this.audioAnalysis.spectralCentroid - 0.5) * mod.centroidDrift * 0.05;
+            this.currentParams.center[0] += drift;
+            this.currentParams.center[1] += drift * 0.7;
+          }
+
+          // Beat pulse zoom: zoom kick on detected beats
+          if (mod.beatPulseZoom > 0 && this.audioAnalysis.isBeat) {
+            this.beatKick = Math.max(this.beatKick, mod.beatPulseZoom * 0.1 * this.audioAnalysis.beatStrength);
+          }
+        }
+      }
+    }
+
     if (this.agentInfluence) {
       this.currentParams.zoom *= this.agentInfluence.zoomMultiplier;
     }

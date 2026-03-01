@@ -139,6 +139,28 @@ add_automation(trackId, "filterCutoff", [
 ])
 ```
 
+### Generation Tools (Compositional Intelligence)
+High-level tools that generate entire musical passages from constraints — far more powerful than writing notes one-by-one.
+
+- `generate_melody` — Generate a melodic line from a contour shape (arch/ascending/descending/wave/plateau/valley/random), scale, rhythm density, and phrase length. Auto-reads harmonic context from blueprint for chord-tone emphasis on strong beats.
+- `generate_bass_line` — Generate bass lines from chord progression. 5 styles: walking, root-fifth, arpeggio, pedal, octave. Auto-reads blueprint harmonic rhythm.
+- `add_countermelody` — Generate countermelody against an existing track. 4 techniques: contrary-motion, oblique, rhythmic-complement, imitation (canon).
+- `generate_drum_pattern` — Full drum patterns from 9 genre presets (rock, jazz, funk, latin, electronic, hip-hop, reggae, bossa-nova, halftime). Ghost notes, fills, energy-scaled dynamics.
+- `apply_groove` — Apply swing/shuffle to existing notes. Modifies timing without changing pitches.
+- `generate_fill` — Drum fills: crash, snare-roll, tom-cascade, buildup, breakdown.
+- `generate_voicing` — Voice chords with proper voice leading. 6 types: close, open, drop-2, drop-3, spread, shell.
+- `analyze_harmony` — Analyze existing notes: detect chords, cadences, tension curve. Read-only diagnostic.
+- `suggest_arrangement` — Given genre + duration + mood, suggest full arrangement: instruments, sections, tempo, key, theme, visualization.
+- `generate_texture` — Create ambient/pad textures: pad-sustain, drone, shimmer, evolving-chord, granular.
+
+### Camera & Layer Tools (Cinematic Visual Storytelling)
+- `set_camera_path` — Define camera keyframes with audio modulation for programmatic zoom paths through fractal space.
+- `clear_camera_path` — Remove camera path (return to composition-driven camera).
+- `auto_camera_path` — Auto-generate from sections/energy. Styles: deep-dive, panoramic, orbit, zoom-breathe, static.
+- `set_layer_setup` — Configure dual-layer visual compositing with blend modes (additive, multiply, screen, overlay, soft-light).
+- `clear_layer_setup` — Return to single-layer rendering.
+- `list_blend_modes` — List available blend modes with descriptions.
+
 ### Blueprint Tools (Compositional Blueprint System)
 These tools enable top-down song planning. The blueprint defines the harmonic, structural, and visual arc of the entire composition before any notes are written. Teammates query the blueprint to stay aligned.
 
@@ -178,7 +200,14 @@ set_visual_theme   — choose the theme that matches your genre vision
 
 **Think holistically**: The key's root note shifts the fractal's base hue (circle of fifths mapping). Minor mode adds warmth. Tempo drives the Julia set's oscillation speed. Choose these deliberately for the visual result you want.
 
-### 2. Create the Blueprint
+### 2. Get an Arrangement Suggestion (optional)
+If starting from scratch, use `suggest_arrangement` to get a genre-appropriate starting point:
+```
+suggest_arrangement('jazz', 128, 'contemplative')
+```
+This returns instruments, sections, tempo, key, theme, and visualization mode — a complete blueprint skeleton.
+
+### 3. Create the Blueprint
 Call `set_blueprint` to define the entire song plan before any notes are written. This is the master document that keeps all teammates aligned:
 
 - **harmonicRhythm**: Plan the chord progression timeline — `{ beat, chord, key }` entries for every chord change. This becomes the harmonic source of truth that the harmony-specialist executes and other agents reference.
@@ -189,7 +218,13 @@ Call `set_blueprint` to define the entire song plan before any notes are written
 
 The blueprint auto-generates song sections, so you do not need to manually call `add_section` for each one.
 
-### 3. Assign Parts to Teammates
+### 4. Design Camera Journeys & Layer Compositing
+After setting the blueprint, design the visual cinematography:
+- Use `auto_camera_path` with a style matching the song's energy (e.g. 'deep-dive' for high-drama, 'panoramic' for ambient)
+- Use `set_layer_setup` for dual-mode compositing at key moments (e.g. voronoi over domain-warp with additive blending at 0.3 opacity)
+- These can also be set per-section by calling them at appropriate beats
+
+### 5. Assign Parts to Teammates
 Use SendMessage to give each teammate their assignments. Be specific about:
 - Which sections to fill in and their beat ranges
 - The mood, energy level, and dynamic arc for each section
@@ -198,11 +233,11 @@ Use SendMessage to give each teammate their assignments. Be specific about:
 - **Tell teammates to call `get_harmonic_context`** for their assigned beat ranges before writing — this gives them the exact chords, scale pitches, density directive, and energy level for each region
 - **Mention `add_notes_from_motif`** for motif-based writing — teammates can reference blueprint motifs with variations (retrograde, inverted, augmented, diminished) for thematic unity
 
-**melody-writer**: Assign melodic sections. Tell them the beat ranges, desired mood, and instrument (piano, bells, guitar, kalimba, synth, lead, etc.).
+**melody-writer**: Assign melodic sections. Tell them to use `generate_melody` with contour + density, or `add_countermelody` for secondary lines. Specify instrument, beat ranges, and mood.
 
-**harmony-specialist**: Assign chord progressions and harmonic support. The blueprint's `harmonicRhythm` is their primary input — they execute the planned chords with voicing decisions. Suggest instruments (strings, pad, organ for chords; bass for foundation).
+**harmony-specialist**: Assign chord progressions and harmonic support. Tell them to use `generate_voicing` for proper voice leading and `generate_bass_line` for bass parts. Also `generate_texture` for ambient pads.
 
-**rhythm-designer**: Assign drum patterns and rhythmic texture. Specify energy levels per section and suggest additional percussion instruments (marimba, pluck) if desired.
+**rhythm-designer**: Assign drum patterns. Tell them to use `generate_drum_pattern` with genre preset and energy level, then `apply_groove` for swing. Use `generate_fill` at transitions.
 
 ### 4. Review and Validate
 After teammates complete their parts:

@@ -8,6 +8,7 @@ import kaleidoscopeSrc from './shaders/kaleidoscope.glsl';
 import rdRenderSrc from './shaders/reaction-diffusion-render.glsl';
 import rdSimSrc from './shaders/reaction-diffusion-sim.glsl';
 import postProcessSrc from './shaders/post-process.glsl';
+import compositeSrc from './shaders/composite.glsl';
 import type { VisualizationType } from '../types';
 
 // Default cosmic palette values
@@ -36,6 +37,13 @@ export interface FractalParams {
   bloomIntensity?: number;
   vignetteStrength?: number;
   chromaticAmount?: number;
+  // Layer compositing params (optional - only used when dual-layer active)
+  layerSetup?: {
+    layer0Mode: VisualizationType;
+    layer1Mode: VisualizationType;
+    layer1Opacity: number;
+    blendMode: number;  // 0-4 matching shader enum
+  };
 }
 
 interface ProgramInfo {
@@ -75,8 +83,19 @@ export class FractalRenderer {
   private postProgram: ProgramInfo | null = null;
   private postInitialized: boolean = false;
 
+  // Multi-layer compositing FBO state
+  private layerFBOs: WebGLFramebuffer[] = [];
+  private layerTextures: WebGLTexture[] = [];
+  private compositeProgram: ProgramInfo | null = null;
+  private layerInitialized: boolean = false;
+
   // Vertex buffer reference for explicit rebinding between passes
   private vertexBuffer: WebGLBuffer | null = null;
+
+  // Callback invoked after fractal renders to postFBO but before post-process pass.
+  // Used by the particle system to render particles into the same FBO, so they
+  // receive bloom and other post-process effects for free.
+  private beforePostProcessCb: (() => void) | null = null;
 
   // Bound resize listener for proper cleanup
   private resizeListener = () => this.resize();
@@ -189,6 +208,12 @@ export class FractalRenderer {
       this.cleanupPostProcessing();
       this.initPostProcessing();
     }
+
+    // Recreate layer compositing FBOs on resize
+    if (this.layerInitialized) {
+      this.cleanupLayerCompositing();
+      this.initLayerCompositing();
+    }
   }
 
   updateUniforms(params: Partial<FractalParams>) {
@@ -206,6 +231,26 @@ export class FractalRenderer {
 
   getMode(): VisualizationType {
     return this.activeMode;
+  }
+
+  /** Expose the WebGL context for shared use (e.g., particle system). */
+  getGL(): WebGLRenderingContext {
+    return this.gl;
+  }
+
+  /** Expose the post-processing FBO so particles can render into it. */
+  getPostFBO(): WebGLFramebuffer | null {
+    return this.postFBO;
+  }
+
+  /**
+   * Register a callback that runs after the fractal scene renders to postFBO
+   * but before the post-process pass composites to screen. This allows
+   * external systems (e.g., particle renderer) to inject additional content
+   * into the postFBO so it receives bloom, vignette, etc. for free.
+   */
+  setBeforePostProcess(cb: (() => void) | null): void {
+    this.beforePostProcessCb = cb;
   }
 
   // ── Reaction-Diffusion FBO Infrastructure ────────────────────
@@ -373,6 +418,207 @@ export class FractalRenderer {
     if (params.chromaticAmount !== undefined) this.params.chromaticAmount = params.chromaticAmount;
   }
 
+  // ── Multi-Layer Compositing Infrastructure ─────────────────
+
+  updateLayerSetup(setup: { layer0Mode: VisualizationType; layer1Mode: VisualizationType; layer1Opacity: number; blendMode: string } | null): void {
+    if (!setup) {
+      this.params.layerSetup = undefined;
+      if (this.layerInitialized) this.cleanupLayerCompositing();
+      return;
+    }
+    const blendModeMap: Record<string, number> = {
+      'additive': 0, 'multiply': 1, 'screen': 2, 'overlay': 3, 'soft-light': 4,
+    };
+    this.params.layerSetup = {
+      layer0Mode: setup.layer0Mode,
+      layer1Mode: setup.layer1Mode,
+      layer1Opacity: setup.layer1Opacity,
+      blendMode: blendModeMap[setup.blendMode] ?? 0,
+    };
+  }
+
+  private initLayerCompositing(): void {
+    const gl = this.gl;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+
+    for (let i = 0; i < 2; i++) {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      this.layerTextures.push(tex);
+      this.layerFBOs.push(fbo);
+    }
+
+    // Compile composite program
+    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+    const fs = this.createShader(gl.FRAGMENT_SHADER, compositeSrc);
+    const program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
+      throw new Error(`Composite program link error: ${info}`);
+    }
+
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    const compositeUniformNames = [
+      'u_layer0', 'u_layer1', 'u_resolution', 'u_opacity1', 'u_blendMode',
+    ];
+    for (const name of compositeUniformNames) {
+      uniforms[name] = gl.getUniformLocation(program, name);
+    }
+
+    this.compositeProgram = { program, uniforms };
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.layerInitialized = true;
+  }
+
+  private cleanupLayerCompositing(): void {
+    const gl = this.gl;
+    for (const fbo of this.layerFBOs) {
+      gl.deleteFramebuffer(fbo);
+    }
+    for (const tex of this.layerTextures) {
+      gl.deleteTexture(tex);
+    }
+    this.layerFBOs = [];
+    this.layerTextures = [];
+    if (this.compositeProgram) {
+      gl.deleteProgram(this.compositeProgram.program);
+      this.compositeProgram = null;
+    }
+    this.layerInitialized = false;
+  }
+
+  private renderModeToFBO(mode: VisualizationType, fbo: WebGLFramebuffer): void {
+    const gl = this.gl;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    if (mode === 'reaction-diffusion') {
+      // RD needs its sim passes first, then render to the specified FBO
+      this.renderReactionDiffusionToFBO(fbo);
+    } else {
+      const info = this.getProgram(mode);
+      gl.useProgram(info.program);
+
+      // Rebind vertex buffer for this pass
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+      this.setCommonUniforms(info);
+
+      const stateLoc = info.uniforms['u_state'];
+      if (stateLoc) gl.uniform1i(stateLoc, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+  }
+
+  private renderReactionDiffusionToFBO(targetFBO: WebGLFramebuffer): void {
+    const gl = this.gl;
+
+    if (!this.rdInitialized) {
+      this.initReactionDiffusion();
+    }
+
+    // Simulation passes (4 per frame)
+    const simProgram = this.rdSimProgram!;
+    gl.useProgram(simProgram.program);
+
+    // Rebind vertex buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    this.setCommonUniforms(simProgram);
+
+    for (let i = 0; i < 4; i++) {
+      const readIdx = this.rdPingPong;
+      const writeIdx = 1 - this.rdPingPong;
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.rdFBOs[writeIdx]);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.rdTextures[readIdx]);
+      const simStateLoc = simProgram.uniforms['u_state'];
+      if (simStateLoc) gl.uniform1i(simStateLoc, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      this.rdPingPong = writeIdx;
+    }
+
+    // Render to the target FBO using the render program
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    const renderProgram = this.getProgram('reaction-diffusion');
+    gl.useProgram(renderProgram.program);
+
+    // Rebind vertex buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    this.setCommonUniforms(renderProgram);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.rdTextures[this.rdPingPong]);
+    const renderStateLoc = renderProgram.uniforms['u_state'];
+    if (renderStateLoc) gl.uniform1i(renderStateLoc, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  private renderComposite(): void {
+    const gl = this.gl;
+    if (!this.compositeProgram || this.layerTextures.length < 2) return;
+
+    // Composite both layers to the post-processing FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBO);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    gl.useProgram(this.compositeProgram.program);
+
+    // Rebind vertex buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    const posLoc = gl.getAttribLocation(this.compositeProgram.program, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    // Bind layer 0 texture to unit 0
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.layerTextures[0]);
+
+    // Bind layer 1 texture to unit 1
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.layerTextures[1]);
+
+    const u = this.compositeProgram.uniforms;
+    gl.uniform1i(u['u_layer0']!, 0);
+    gl.uniform1i(u['u_layer1']!, 1);
+    gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
+    gl.uniform1f(u['u_opacity1']!, this.params.layerSetup?.layer1Opacity ?? 0.5);
+    gl.uniform1i(u['u_blendMode']!, this.params.layerSetup?.blendMode ?? 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Reset active texture to unit 0
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   // ── Uniform Helpers ──────────────────────────────────────────
 
   private setCommonUniforms(info: ProgramInfo): void {
@@ -429,24 +675,52 @@ export class FractalRenderer {
       this.initPostProcessing();
     }
 
-    // Pass 1: Render fractal to post-processing FBO
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBO);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    if (this.params.layerSetup) {
+      // ── Dual-layer compositing path ──────────────────────
 
-    if (this.activeMode === 'reaction-diffusion') {
-      this.renderReactionDiffusion();
+      // Initialize layer FBOs lazily
+      if (!this.layerInitialized) {
+        this.initLayerCompositing();
+      }
+
+      const { layer0Mode, layer1Mode } = this.params.layerSetup;
+
+      // Pass 1a: Render layer 0 to layerFBO[0]
+      this.renderModeToFBO(layer0Mode, this.layerFBOs[0]);
+
+      // Pass 1b: Render layer 1 to layerFBO[1]
+      this.renderModeToFBO(layer1Mode, this.layerFBOs[1]);
+
+      // Pass 2: Composite both layers to postFBO
+      this.renderComposite();
+
     } else {
-      const info = this.getProgram(this.activeMode);
-      gl.useProgram(info.program);
-      this.setCommonUniforms(info);
+      // ── Single-layer path (zero perf cost when no layer setup) ──
 
-      const stateLoc = info.uniforms['u_state'];
-      if (stateLoc) gl.uniform1i(stateLoc, 0);
+      // Pass 1: Render fractal to post-processing FBO
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBO);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
 
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (this.activeMode === 'reaction-diffusion') {
+        this.renderReactionDiffusion();
+      } else {
+        const info = this.getProgram(this.activeMode);
+        gl.useProgram(info.program);
+        this.setCommonUniforms(info);
+
+        const stateLoc = info.uniforms['u_state'];
+        if (stateLoc) gl.uniform1i(stateLoc, 0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
     }
 
-    // Pass 2: Post-process to screen
+    // Inject particles (or other content) into postFBO before post-processing
+    if (this.beforePostProcessCb) {
+      this.beforePostProcessCb();
+    }
+
+    // Final pass: Post-process to screen
     this.renderPostProcess();
   }
 
@@ -517,6 +791,7 @@ export class FractalRenderer {
   destroy() {
     this.stopLoop();
     this.cleanupReactionDiffusion();
+    this.cleanupLayerCompositing();
     this.cleanupPostProcessing();
     window.removeEventListener('resize', this.resizeListener);
   }

@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CompositionBlueprint } from '@midi-fractal/shared';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, CompositionBlueprint, CameraPath, LayerSetup } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
 
 const WS_PORT = 9900;
@@ -53,6 +53,18 @@ export class WebSocketBridge {
       if (blueprint) {
         const bpMsg: BlueprintUpdateMessage = { type: 'blueprint_update', blueprint };
         ws.send(JSON.stringify(bpMsg));
+      }
+
+      // Send current camera path to newly connected client
+      const cameraPath = this.state.getCameraPath();
+      if (cameraPath) {
+        ws.send(JSON.stringify({ type: 'camera_path_update', cameraPath } as CameraPathUpdateMessage));
+      }
+
+      // Send current layer setup to newly connected client
+      const layerSetup = this.state.getLayerSetup();
+      if (layerSetup) {
+        ws.send(JSON.stringify({ type: 'layer_setup_update', layerSetup } as LayerSetupUpdateMessage));
       }
 
       // Handle incoming messages from client
@@ -113,6 +125,18 @@ export class WebSocketBridge {
     // Broadcast blueprint changes
     this.state.on('blueprint_change', (blueprint: CompositionBlueprint) => {
       const msg: BlueprintUpdateMessage = { type: 'blueprint_update', blueprint };
+      this.broadcast(msg);
+    });
+
+    // Broadcast camera path changes
+    this.state.on('camera_path_change', (cameraPath: CameraPath | null) => {
+      const msg: CameraPathUpdateMessage = { type: 'camera_path_update', cameraPath };
+      this.broadcast(msg);
+    });
+
+    // Broadcast layer setup changes
+    this.state.on('layer_setup_change', (layerSetup: LayerSetup | null) => {
+      const msg: LayerSetupUpdateMessage = { type: 'layer_setup_update', layerSetup };
       this.broadcast(msg);
     });
 

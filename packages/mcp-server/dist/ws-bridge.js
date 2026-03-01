@@ -43,6 +43,16 @@ export class WebSocketBridge {
                 const bpMsg = { type: 'blueprint_update', blueprint };
                 ws.send(JSON.stringify(bpMsg));
             }
+            // Send current camera path to newly connected client
+            const cameraPath = this.state.getCameraPath();
+            if (cameraPath) {
+                ws.send(JSON.stringify({ type: 'camera_path_update', cameraPath }));
+            }
+            // Send current layer setup to newly connected client
+            const layerSetup = this.state.getLayerSetup();
+            if (layerSetup) {
+                ws.send(JSON.stringify({ type: 'layer_setup_update', layerSetup }));
+            }
             // Handle incoming messages from client
             ws.on('message', (data) => {
                 try {
@@ -97,6 +107,16 @@ export class WebSocketBridge {
         // Broadcast blueprint changes
         this.state.on('blueprint_change', (blueprint) => {
             const msg = { type: 'blueprint_update', blueprint };
+            this.broadcast(msg);
+        });
+        // Broadcast camera path changes
+        this.state.on('camera_path_change', (cameraPath) => {
+            const msg = { type: 'camera_path_update', cameraPath };
+            this.broadcast(msg);
+        });
+        // Broadcast layer setup changes
+        this.state.on('layer_setup_change', (layerSetup) => {
+            const msg = { type: 'layer_setup_update', layerSetup };
             this.broadcast(msg);
         });
         console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);

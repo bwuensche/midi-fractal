@@ -1,0 +1,42 @@
+attribute float a_index;
+
+uniform sampler2D u_particles;
+uniform vec2 u_texSize;
+uniform float u_pointScale;
+
+varying float v_life;
+varying float v_instrument;
+varying float v_size;
+
+void main() {
+  // Calculate UV for this particle in the data texture
+  float col = mod(a_index, u_texSize.x);
+  float row = floor(a_index / u_texSize.x);
+  vec2 posUV = vec2((col + 0.5) / u_texSize.x, (row + 0.5) / (u_texSize.y * 2.0));
+  vec2 metaUV = vec2(posUV.x, posUV.y + 0.5);
+
+  vec4 posData = texture2D(u_particles, posUV);
+  vec4 metaData = texture2D(u_particles, metaUV);
+
+  vec2 pos = posData.rg;
+  float life = metaData.r;
+  float initialLife = metaData.g;
+  float instrument = metaData.b;
+  float size = metaData.a;
+
+  v_life = life / max(initialLife, 0.01);
+  v_instrument = instrument;
+  v_size = size;
+
+  // Convert 0-1 position to clip space (-1 to 1)
+  vec2 clipPos = pos * 2.0 - 1.0;
+
+  gl_Position = vec4(clipPos, 0.0, 1.0);
+  gl_PointSize = size * u_pointScale * v_life; // Shrink as life fades
+
+  // Hide dead particles
+  if (life <= 0.0) {
+    gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
+    gl_PointSize = 0.0;
+  }
+}

@@ -36,12 +36,13 @@ AI Agent ←──stdio──→ MCP Server ←──WebSocket:9900──→ Web
 Type definitions, constants, music theory utilities, avatar SVG presets (37 presets across 8 categories), and visual theme palettes (16 themes). Consumed by both other packages.
 
 ### packages/mcp-server
-Node.js MCP server (stdio transport) with ~32 tools and 4 resources. `CompositionState` is the single source of truth — it persists to disk and emits events. `WebSocketBridge` listens on port 9900 and broadcasts state/visuals/theme changes to connected frontends. Tools are registered in `src/tools/` by category.
+Node.js MCP server (stdio transport) with ~48 tools and 4 resources. `CompositionState` is the single source of truth — it persists to disk and emits events. `WebSocketBridge` listens on port 9900 and broadcasts state/visuals/theme/camera/layer changes to connected frontends. Tools are registered in `src/tools/` by category.
 
 ### packages/web-frontend
-Vite-built SPA with three main subsystems:
-- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, and transport-based note scheduling.
-- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes (Julia, Mandelbrot, Domain Warp, Voronoi, Flow Field, Kaleidoscope, Reaction-Diffusion). Lazy-compiled shader programs via `Map<string, ProgramInfo>`. Two-pass rendering pipeline: fractals render to an FBO, then a post-processing pass composites to screen with bloom, chromatic aberration, vignette, and film grain. `FractalMapper` translates composition state (pitch, velocity, key, tempo, sections) into shader uniforms with per-mode juliaC reinterpretation and section-driven post-process params. Shaders accept palette colors as uniforms for dynamic theming. DPR capped at 1.5, shader iterations capped at 300. Reaction-Diffusion uses FBO ping-pong for Gray-Scott simulation.
+Vite-built SPA with four main subsystems:
+- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, transport-based note scheduling, and note event callbacks for particle spawning.
+- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes, multi-layer compositing (dual-mode blending with 5 blend modes), camera journey evaluation, and lazy-compiled shader programs. Multi-pass rendering pipeline: fractal(s) → optional composite → particles → post-process (bloom, chromatic aberration, vignette, film grain). `FractalMapper` translates composition state + camera paths into shader uniforms. DPR capped at 1.5, shader iterations capped at 300.
+- **Particles** (`src/particles/`): GPU particle system (16K particles, FBO ping-pong simulation). Notes spawn instrument-specific particles (17 distinct styles). Audio-reactive forces (bass gravity, mid turbulence, beat bursts). Renders into postFBO with additive blending for free bloom.
 - **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
@@ -228,11 +229,141 @@ The `intensity` param (0-1) scales how dramatic the automation range is.
 
 ### Agent Workflow
 
-1. Composer calls `set_blueprint` first (auto-generates sections)
+1. Composer calls `suggest_arrangement` for genre-based skeleton, then `set_blueprint` (auto-generates sections)
 2. Teammates call `get_harmonic_context` before writing any notes
-3. All agents use `add_notes_from_motif` for thematic coherence
-4. Composer uses `generate_section_automation` for dynamics
-5. Composer uses `validate_composition` to check structural integrity
+3. Melody writer uses `generate_melody` + `add_countermelody` for melodic lines
+4. Harmony specialist uses `generate_voicing` + `generate_bass_line` + `generate_texture`
+5. Rhythm designer uses `generate_drum_pattern` + `apply_groove` + `generate_fill`
+6. All agents can use `add_notes_from_motif` for thematic coherence
+7. Composer uses `generate_section_automation` for dynamics
+8. Composer uses `auto_camera_path` + `set_layer_setup` for visual cinematography
+9. Composer uses `validate_composition` to check structural integrity
+
+## GPU Particle System
+
+When notes play, particles spawn and dance through fractal space — each instrument has a distinct visual style.
+
+### Architecture
+- FBO ping-pong simulation (WebGL 1), same pattern as reaction-diffusion
+- 16,384 particles (128x128 texture), 60fps
+- Renders INTO postFBO between fractal and post-process → particles get bloom for free
+- Additive blending for natural glow
+
+### Per-Instrument Particle Styles
+| Instrument | Style | Color | Character |
+|-----------|-------|-------|-----------|
+| piano | Crystalline diamonds | White-gold | Moderate spawn, medium life |
+| strings | Flowing trails | Purple/violet | Low spawn, long life, high trail |
+| bass | Heavy bursts | Deep blue | Low spawn, short life, high gravity |
+| synth | Electric sparks | Cyan/green | High spawn, medium life |
+| drums | Explosive bursts | Orange/red | Very high spawn, very short life |
+| bells | Twinkling stars | Silver/white | Low spawn, long life |
+| pad | Soft clouds | Purple/pink | Low spawn, very long life, no gravity |
+| lead | Bright trails | Yellow | High spawn, high trail |
+
+### Audio-Reactive Forces
+- **Bass** → gravity/attraction toward center
+- **Mid** → curl noise turbulence
+- **Beats** → radial burst impulse
+- **Energy** → overall particle activity
+
+### Files
+- `web-frontend/src/particles/particle-system.ts` — GPU sim + render
+- `web-frontend/src/particles/note-emitter.ts` — Note → spawn command translation
+- `web-frontend/src/particles/particle-config.ts` — 17 instrument styles
+- `web-frontend/src/particles/particle-shaders/` — sim + render shaders
+
+## Camera Journeys
+
+Programmatic zoom paths through fractal space with audio modulation.
+
+### Types
+- `CameraKeyframe { beat, center: [x,y], zoom, curve }` — position at a beat
+- `CameraPath { id, keyframes[], loopMode, audioModulation }` — full path definition
+- `CameraAudioModulation { bassSway, centroidDrift, beatPulseZoom }` — audio-reactive overlays
+
+### MCP Tools (3)
+| Tool | Purpose |
+|------|---------|
+| `set_camera_path` | Define camera keyframes with audio modulation |
+| `clear_camera_path` | Remove camera path |
+| `auto_camera_path` | Auto-generate from sections/energy. Styles: deep-dive, panoramic, orbit, zoom-breathe, static |
+
+### How It Works
+- Camera path evaluator uses binary-search + interpolation (same as automation)
+- When active, overrides mapper's note-derived center/zoom
+- Audio modulation multiplies on top: bass → lateral sway, centroid → perpendicular drift, beat → zoom pulse
+- Auto-generation: high energy = deep zoom, low = wide view
+
+### Files
+- `shared/src/camera.ts` — `evaluateCameraPath()`, `generateCameraPath()`
+- `mcp-server/src/tools/camera-tools.ts` — MCP tool wrappers
+- `web-frontend/src/fractal/mapper.ts` — camera path integration in `tick()`
+
+## Multi-Layer Visual Compositing
+
+Render two visualization modes simultaneously with blend modes and crossfade transitions.
+
+### Pipeline
+```
+Single-layer: Fractal → postFBO → post-process → screen
+Dual-layer:   Layer 0 → layerFBO[0] ─┐
+              Layer 1 → layerFBO[1] ─┤→ composite.glsl → postFBO → post-process → screen
+```
+
+### Blend Modes (5)
+`additive`, `multiply`, `screen`, `overlay`, `soft-light`
+
+### MCP Tools (3)
+| Tool | Purpose |
+|------|---------|
+| `set_layer_setup` | Configure dual-layer compositing (2 modes + blend mode + opacity) |
+| `clear_layer_setup` | Return to single-layer mode |
+| `list_blend_modes` | List available blend modes |
+
+### Key Design
+- Single-layer fast path: zero perf cost when not using layers
+- Layer FBOs are lazily initialized
+- Each layer renders independently with its own visualization mode
+- Composite shader blends based on opacity and blend mode
+
+### Files
+- `web-frontend/src/fractal/shaders/composite.glsl` — blend mode compositor
+- `web-frontend/src/fractal/renderer.ts` — layer FBO infrastructure, dual-render path
+
+## Compositional Intelligence Tools (10 generation tools)
+
+High-level tools that generate entire musical passages from constraints.
+
+### Tier 1: Melodic Intelligence
+| Tool | What It Does |
+|------|-------------|
+| `generate_melody` | Generate melodic lines from contour shape, scale, rhythm density, phrase length. Auto-reads harmonic context for chord-tone emphasis. |
+| `generate_bass_line` | Generate bass lines from chord progression. 5 styles: walking, root-fifth, arpeggio, pedal, octave. |
+| `add_countermelody` | Generate countermelody against existing track. 4 techniques: contrary-motion, oblique, rhythmic-complement, imitation. |
+
+### Tier 2: Rhythmic Intelligence
+| Tool | What It Does |
+|------|-------------|
+| `generate_drum_pattern` | Full drum patterns from 9 genre presets with ghost notes, fills, energy-scaled dynamics. |
+| `apply_groove` | Apply swing/shuffle to existing notes (timing only). |
+| `generate_fill` | Drum fills: crash, snare-roll, tom-cascade, buildup, breakdown. |
+
+### Tier 3: Harmonic Intelligence
+| Tool | What It Does |
+|------|-------------|
+| `generate_voicing` | Voice chords with proper voice leading. 6 types: close, open, drop-2, drop-3, spread, shell. |
+| `analyze_harmony` | Detect chords, cadences, tension curve from existing notes. Read-only. |
+
+### Tier 4: Meta-Composition
+| Tool | What It Does |
+|------|-------------|
+| `suggest_arrangement` | Given genre + duration + mood, suggest full arrangement. |
+| `generate_texture` | Create ambient textures: pad-sustain, drone, shimmer, evolving-chord, granular. |
+
+### Files
+- `shared/src/music-theory.ts` — Pure generation functions
+- `mcp-server/src/tools/generation-tools.ts` — MCP tool wrappers
 
 ## Visual Themes (16 themes)
 

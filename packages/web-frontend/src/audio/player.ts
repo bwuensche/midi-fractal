@@ -5,6 +5,7 @@ import { EffectsManager } from './effects';
 import { AutomationEngine } from './automation-engine';
 
 export type BeatCallback = (beat: number) => void;
+export type NoteCallback = (note: Note) => void;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -19,6 +20,7 @@ export class AudioPlayer {
   private effects: EffectsManager;
   private automationEngine: AutomationEngine;
   private beatCallbacks: BeatCallback[] = [];
+  private noteCallbacks: NoteCallback[] = [];
   private scheduledEvents: number[] = [];
   private beatEvent: number | null = null;
   private automationEvent: number | null = null;
@@ -142,6 +144,11 @@ export class AudioPlayer {
     const timeInBeats = `0:${adjustedTime}:0`;
 
     const eventId = Tone.getTransport().schedule((time) => {
+      // Notify note callbacks (UI-safe via Tone.getDraw)
+      Tone.getDraw().schedule(() => {
+        this.noteCallbacks.forEach((cb) => cb(note));
+      }, time);
+
       try {
         if (type === 'drums' && isDrumKit(instrument)) {
           const vel = (humanizedVelocity / 127) * volume;
@@ -235,11 +242,16 @@ export class AudioPlayer {
     this.beatCallbacks.push(cb);
   }
 
+  onNote(cb: NoteCallback) {
+    this.noteCallbacks.push(cb);
+  }
+
   destroy() {
     this.stop();
     this.clearScheduled();
     this.disposeInstruments();
     this.effects.dispose();
     this.beatCallbacks = [];
+    this.noteCallbacks = [];
   }
 }
