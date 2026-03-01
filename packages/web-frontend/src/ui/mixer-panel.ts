@@ -9,6 +9,11 @@ const INSTRUMENT_ICONS: Record<InstrumentType, string> = {
   bass: '\u{1F3B8}',
   synth: '\u{1F3B6}',
   drums: '\u{1F941}',
+  cello: '\u{1F3BB}',
+  flute: '\u{1F3B5}',
+  choir: '\u{1F3A4}',
+  subbass: '\u{1F50A}',
+  wobble: '\u{1F30A}',
 };
 
 export class MixerPanel {

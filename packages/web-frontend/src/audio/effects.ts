@@ -9,6 +9,7 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   strings: -0.2, pluck: -0.25, brass: -0.3, marimba: -0.15,
   synth: 0.15, bells: 0.3, woodwind: 0.25, harp: 0.35, lead: 0.1,
   guitar: -0.1, sitar: 0.2, kalimba: -0.2,
+  cello: -0.25, flute: 0.3, choir: 0, subbass: 0, wobble: 0.05,
 };
 
 /** Named effect node references for a track, enabling automation addressing */
@@ -243,6 +244,68 @@ export class EffectsManager {
         if (isDrumKit(instrument)) break;
         instrument.connect(kalimbaReverb);
         kalimbaReverb.connect(automationFilter);
+        break;
+      }
+      case 'cello': {
+        const celloVibrato = new Tone.Vibrato({ frequency: 4, depth: 0.1 });
+        const celloChorus = new Tone.Chorus({ frequency: 0.6, delayTime: 3.5, depth: 0.4, wet: 0.15 }).start();
+        const celloReverb = new Tone.Reverb({ decay: 3, wet: 0.4 });
+        effects.push(celloVibrato, celloChorus, celloReverb);
+        namedNodes.chorus = celloChorus;
+        namedNodes.reverb = celloReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(celloVibrato);
+        celloVibrato.connect(celloChorus);
+        celloChorus.connect(celloReverb);
+        celloReverb.connect(automationFilter);
+        break;
+      }
+      case 'flute': {
+        const fluteBPF = new Tone.Filter({ frequency: 2500, type: 'bandpass', Q: 1.2 });
+        const fluteReverb = new Tone.Reverb({ decay: 3, wet: 0.45 });
+        const fluteChorus = new Tone.Chorus({ frequency: 1.2, delayTime: 3, depth: 0.2, wet: 0.1 }).start();
+        effects.push(fluteBPF, fluteReverb, fluteChorus);
+        namedNodes.reverb = fluteReverb;
+        namedNodes.chorus = fluteChorus;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(fluteBPF);
+        fluteBPF.connect(fluteReverb);
+        fluteReverb.connect(fluteChorus);
+        fluteChorus.connect(automationFilter);
+        break;
+      }
+      case 'choir': {
+        const choirPhaser = new Tone.Phaser({ frequency: 0.3, octaves: 2, baseFrequency: 400 });
+        const choirReverb = new Tone.Reverb({ decay: 5, wet: 0.65 });
+        effects.push(choirPhaser, choirReverb);
+        namedNodes.reverb = choirReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(choirPhaser);
+        choirPhaser.connect(choirReverb);
+        choirReverb.connect(automationFilter);
+        break;
+      }
+      case 'subbass': {
+        const subComp = new Tone.Compressor({ threshold: -10, ratio: 5, attack: 0.003, release: 0.1 });
+        const subLPF = new Tone.Filter({ frequency: 200, type: 'lowpass', rolloff: -24 });
+        effects.push(subComp, subLPF);
+        if (isDrumKit(instrument)) break;
+        instrument.connect(subComp);
+        subComp.connect(subLPF);
+        subLPF.connect(automationFilter);
+        break;
+      }
+      case 'wobble': {
+        const wobbleAutoFilter = new Tone.AutoFilter({ frequency: 4, baseFrequency: 100, octaves: 4, depth: 0.8 }).start();
+        const wobbleDist = new Tone.Distortion({ distortion: 0.3, wet: 0.4 });
+        const wobbleComp = new Tone.Compressor({ threshold: -12, ratio: 4, attack: 0.003, release: 0.1 });
+        effects.push(wobbleAutoFilter, wobbleDist, wobbleComp);
+        namedNodes.distortion = wobbleDist;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(wobbleAutoFilter);
+        wobbleAutoFilter.connect(wobbleDist);
+        wobbleDist.connect(wobbleComp);
+        wobbleComp.connect(automationFilter);
         break;
       }
       default: {

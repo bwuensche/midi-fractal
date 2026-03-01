@@ -23,7 +23,8 @@ export type InstrumentType =
   | 'piano' | 'strings' | 'bass' | 'synth' | 'drums'
   | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead'
   | 'brass' | 'woodwind' | 'marimba' | 'harp'
-  | 'guitar' | 'sitar' | 'kalimba';
+  | 'guitar' | 'sitar' | 'kalimba'
+  | 'cello' | 'flute' | 'choir' | 'subbass' | 'wobble';
 
 export interface Track {
   id: string;

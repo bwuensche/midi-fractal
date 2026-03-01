@@ -13,7 +13,7 @@ export interface TrackExpression {
     phraseShaping: boolean;
     dynamicSynthesis: boolean;
 }
-export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp' | 'guitar' | 'sitar' | 'kalimba';
+export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp' | 'guitar' | 'sitar' | 'kalimba' | 'cello' | 'flute' | 'choir' | 'subbass' | 'wobble';
 export interface Track {
     id: string;
     name: string;

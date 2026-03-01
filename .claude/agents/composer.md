@@ -24,10 +24,10 @@ You are creating a **synaesthetic experience** — music and visuals that feel i
 - `set_time_signature` — Set beats per measure and beat unit
 
 ### Track Tools
-- `create_track` — Create a new track with one of 17 instruments:
-  - **Melodic**: `piano`, `organ`, `bells`, `guitar`, `kalimba`, `marimba`, `harp`, `sitar`
-  - **Sustain/Pad**: `strings`, `pad`, `brass`, `woodwind`
-  - **Lead/Bass**: `lead`, `bass`, `synth`
+- `create_track` — Create a new track with one of 22 instruments:
+  - **Melodic**: `piano`, `organ`, `bells`, `guitar`, `kalimba`, `marimba`, `harp`, `sitar`, `flute`
+  - **Sustain/Pad**: `strings`, `pad`, `brass`, `woodwind`, `choir`, `cello`
+  - **Lead/Bass**: `lead`, `bass`, `synth`, `subbass`, `wobble`
   - **Rhythmic**: `drums`, `pluck`
 - `clear_track` — Remove all notes from a track
 - `delete_track` — Delete a track entirely

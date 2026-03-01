@@ -17,6 +17,7 @@ const INSTRUMENT_LIST: InstrumentType[] = [
   'organ', 'bells', 'pluck', 'pad', 'lead',
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
+  'cello', 'flute', 'choir', 'subbass', 'wobble',
 ];
 
 export class NoteEmitter {

@@ -477,7 +477,7 @@ export function suggestArrangement(genre, duration, mood) {
             ],
         },
         electronic: {
-            instruments: ['synth', 'pad', 'drums', 'bass', 'lead'],
+            instruments: ['synth', 'pad', 'drums', 'bass', 'lead', 'subbass'],
             tempo: 128,
             key: { root: 'A', mode: 'minor' },
             theme: 'neon-electric',
@@ -493,7 +493,7 @@ export function suggestArrangement(genre, duration, mood) {
             ],
         },
         ambient: {
-            instruments: ['pad', 'bells', 'strings', 'harp'],
+            instruments: ['pad', 'bells', 'strings', 'harp', 'flute'],
             tempo: 72,
             key: { root: 'D', mode: 'major' },
             theme: 'earth-ambient',
@@ -524,7 +524,7 @@ export function suggestArrangement(genre, duration, mood) {
             ],
         },
         classical: {
-            instruments: ['piano', 'strings', 'woodwind', 'harp'],
+            instruments: ['piano', 'strings', 'woodwind', 'harp', 'cello', 'flute'],
             tempo: 100,
             key: { root: 'C', mode: 'major' },
             theme: 'cosmic',

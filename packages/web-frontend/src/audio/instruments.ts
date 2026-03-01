@@ -207,6 +207,60 @@ export function createInstruments(effects?: EffectsManager, trackIds?: Map<Instr
   });
   instruments.set('kalimba', kalimba);
 
+  // Cello: MonoSynth with sawtooth for rich bowed timbre, slow attack, long release
+  const cello = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.15, decay: 0.3, sustain: 0.8, release: 1.5 },
+    filterEnvelope: { attack: 0.1, decay: 0.2, sustain: 0.7, release: 1.0, baseFrequency: 300, octaves: 2 },
+    filter: { Q: 1, type: 'lowpass', rolloff: -12 },
+  });
+  instruments.set('cello', cello as unknown as Instrument);
+
+  // Flute: FM synthesis with low modulation for breathy, airy tone
+  const flute = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 1,
+    modulationIndex: 1.5,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.08, decay: 0.2, sustain: 0.6, release: 0.8 },
+    modulation: { type: 'triangle' },
+    modulationEnvelope: { attack: 0.05, decay: 0.15, sustain: 0.3, release: 0.5 },
+  });
+  instruments.set('flute', flute);
+
+  // Choir: DuoSynth with two slow-attack voices for choral pad texture
+  const choir = new Tone.PolySynth(Tone.DuoSynth, {
+    maxPolyphony: 16,
+    vibratoAmount: 0.25,
+    vibratoRate: 4,
+    voice0: {
+      oscillator: { type: 'sine' },
+      envelope: { attack: 1.0, decay: 0.5, sustain: 0.8, release: 4 },
+    },
+    voice1: {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 4.5 },
+    },
+  });
+  instruments.set('choir', choir);
+
+  // Subbass: MonoSynth with pure sine for clean deep sub-bass
+  const subbass = new Tone.MonoSynth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.01, decay: 0.15, sustain: 0.7, release: 0.3 },
+    filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.2, baseFrequency: 100, octaves: 1 },
+    filter: { Q: 1, type: 'lowpass', rolloff: -24 },
+  });
+  instruments.set('subbass', subbass as unknown as Instrument);
+
+  // Wobble: MonoSynth with aggressive sawtooth and wide filter envelope for modulated bass
+  const wobble = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.3 },
+    filterEnvelope: { attack: 0.01, decay: 0.3, sustain: 0.2, release: 0.3, baseFrequency: 100, octaves: 4 },
+    filter: { Q: 8, type: 'lowpass', rolloff: -24 },
+  });
+  instruments.set('wobble', wobble as unknown as Instrument);
+
   // Route through effects chain or direct to destination
   if (effects && trackIds) {
     for (const [type, instrument] of instruments) {

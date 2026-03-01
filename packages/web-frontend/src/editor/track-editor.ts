@@ -5,6 +5,7 @@ const INSTRUMENTS: InstrumentType[] = [
   'organ', 'bells', 'pluck', 'pad', 'lead',
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
+  'cello', 'flute', 'choir', 'subbass', 'wobble',
 ];
 
 const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
@@ -25,6 +26,11 @@ const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
   guitar: '#84cc16',
   sitar: '#d97706',
   kalimba: '#2dd4bf',
+  cello: '#7c3aed',
+  flute: '#67e8f9',
+  choir: '#f9a8d4',
+  subbass: '#4338ca',
+  wobble: '#4ade80',
 };
 
 export class TrackEditor {

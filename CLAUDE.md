@@ -40,16 +40,16 @@ Node.js MCP server (stdio transport) with ~48 tools and 4 resources. `Compositio
 
 ### packages/web-frontend
 Vite-built SPA with four main subsystems:
-- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, transport-based note scheduling, note event callbacks for particle spawning, expression engine (phrase shaping, groove templates, articulation), and spectral audio analyzer (8 bark-scale bands, per-band onsets, spectral features).
+- **Audio** (`src/audio/`): Tone.js synthesis with 22 instrument types, per-instrument effect chains, transport-based note scheduling, note event callbacks for particle spawning, expression engine (phrase shaping, groove templates, articulation), and spectral audio analyzer (8 bark-scale bands, per-band onsets, spectral features).
 - **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes, multi-layer compositing (dual-mode blending with 5 blend modes), camera journey evaluation, visual transition engine (8 transition types), and lazy-compiled shader programs. Multi-pass rendering pipeline: fractal(s) → optional composite → particles → multi-pass Kawase bloom → feedback (motion trails) → post-process (ACES tone mapping, chromatic aberration, vignette, film grain, flash/ripple transitions, anamorphic streak). `FractalMapper` translates composition state + camera paths + tension + transitions into shader uniforms. DPR capped at 1.5, shader iterations capped at 300.
-- **Particles** (`src/particles/`): GPU particle system (16K particles, FBO ping-pong simulation). Notes spawn instrument-specific particles (17 distinct styles). Audio-reactive forces (bass gravity, mid turbulence, beat bursts). Renders into postFBO with additive blending for free bloom.
+- **Particles** (`src/particles/`): GPU particle system (16K particles, FBO ping-pong simulation). Notes spawn instrument-specific particles (22 distinct styles). Audio-reactive forces (bass gravity, mid turbulence, beat bursts). Renders into postFBO with additive blending for free bloom.
 - **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
 
-## Instruments (17 types)
+## Instruments (22 types)
 
-`piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`
+`piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`, `cello`, `flute`, `choir`, `subbass`, `wobble`
 
 Each instrument has a distinct sonic character and effect chain. Choose instruments deliberately to shape both audio and visuals — instrument selection drives auto-theme detection.
 
@@ -375,6 +375,11 @@ When notes play, particles spawn and dance through fractal space — each instru
 | bells | Twinkling stars | Silver/white | Low spawn, long life |
 | pad | Soft clouds | Purple/pink | Low spawn, very long life, no gravity |
 | lead | Bright trails | Yellow | High spawn, high trail |
+| cello | Warm embers | Deep amber | Moderate spawn, long life, moderate trail |
+| flute | Floating sparks | Silver-blue | Slight levitation, medium life |
+| choir | Rose clouds | Rose-gold | Zero gravity, very long life, high trail |
+| subbass | Dense masses | Deep indigo | Very high gravity, large, short life |
+| wobble | Toxic sparks | Toxic green | High spawn, high variance |
 
 ### Audio-Reactive Forces
 - **Bass** → gravity/attraction toward center
@@ -385,7 +390,7 @@ When notes play, particles spawn and dance through fractal space — each instru
 ### Files
 - `web-frontend/src/particles/particle-system.ts` — GPU sim + render
 - `web-frontend/src/particles/note-emitter.ts` — Note → spawn command translation
-- `web-frontend/src/particles/particle-config.ts` — 17 instrument styles
+- `web-frontend/src/particles/particle-config.ts` — 22 instrument styles
 - `web-frontend/src/particles/particle-shaders/` — sim + render shaders
 
 ## Camera Journeys
@@ -578,12 +583,16 @@ Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentL
 
 **Dual type files**: `shared/src/types.ts` and `web-frontend/src/types.ts` mirror each other. When changing types (especially `InstrumentType`), update both files. The frontend maintains its own copy because it uses `bundler` module resolution while shared uses `Node16`.
 
-**InstrumentType exhaustiveness**: Adding an instrument requires changes in 4+ places:
+**InstrumentType exhaustiveness**: Adding an instrument requires changes in 8+ places:
 1. `InstrumentType` union in both type files
-2. `z.enum()` in `mcp-server/src/tools/track-tools.ts`
+2. `z.enum()` in `mcp-server/src/tools/track-tools.ts` and `blueprint-tools.ts`
 3. Synth creation in `web-frontend/src/audio/instruments.ts`
 4. Effect chain in `web-frontend/src/audio/effects.ts`
 5. `hueMap` in `mcp-server/src/state.ts`
+6. `PARTICLE_STYLES` in `web-frontend/src/particles/particle-config.ts`
+7. `INSTRUMENT_LIST` in `web-frontend/src/particles/note-emitter.ts`
+8. `INSTRUMENTS` + `INSTRUMENT_COLORS` in `web-frontend/src/editor/track-editor.ts`
+9. `jitterMap` + `fmInstruments` (if FM) in `web-frontend/src/audio/expression-engine.ts`
 
 **Three instrument shapes**: The `Instrument` type is `Tone.PolySynth | DrumKit | Tone.PluckSynth`. Use `isDrumKit()` and `isPluckSynth()` guards. DrumKit has three components (noise/membrane/metal) with pitch-based routing. PluckSynth uses `triggerAttack` only (no release).
 

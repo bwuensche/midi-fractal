@@ -403,6 +403,11 @@ export class CompositionState extends EventEmitter {
       guitar: 75,
       sitar: 35,
       kalimba: 150,
+      cello: 280,
+      flute: 175,
+      choir: 330,
+      subbass: 230,
+      wobble: 140,
     };
     return hueMap[track.instrument];
   }
