@@ -70,6 +70,32 @@ function main() {
       if (!editorPage) {
         editorPage = new EditorPage(editorPageEl, state, router);
         editorPage.build();
+        editorPage.setCallbacks({
+          onPlayPause() {
+            if (playing) {
+              player.pause();
+              playing = false;
+            } else {
+              player.play();
+              playing = true;
+            }
+            controls.updatePlayButton(playing);
+            nowPlaying.setPlaying(playing);
+          },
+          onStop() {
+            player.stop();
+            playing = false;
+            controls.updatePlayButton(false);
+            nowPlaying.setPlaying(false);
+            nowPlaying.updateProgress(1);
+          },
+          onSave(name) {
+            state.send({ type: 'save_composition', name });
+          },
+          isPlaying() {
+            return playing;
+          },
+        });
       }
 
       viewerPage.style.display = 'none';
@@ -191,12 +217,14 @@ function main() {
         playing = true;
         controls.updatePlayButton(true);
         nowPlaying.setPlaying(true);
+        editorPage?.updatePlayState(true);
         break;
       case 'pause':
         player.pause();
         playing = false;
         controls.updatePlayButton(false);
         nowPlaying.setPlaying(false);
+        editorPage?.updatePlayState(false);
         break;
       case 'stop':
         player.stop();
@@ -204,6 +232,7 @@ function main() {
         controls.updatePlayButton(false);
         nowPlaying.setPlaying(false);
         nowPlaying.updateProgress(1);
+        editorPage?.updatePlayState(false);
         break;
     }
   });
@@ -307,12 +336,14 @@ function main() {
         playing = true;
         nowPlaying.setPlaying(true);
       }
+      editorPage?.updatePlayState(playing);
     },
     onStop() {
       player.stop();
       playing = false;
       nowPlaying.setPlaying(false);
       nowPlaying.updateProgress(1);
+      editorPage?.updatePlayState(false);
     },
     onCycleMode() {
       const current = renderer.getMode();

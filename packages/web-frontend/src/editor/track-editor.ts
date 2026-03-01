@@ -31,6 +31,7 @@ export class TrackEditor {
   private container: HTMLElement;
   private send: (msg: ClientMessage) => void;
   private listEl: HTMLElement;
+  private panelEl: HTMLElement;
   private selectedTrackId: string | null = null;
   private trackSelectListeners: ((trackId: string | null) => void)[] = [];
   private tracks: Track[] = [];
@@ -39,28 +40,46 @@ export class TrackEditor {
     this.container = container;
     this.send = send;
 
-    const panel = document.createElement('div');
-    panel.className = 'editor-panel';
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'editor-panel';
 
     const header = document.createElement('div');
     header.className = 'editor-panel-header';
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
-    title.textContent = 'Tracks';
+    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Tracks';
+    header.addEventListener('click', () => this.toggle());
+
+    const headerActions = document.createElement('div');
+    headerActions.className = 'editor-panel-header-actions';
     const addBtn = document.createElement('button');
     addBtn.className = 'editor-btn small primary';
     addBtn.textContent = '+ Add Track';
-    addBtn.addEventListener('click', () => this.showAddForm());
+    addBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.showAddForm();
+    });
+    headerActions.appendChild(addBtn);
+
     header.appendChild(title);
-    header.appendChild(addBtn);
-    panel.appendChild(header);
+    header.appendChild(headerActions);
+    this.panelEl.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'editor-panel-body';
 
     this.listEl = document.createElement('div');
     this.listEl.className = 'track-list';
-    panel.appendChild(this.listEl);
+    body.appendChild(this.listEl);
 
-    this.container.appendChild(panel);
+    this.panelEl.appendChild(body);
+    this.container.appendChild(this.panelEl);
   }
+
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
+  expand(): void { this.panelEl.classList.remove('collapsed'); }
+  toggle(): void { this.panelEl.classList.toggle('collapsed'); }
 
   onTrackSelect(cb: (trackId: string | null) => void): void {
     this.trackSelectListeners.push(cb);

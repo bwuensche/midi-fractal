@@ -8,6 +8,13 @@ import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo } from '../types';
 import type { Router } from '../router';
 
+export interface EditorCallbacks {
+  onPlayPause: () => void;
+  onStop: () => void;
+  onSave: (name: string) => void;
+  isPlaying: () => boolean;
+}
+
 export class EditorPage {
   private container: HTMLElement;
   private state: StateManager;
@@ -25,6 +32,9 @@ export class EditorPage {
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
+
+  private playBtn!: HTMLElement;
+  private callbacks: EditorCallbacks | null = null;
 
   private built = false;
 
@@ -57,6 +67,49 @@ export class EditorPage {
     title.textContent = 'Song Editor';
     this.headerEl.appendChild(title);
 
+    // Transport & save controls
+    const controls = document.createElement('div');
+    controls.className = 'editor-header-controls';
+
+    this.playBtn = document.createElement('button');
+    this.playBtn.className = 'editor-transport-btn';
+    this.playBtn.title = 'Play / Pause';
+    this.playBtn.textContent = '\u25B6';
+    this.playBtn.addEventListener('click', () => {
+      if (this.callbacks) {
+        this.callbacks.onPlayPause();
+        this.updatePlayState(this.callbacks.isPlaying());
+      }
+    });
+    controls.appendChild(this.playBtn);
+
+    const stopBtn = document.createElement('button');
+    stopBtn.className = 'editor-transport-btn';
+    stopBtn.title = 'Stop';
+    stopBtn.textContent = '\u25A0';
+    stopBtn.addEventListener('click', () => {
+      if (this.callbacks) {
+        this.callbacks.onStop();
+        this.updatePlayState(false);
+      }
+    });
+    controls.appendChild(stopBtn);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'editor-btn small';
+    saveBtn.title = 'Save composition';
+    saveBtn.textContent = 'Save';
+    saveBtn.addEventListener('click', () => {
+      if (!this.callbacks) return;
+      const comp = this.state.getComposition();
+      const defaultName = comp?.title || '';
+      const name = prompt('Save composition as:', defaultName);
+      if (name) this.callbacks.onSave(name);
+    });
+    controls.appendChild(saveBtn);
+
+    this.headerEl.appendChild(controls);
+
     // Connection status
     const status = document.createElement('div');
     status.className = 'editor-status';
@@ -83,6 +136,8 @@ export class EditorPage {
     this.songBrowser = new SongBrowser(browserContainer, {
       onLoad: (name) => {
         this.state.send({ type: 'load_composition', name });
+        // Collapse browser so the user can focus on editing
+        this.songBrowser.collapse();
       },
       onDelete: (name) => {
         this.state.send({ type: 'delete_composition', name });
@@ -90,6 +145,8 @@ export class EditorPage {
       },
       onNew: () => {
         this.state.send({ type: 'new_composition' });
+        // Collapse browser so the user can focus on editing
+        this.songBrowser.collapse();
       },
     });
     this.leftPanel.appendChild(browserContainer);
@@ -173,6 +230,16 @@ export class EditorPage {
     if (this.statusLabel) {
       this.statusLabel.textContent = connected ? 'Connected' : 'Disconnected';
     }
+  }
+
+  setCallbacks(cb: EditorCallbacks): void {
+    this.callbacks = cb;
+  }
+
+  updatePlayState(isPlaying: boolean): void {
+    if (!this.playBtn) return;
+    this.playBtn.textContent = isPlaying ? '\u23F8' : '\u25B6';
+    this.playBtn.classList.toggle('playing', isPlaying);
   }
 
   getRightPanel(): HTMLElement {

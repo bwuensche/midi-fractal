@@ -19,42 +19,59 @@ export class SectionEditor {
   private totalBeats = 64;
   private timelineEl: HTMLElement;
   private listEl: HTMLElement;
+  private panelEl: HTMLElement;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
     this.container = container;
     this.send = send;
 
-    const panel = document.createElement('div');
-    panel.className = 'editor-panel';
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'editor-panel';
 
     const header = document.createElement('div');
     header.className = 'editor-panel-header';
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
-    title.textContent = 'Sections';
+    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Sections';
+    header.addEventListener('click', () => this.toggle());
 
+    const headerActions = document.createElement('div');
+    headerActions.className = 'editor-panel-header-actions';
     const addBtn = document.createElement('button');
     addBtn.className = 'editor-btn small primary';
     addBtn.textContent = '+ Add';
-    addBtn.addEventListener('click', () => this.showAddForm());
+    addBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.showAddForm();
+    });
+    headerActions.appendChild(addBtn);
 
     header.appendChild(title);
-    header.appendChild(addBtn);
-    panel.appendChild(header);
+    header.appendChild(headerActions);
+    this.panelEl.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'editor-panel-body';
 
     // Timeline visualization
     this.timelineEl = document.createElement('div');
     this.timelineEl.className = 'section-timeline';
-    panel.appendChild(this.timelineEl);
+    body.appendChild(this.timelineEl);
 
     // Section list
     this.listEl = document.createElement('div');
     this.listEl.className = 'section-list';
-    panel.appendChild(this.listEl);
+    body.appendChild(this.listEl);
 
-    this.container.appendChild(panel);
+    this.panelEl.appendChild(body);
+    this.container.appendChild(this.panelEl);
     this.render();
   }
+
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
+  expand(): void { this.panelEl.classList.remove('collapsed'); }
+  toggle(): void { this.panelEl.classList.toggle('collapsed'); }
 
   updateSections(sections: Section[]): void {
     this.sections = sections;

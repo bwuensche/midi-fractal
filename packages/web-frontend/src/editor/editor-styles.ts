@@ -87,11 +87,25 @@ export function injectEditorStyles(): void {
       backdrop-filter: blur(8px);
     }
 
+    .editor-panel.collapsed {
+      padding-bottom: 10px;
+    }
+
+    .editor-panel.collapsed .editor-panel-body {
+      display: none;
+    }
+
     .editor-panel-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .editor-panel.collapsed .editor-panel-header {
+      margin-bottom: 0;
     }
 
     .editor-panel-title {
@@ -100,6 +114,47 @@ export function injectEditorStyles(): void {
       letter-spacing: 0.15em;
       text-transform: uppercase;
       color: rgba(196, 164, 65, 0.6);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .editor-panel-chevron {
+      display: inline-block;
+      font-size: 9px;
+      transition: transform 0.2s;
+      color: rgba(196, 164, 65, 0.35);
+    }
+
+    .editor-panel.collapsed .editor-panel-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .editor-panel-header:hover .editor-panel-title {
+      color: rgba(196, 164, 65, 0.85);
+    }
+
+    .editor-panel-header:hover .editor-panel-chevron {
+      color: rgba(196, 164, 65, 0.6);
+    }
+
+    .editor-panel-body {
+      /* wrapper for collapsible content */
+    }
+
+    .editor-panel-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .editor-panel.collapsed .editor-panel-header-actions {
+      display: none;
+    }
+
+    .editor-panel.collapsed {
+      min-height: unset !important;
+      flex: 0 0 auto !important;
     }
 
     /* ===== Editor Buttons ===== */
@@ -478,6 +533,47 @@ export function injectEditorStyles(): void {
     .editor-status-dot.connected {
       background: rgba(100, 200, 100, 0.8);
       box-shadow: 0 0 6px rgba(100, 200, 100, 0.4);
+    }
+
+    /* ===== Header Transport & Save Controls ===== */
+    .editor-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .editor-transport-btn {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 14, 31, 0.6);
+      border: 1px solid rgba(196, 164, 65, 0.15);
+      border-radius: 6px;
+      color: rgba(196, 164, 65, 0.6);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .editor-transport-btn:hover {
+      background: rgba(196, 164, 65, 0.06);
+      border-color: rgba(196, 164, 65, 0.3);
+      color: rgba(196, 164, 65, 0.9);
+    }
+
+    .editor-transport-btn.playing {
+      border-color: rgba(100, 200, 100, 0.3);
+      color: rgba(100, 200, 100, 0.8);
+    }
+
+    .editor-transport-btn.playing:hover {
+      background: rgba(100, 200, 100, 0.06);
+      border-color: rgba(100, 200, 100, 0.5);
+      color: rgba(100, 200, 100, 1);
     }
   `;
   document.head.appendChild(style);

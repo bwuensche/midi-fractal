@@ -19,17 +19,28 @@ export class MetadataEditor {
     this.build();
   }
 
+  private panelEl!: HTMLElement;
+
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
+  expand(): void { this.panelEl.classList.remove('collapsed'); }
+  toggle(): void { this.panelEl.classList.toggle('collapsed'); }
+
   private build(): void {
-    const panel = document.createElement('div');
-    panel.className = 'editor-panel';
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'editor-panel';
 
     const header = document.createElement('div');
     header.className = 'editor-panel-header';
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
-    title.textContent = 'Metadata';
+    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Metadata';
+    header.addEventListener('click', () => this.toggle());
     header.appendChild(title);
-    panel.appendChild(header);
+    this.panelEl.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'editor-panel-body';
 
     // Title (full width)
     this.titleInput = document.createElement('input');
@@ -40,7 +51,7 @@ export class MetadataEditor {
     this.titleInput.addEventListener('change', () => {
       this.send({ type: 'set_title', title: this.titleInput.value });
     });
-    panel.appendChild(this.titleInput);
+    body.appendChild(this.titleInput);
 
     // Grid
     const grid = document.createElement('div');
@@ -135,8 +146,9 @@ export class MetadataEditor {
     tsField.appendChild(tsRow);
     grid.appendChild(tsField);
 
-    panel.appendChild(grid);
-    this.container.appendChild(panel);
+    body.appendChild(grid);
+    this.panelEl.appendChild(body);
+    this.container.appendChild(this.panelEl);
   }
 
   private createField(labelText: string): HTMLElement {

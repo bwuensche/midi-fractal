@@ -13,22 +13,28 @@ export class SongBrowser {
   private searchTerm = '';
   private gridEl: HTMLElement;
   private searchInput: HTMLInputElement;
+  private panelEl: HTMLElement;
 
   constructor(container: HTMLElement, callbacks: SongBrowserCallbacks) {
     this.container = container;
     this.callbacks = callbacks;
 
     // Panel wrapper
-    const panel = document.createElement('div');
-    panel.className = 'editor-panel';
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'editor-panel';
 
     const header = document.createElement('div');
     header.className = 'editor-panel-header';
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
-    title.textContent = 'Compositions';
+    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Compositions';
+    header.addEventListener('click', () => this.toggle());
     header.appendChild(title);
-    panel.appendChild(header);
+    this.panelEl.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'editor-panel-body';
 
     // Search
     this.searchInput = document.createElement('input');
@@ -39,15 +45,32 @@ export class SongBrowser {
       this.searchTerm = this.searchInput.value.toLowerCase();
       this.render();
     });
-    panel.appendChild(this.searchInput);
+    body.appendChild(this.searchInput);
 
     // Grid
     this.gridEl = document.createElement('div');
     this.gridEl.className = 'browser-grid';
-    panel.appendChild(this.gridEl);
+    body.appendChild(this.gridEl);
 
-    this.container.appendChild(panel);
+    this.panelEl.appendChild(body);
+    this.container.appendChild(this.panelEl);
     this.render();
+  }
+
+  collapse(): void {
+    this.panelEl.classList.add('collapsed');
+  }
+
+  expand(): void {
+    this.panelEl.classList.remove('collapsed');
+  }
+
+  toggle(): void {
+    this.panelEl.classList.toggle('collapsed');
+  }
+
+  isCollapsed(): boolean {
+    return this.panelEl.classList.contains('collapsed');
   }
 
   updateList(list: SavedCompositionInfo[]): void {

@@ -70,9 +70,17 @@ export class PianoRoll {
     header.className = 'editor-panel-header';
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
-    title.textContent = 'Piano Roll';
+    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Piano Roll';
+    header.addEventListener('click', () => this.toggleCollapse());
     header.appendChild(title);
     this.panelEl.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'editor-panel-body';
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.flex = '1';
 
     // Toolbar
     this.toolbarEl = document.createElement('div');
@@ -120,7 +128,7 @@ export class PianoRoll {
     this.infoEl.textContent = 'Select a track to edit';
     this.toolbarEl.appendChild(this.infoEl);
 
-    this.panelEl.appendChild(this.toolbarEl);
+    body.appendChild(this.toolbarEl);
 
     // Canvas
     const canvasContainer = document.createElement('div');
@@ -129,7 +137,9 @@ export class PianoRoll {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'piano-roll-canvas';
     canvasContainer.appendChild(this.canvas);
-    this.panelEl.appendChild(canvasContainer);
+    body.appendChild(canvasContainer);
+
+    this.panelEl.appendChild(body);
 
     this.container.appendChild(this.panelEl);
 
@@ -163,6 +173,10 @@ export class PianoRoll {
       this.draw();
     });
   }
+
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
+  expand(): void { this.panelEl.classList.remove('collapsed'); }
+  toggleCollapse(): void { this.panelEl.classList.toggle('collapsed'); }
 
   setTrack(track: Track | null): void {
     this.track = track;
