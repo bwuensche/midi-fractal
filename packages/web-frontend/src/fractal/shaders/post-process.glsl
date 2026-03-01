@@ -11,6 +11,12 @@ uniform float u_chromaticAmount;
 uniform float u_audioBass;
 uniform float u_audioEnergy;
 
+// Visual transition uniforms
+uniform vec3 u_flashColor;
+uniform float u_flashIntensity;
+uniform vec2 u_rippleCenter;
+uniform float u_rippleAmount;
+
 // Simple pseudo-random for film grain
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -18,6 +24,17 @@ float hash(vec2 p) {
 
 void main() {
   vec2 uv = v_uv;
+
+  // ── Ripple Distortion ─────────────────────────────────
+  // Apply UV distortion before sampling to create ripple wave effect
+  if (u_rippleAmount > 0.001) {
+    vec2 rippleDir = uv - u_rippleCenter;
+    float rippleDist = length(rippleDir);
+    float wave = sin(rippleDist * 30.0 - u_time * 8.0) * u_rippleAmount * 0.02;
+    wave *= exp(-rippleDist * 3.0); // fade with distance from center
+    uv += normalize(rippleDir + 0.001) * wave;
+  }
+
   vec2 texel = 1.0 / u_resolution;
 
   // ── Chromatic Aberration ──────────────────────────────
@@ -65,6 +82,12 @@ void main() {
   // ── Film Grain ────────────────────────────────────────
   float grain = hash(uv * u_resolution + mod(u_time, 10.0) * 3.0) * 0.04 - 0.02;
   color += grain;
+
+  // ── Flash Overlay ─────────────────────────────────────
+  // Mix toward flash color based on flash intensity
+  if (u_flashIntensity > 0.001) {
+    color = mix(color, u_flashColor, u_flashIntensity);
+  }
 
   color = clamp(color, 0.0, 1.0);
 

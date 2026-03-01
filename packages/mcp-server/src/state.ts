@@ -28,8 +28,11 @@ import type {
   Motif,
   CameraPath,
   LayerSetup,
+  TrackExpression,
+  PhraseSpec,
+  VisualTransitionType,
 } from '@midi-fractal/shared';
-import { getEnergyAtBeat, getScalePitches, pitchClass } from '@midi-fractal/shared';
+import { getEnergyAtBeat, getScalePitches, pitchClass, calculateTension } from '@midi-fractal/shared';
 
 const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
 const COMPOSITIONS_DIR = join(process.cwd(), 'compositions');
@@ -231,6 +234,29 @@ export class CompositionState extends EventEmitter {
     track.volume = Math.max(0, Math.min(1, volume));
     this.logAction('set_track_volume', `Set volume of track "${track.name}" to ${track.volume}`);
     this.emitChange();
+  }
+
+  setTrackExpression(trackId: string, expression: Partial<TrackExpression>): TrackExpression {
+    const track = this.composition.tracks.find(t => t.id === trackId);
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+
+    // Merge with existing expression or set defaults
+    const current: TrackExpression = track.expression ?? {
+      grooveTemplate: 'straight',
+      phraseShaping: true,
+      dynamicSynthesis: true,
+    };
+
+    const updated: TrackExpression = {
+      grooveTemplate: expression.grooveTemplate ?? current.grooveTemplate,
+      phraseShaping: expression.phraseShaping ?? current.phraseShaping,
+      dynamicSynthesis: expression.dynamicSynthesis ?? current.dynamicSynthesis,
+    };
+
+    track.expression = updated;
+    this.logAction('set_track_expression', `Set expression for track "${track.name}": groove=${updated.grooveTemplate}, phraseShaping=${updated.phraseShaping}, dynamicSynthesis=${updated.dynamicSynthesis}`);
+    this.emitChange();
+    return updated;
   }
 
   // ── Agent Visuals ──────────────────────────────────────────
@@ -487,6 +513,8 @@ export class CompositionState extends EventEmitter {
     density: string;
     dynamic: string;
     energy: number;
+    tension: number;
+    activePhrases: PhraseSpec[];
   } {
     const blueprint = this.composition.blueprint;
     const key = this.composition.metadata.key;
@@ -502,6 +530,8 @@ export class CompositionState extends EventEmitter {
         density: 'moderate',
         dynamic: 'mf',
         energy: 0.5,
+        tension: 0.0,
+        activePhrases: [],
       };
     }
 
@@ -519,6 +549,18 @@ export class CompositionState extends EventEmitter {
     // Sample energy at the midpoint
     const energy = getEnergyAtBeat(blueprint.energyCurve, midBeat);
 
+    // Compute average tension for overlapping chords
+    let tension = 0.0;
+    if (chords.length > 0) {
+      const tensionSum = chords.reduce((sum, h) => sum + calculateTension(h.chord, key), 0);
+      tension = tensionSum / chords.length;
+    }
+
+    // Find phrases that overlap the queried beat range
+    const activePhrases = (blueprint.phrases ?? []).filter(
+      p => p.startBeat < endBeat && p.endBeat > startBeat
+    );
+
     return {
       chords,
       key,
@@ -527,7 +569,36 @@ export class CompositionState extends EventEmitter {
       density: directive?.density ?? 'moderate',
       dynamic: directive?.dynamic ?? 'mf',
       energy,
+      tension,
+      activePhrases,
     };
+  }
+
+  // ── Phrases ─────────────────────────────────────────────
+
+  addPhrase(phrase: Omit<PhraseSpec, 'id'>): PhraseSpec {
+    if (!this.composition.blueprint) {
+      throw new Error('No blueprint set. Call set_blueprint first.');
+    }
+    if (!this.composition.blueprint.phrases) {
+      this.composition.blueprint.phrases = [];
+    }
+
+    const full: PhraseSpec = {
+      id: crypto.randomUUID(),
+      ...phrase,
+    };
+
+    this.composition.blueprint.phrases.push(full);
+    this.composition.blueprint.phrases.sort((a, b) => a.startBeat - b.startBeat);
+    this.logAction('add_phrase', `Added phrase with intent "${full.intent}" at beats ${full.startBeat}-${full.endBeat}`);
+    this.emit('blueprint_change', this.composition.blueprint);
+    this.emitChange();
+    return full;
+  }
+
+  getPhrases(): PhraseSpec[] {
+    return this.composition.blueprint?.phrases ?? [];
   }
 
   // ── Note Replacement ─────────────────────────────────────
@@ -649,5 +720,52 @@ export class CompositionState extends EventEmitter {
 
     // Sort by startBeat
     this.composition.sections!.sort((a, b) => a.startBeat - b.startBeat);
+
+    // Auto-generate transitions based on section type sequences
+    this.autoAssignTransitions();
+  }
+
+  private autoAssignTransitions(): void {
+    const sections = this.composition.sections;
+    if (!sections || sections.length === 0) return;
+
+    for (let i = 0; i < sections.length; i++) {
+      const section = sections[i];
+      const prevSection = i > 0 ? sections[i - 1] : null;
+      const prevType = prevSection?.type;
+
+      // Determine transition based on previous -> current section type patterns
+      let transition: VisualTransitionType = 'crossfade'; // default
+
+      if (!prevType) {
+        // First section: no transition needed (or subtle crossfade)
+        transition = 'crossfade';
+      } else if (
+        (prevType === 'buildup' && (section.type === 'drop' || section.type === 'chorus'))
+      ) {
+        // buildup -> drop/chorus: dramatic flash + zoom punch
+        transition = 'flash-white';
+      } else if (section.type === 'breakdown') {
+        // any -> breakdown: hard cut
+        transition = 'hard-cut';
+      } else if (section.type === 'outro') {
+        // any -> outro: pull back
+        transition = 'pull-back';
+      } else if (prevType === 'verse' && section.type === 'chorus') {
+        // verse -> chorus: bloom burst
+        transition = 'bloom-burst';
+      } else if (section.type === 'drop') {
+        // any -> drop: zoom punch
+        transition = 'zoom-punch';
+      } else if (section.type === 'solo') {
+        // any -> solo: ripple
+        transition = 'ripple';
+      } else if (section.type === 'bridge') {
+        // any -> bridge: crossfade (smooth)
+        transition = 'crossfade';
+      }
+
+      section.transitionIn = transition;
+    }
   }
 }

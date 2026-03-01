@@ -1,4 +1,4 @@
-import type { AgentVisuals, CameraPath, Composition, CompositionBlueprint, LayerSetup, SavedCompositionInfo, VisualizationType, WSMessage } from './types';
+import type { AgentVisuals, CameraPath, Composition, CompositionBlueprint, LayerSetup, SavedCompositionInfo, VisualizationType, VisualTransitionType, WSMessage } from './types';
 
 export type StateUpdateCallback = (composition: Composition) => void;
 export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
@@ -7,6 +7,7 @@ export type AgentVisualsCallback = (visuals: AgentVisuals) => void;
 export type BlueprintCallback = (blueprint: CompositionBlueprint) => void;
 export type CameraPathCallback = (cameraPath: CameraPath | null) => void;
 export type LayerSetupCallback = (layerSetup: LayerSetup | null) => void;
+export type TransitionTriggerCallback = (transitionType: VisualTransitionType, duration?: number) => void;
 
 export class StateManager {
   private ws: WebSocket | null = null;
@@ -23,6 +24,7 @@ export class StateManager {
   private blueprintListeners: BlueprintCallback[] = [];
   private cameraPathListeners: CameraPathCallback[] = [];
   private layerSetupListeners: LayerSetupCallback[] = [];
+  private transitionTriggerListeners: TransitionTriggerCallback[] = [];
 
   private url: string;
 
@@ -107,6 +109,9 @@ export class StateManager {
       case 'layer_setup_update':
         this.layerSetupListeners.forEach((cb) => cb(msg.layerSetup));
         break;
+      case 'transition_trigger':
+        this.transitionTriggerListeners.forEach((cb) => cb(msg.transitionType, msg.duration));
+        break;
     }
   }
 
@@ -162,6 +167,10 @@ export class StateManager {
     this.layerSetupListeners.push(cb);
   }
 
+  onTransitionTrigger(cb: TransitionTriggerCallback) {
+    this.transitionTriggerListeners.push(cb);
+  }
+
   send(msg: object) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -179,5 +188,6 @@ export class StateManager {
     this.blueprintListeners = [];
     this.cameraPathListeners = [];
     this.layerSetupListeners = [];
+    this.transitionTriggerListeners = [];
   }
 }

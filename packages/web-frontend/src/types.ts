@@ -6,6 +6,17 @@ export interface Note {
   duration: number;    // Duration in beats
   velocity: number;    // 0-127
   trackId: string;
+  articulation?: Articulation;
+}
+
+export type Articulation = 'normal' | 'staccato' | 'legato' | 'accent' | 'tenuto' | 'ghost';
+
+export type GrooveTemplate = 'straight' | 'jazz-swing' | 'funk' | 'rubato' | 'push' | 'drag';
+
+export interface TrackExpression {
+  grooveTemplate: GrooveTemplate;
+  phraseShaping: boolean;      // auto-detect phrases and shape dynamics
+  dynamicSynthesis: boolean;   // velocity controls synth params per-note
 }
 
 export type InstrumentType =
@@ -21,6 +32,7 @@ export interface Track {
   notes: Note[];
   muted: boolean;
   volume: number;      // 0.0 - 1.0
+  expression?: TrackExpression;
 }
 
 export interface KeySignature {
@@ -83,6 +95,11 @@ export type SectionType =
   | 'intro' | 'verse' | 'chorus' | 'bridge'
   | 'outro' | 'drop' | 'breakdown' | 'buildup' | 'solo';
 
+// ── Visual Transition Types ──────────────────────────────────
+export type VisualTransitionType =
+  | 'crossfade' | 'hard-cut' | 'zoom-punch' | 'pull-back'
+  | 'flash-white' | 'flash-black' | 'bloom-burst' | 'ripple';
+
 export interface Section {
   id: string;
   name: string;
@@ -92,6 +109,7 @@ export interface Section {
   energyLevel: number;     // 0.0-1.0
   visualMode?: VisualizationType;
   visualTheme?: string;
+  transitionIn?: VisualTransitionType;  // Visual transition when entering this section
 }
 
 // ── Automation Types ──────────────────────────────────────
@@ -130,6 +148,23 @@ export interface ChordSpec {
 
 export type RomanNumeral = 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI' | 'VII'
   | 'i' | 'ii' | 'iii' | 'iv' | 'v' | 'vi' | 'vii';
+
+// ── Phrase & Emotional Intent Types ─────────────────────
+
+export type EmotionalIntent =
+  | 'yearning' | 'triumphant' | 'melancholy' | 'playful'
+  | 'mysterious' | 'resolving' | 'building' | 'serene'
+  | 'urgent' | 'contemplative';
+
+export interface PhraseSpec {
+  id: string;
+  startBeat: number;
+  endBeat: number;
+  intent: EmotionalIntent;
+  tensionArc: [number, number]; // [startTension, endTension] each 0-1
+  targetResolution?: number;     // MIDI pitch for resolution target
+  breathAfter?: number;         // beats of rest after phrase
+}
 
 // ── Blueprint Types ──────────────────────────────────────
 
@@ -180,6 +215,7 @@ export interface CompositionBlueprint {
   motifs: Motif[];
   arrangement: ArrangementDirective[];
   visualNarrative: VisualDirective[];
+  phrases?: PhraseSpec[];
 }
 
 // ── Camera Journey Types ──────────────────────────────────
@@ -284,6 +320,12 @@ export interface LayerSetupUpdateMessage {
   layerSetup: LayerSetup | null;
 }
 
+export interface TransitionTriggerMessage {
+  type: 'transition_trigger';
+  transitionType: VisualTransitionType;
+  duration?: number;
+}
+
 export type WSMessage =
   | StateUpdateMessage
   | PlaybackCommandMessage
@@ -294,7 +336,8 @@ export type WSMessage =
   | VisualizationModeMessage
   | BlueprintUpdateMessage
   | CameraPathUpdateMessage
-  | LayerSetupUpdateMessage;
+  | LayerSetupUpdateMessage
+  | TransitionTriggerMessage;
 
 // ── Saved Composition Types ────────────────────────────────
 

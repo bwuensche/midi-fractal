@@ -1,8 +1,9 @@
 import * as Tone from 'tone';
-import type { Composition, Note, InstrumentType } from '../types';
+import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
 import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager } from './effects';
 import { AutomationEngine } from './automation-engine';
+import { ExpressionEngine } from './expression-engine';
 
 export type BeatCallback = (beat: number) => void;
 export type NoteCallback = (note: Note) => void;
@@ -19,6 +20,7 @@ export class AudioPlayer {
   private instruments: Map<InstrumentType, Instrument>;
   private effects: EffectsManager;
   private automationEngine: AutomationEngine;
+  private expressionEngine: ExpressionEngine;
   private beatCallbacks: BeatCallback[] = [];
   private noteCallbacks: NoteCallback[] = [];
   private scheduledEvents: number[] = [];
@@ -28,6 +30,7 @@ export class AudioPlayer {
   constructor() {
     this.effects = new EffectsManager();
     this.automationEngine = new AutomationEngine(this.effects);
+    this.expressionEngine = new ExpressionEngine();
     this.instruments = createInstruments();
   }
 
@@ -65,12 +68,15 @@ export class AudioPlayer {
       const instrument = this.instruments.get(track.instrument);
       if (!instrument) continue;
 
+      // Feed all track notes to the expression engine for phrase detection
+      this.expressionEngine.setTrackNotes(track.id, track.notes);
+
       // Sort notes by startBeat to ensure monotonically increasing schedule times
       const sortedNotes = [...track.notes].sort((a, b) => a.startBeat - b.startBeat);
       this.lastScheduledTime = -1;
       this.scheduleOffset = 0;
       for (const note of sortedNotes) {
-        this.scheduleNote(note, instrument, track.instrument, track.volume ?? 0.8);
+        this.scheduleNote(note, instrument, track.instrument, track.volume ?? 0.8, track.expression);
       }
     }
 
@@ -103,31 +109,11 @@ export class AudioPlayer {
   private lastScheduledTime = -1;
   private scheduleOffset = 0;
 
-  private humanizeNote(beatTime: number, velocity: number, type: InstrumentType): { time: number; velocity: number } {
-    // Timing jitter: tighter for drums, looser for pads
-    const jitterMap: Partial<Record<InstrumentType, number>> = {
-      drums: 0.005, bass: 0.008, piano: 0.01, lead: 0.01,
-      strings: 0.015, pad: 0.02, harp: 0.012, bells: 0.01,
-    };
-    const maxJitter = jitterMap[type] ?? 0.012;
-    const timeOffset = (Math.random() * 2 - 1) * maxJitter;
-
-    // Velocity variation: subtle for drums, more for melodic
-    const velRange = type === 'drums' ? 5 : 8;
-    const velOffset = Math.round((Math.random() * 2 - 1) * velRange);
-
-    return {
-      time: Math.max(0, beatTime + timeOffset),
-      velocity: Math.max(1, Math.min(127, velocity + velOffset)),
-    };
-  }
-
-  private scheduleNote(note: Note, instrument: Instrument, type: InstrumentType, volume: number) {
-    const rawBeatTime = note.startBeat - 1;
-    const humanized = this.humanizeNote(rawBeatTime, note.velocity, type);
-    const beatTime = humanized.time;
-    const humanizedVelocity = humanized.velocity;
-    const durationInBeats = `0:${note.duration}:0`;
+  private scheduleNote(note: Note, instrument: Instrument, type: InstrumentType, volume: number, trackExpression?: TrackExpression) {
+    const processed = this.expressionEngine.processNote(note, type, trackExpression);
+    const beatTime = processed.time;
+    const humanizedVelocity = processed.velocity;
+    const durationInBeats = `0:${processed.duration}:0`;
 
     // For monophonic drum synths, stagger simultaneous hits by a tiny amount
     // to avoid "start time must be strictly greater than previous start time"
@@ -183,6 +169,14 @@ export class AudioPlayer {
         } else if (isPluckSynth(instrument)) {
           instrument.triggerAttack(midiToNoteName(note.pitch), time);
         } else if (!isDrumKit(instrument)) {
+          // Apply per-note synth parameter overrides (dynamic synthesis)
+          if (processed.synthParams?.modulationIndex !== undefined) {
+            try {
+              instrument.set({ modulationIndex: processed.synthParams.modulationIndex });
+            } catch {
+              // Not all synth types support modulationIndex — silently ignore
+            }
+          }
           instrument.triggerAttackRelease(
             midiToNoteName(note.pitch),
             durationInBeats,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { SectionType, VisualizationType } from '@midi-fractal/shared';
+import type { SectionType, VisualizationType, VisualTransitionType } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 
@@ -14,6 +14,11 @@ const visualModeEnum = z.enum([
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
 ]);
 
+const transitionTypeEnum = z.enum([
+  'crossfade', 'hard-cut', 'zoom-punch', 'pull-back',
+  'flash-white', 'flash-black', 'bloom-burst', 'ripple',
+]);
+
 export function registerSectionTools(
   server: McpServer,
   state: CompositionState,
@@ -21,7 +26,7 @@ export function registerSectionTools(
 ): void {
   server.tool(
     'add_section',
-    'Add a song section with optional visual mode and theme overrides. Sections define the structure of the composition and can automatically switch visuals at section boundaries.',
+    'Add a song section with optional visual mode, theme, and transition overrides. Sections define the structure of the composition and can automatically switch visuals at section boundaries.',
     {
       name: z.string().describe('Display name for the section (e.g. "Verse 1", "Big Drop")'),
       type: sectionTypeEnum.describe('Section type'),
@@ -30,6 +35,7 @@ export function registerSectionTools(
       energyLevel: z.number().min(0).max(1).describe('Energy level 0.0-1.0 (drives post-processing intensity)'),
       visualMode: visualModeEnum.optional().describe('Override visualization mode for this section'),
       visualTheme: z.string().optional().describe('Override visual theme ID for this section'),
+      transitionIn: transitionTypeEnum.optional().describe('Visual transition type when entering this section (e.g. flash-white, zoom-punch, ripple)'),
     },
     async (args: {
       name: string;
@@ -39,6 +45,7 @@ export function registerSectionTools(
       energyLevel: number;
       visualMode?: VisualizationType;
       visualTheme?: string;
+      transitionIn?: VisualTransitionType;
     }) => {
       if (args.endBeat <= args.startBeat) {
         return {
@@ -89,6 +96,25 @@ export function registerSectionTools(
       const section = state.getSectionAtBeat(args.beat);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ section: section ?? null }) }],
+      };
+    },
+  );
+
+  server.tool(
+    'trigger_transition',
+    'Trigger a one-shot visual transition effect (e.g., flash, ripple, zoom punch). Use this for dramatic moments within a section.',
+    {
+      type: transitionTypeEnum.describe('Transition type to trigger'),
+      duration: z.number().positive().optional().describe('Duration in seconds (default varies by type)'),
+    },
+    async (args: { type: VisualTransitionType; duration?: number }) => {
+      bridge.broadcast({
+        type: 'transition_trigger' as const,
+        transitionType: args.type,
+        duration: args.duration,
+      });
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ triggered: args.type, duration: args.duration ?? 'default' }) }],
       };
     },
   );

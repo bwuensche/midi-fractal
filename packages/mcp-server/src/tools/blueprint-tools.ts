@@ -12,6 +12,8 @@ import type {
   ChordQuality,
   ChordSpec,
   RomanNumeral,
+  PhraseSpec,
+  EmotionalIntent,
 } from '@midi-fractal/shared';
 import {
   applyMotifVariation,
@@ -341,7 +343,60 @@ export function registerBlueprintTools(
     },
   );
 
-  // ── 6. validate_composition ───────────────────────────────
+  // ── 6. add_phrase ───────────────────────────────────────────
+
+  server.tool(
+    'add_phrase',
+    'Add a phrase with emotional intent to the composition blueprint. Phrases guide melody generation with specific emotional character.',
+    {
+      startBeat: z.number().positive(),
+      endBeat: z.number().positive(),
+      intent: z.enum(['yearning', 'triumphant', 'melancholy', 'playful', 'mysterious', 'resolving', 'building', 'serene', 'urgent', 'contemplative']),
+      tensionArc: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+      targetResolution: z.number().int().min(0).max(127).optional(),
+      breathAfter: z.number().positive().optional(),
+    },
+    async (args: {
+      startBeat: number;
+      endBeat: number;
+      intent: EmotionalIntent;
+      tensionArc: [number, number];
+      targetResolution?: number;
+      breathAfter?: number;
+    }) => {
+      try {
+        const phrase = state.addPhrase({
+          startBeat: args.startBeat,
+          endBeat: args.endBeat,
+          intent: args.intent,
+          tensionArc: args.tensionArc,
+          targetResolution: args.targetResolution,
+          breathAfter: args.breathAfter,
+        });
+        return {
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({
+              phraseId: phrase.id,
+              intent: phrase.intent,
+              beatRange: `${phrase.startBeat}-${phrase.endBeat}`,
+              tensionArc: phrase.tensionArc,
+              targetResolution: phrase.targetResolution,
+              breathAfter: phrase.breathAfter,
+              totalPhrases: state.getPhrases().length,
+            }),
+          }],
+        };
+      } catch (e: unknown) {
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify({ error: (e as Error).message }) }],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // ── 7. validate_composition ───────────────────────────────
 
   server.tool(
     'validate_composition',

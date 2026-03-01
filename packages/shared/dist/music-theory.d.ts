@@ -1,4 +1,4 @@
-import type { ChordQuality, ChordSpec, KeySignature, RomanNumeral, Motif, MotifVariation, EnergyPoint, MelodyOptions, GeneratedNote, BassLineOptions, HarmonicEvent, Note, CountermelodyOptions, DrumPatternOptions, GrooveOptions, FillOptions, VoicingOptions, HarmonyAnalysisResult, ArrangementSuggestion, TextureOptions } from './types.js';
+import type { ChordQuality, ChordSpec, KeySignature, RomanNumeral, Motif, MotifVariation, EnergyPoint, MelodyContour, RhythmDensity, MelodyOptions, GeneratedNote, BassLineOptions, HarmonicEvent, Note, CountermelodyOptions, DrumPatternOptions, GrooveOptions, FillOptions, VoicingOptions, HarmonyAnalysisResult, ArrangementSuggestion, TextureOptions, EmotionalIntent, Articulation } from './types.js';
 /** Normalize a note name to its sharp equivalent. e.g. "Bb" → "A#" */
 export declare function normalizeNoteName(name: string): string;
 /** Get the pitch class index (0-11) for a note name. */
@@ -106,5 +106,23 @@ export declare function applyGroove(inputNotes: GeneratedNote[], options: Groove
  * Types: crash, snare-roll, tom-cascade, buildup, breakdown.
  */
 export declare function generateFill(options: FillOptions): GeneratedNote[];
+/**
+ * Calculate harmonic tension (0-1) for a chord in a given key.
+ * Accepts either a Roman numeral or an explicit ChordSpec.
+ */
+export declare function calculateTension(chord: ChordSpec | RomanNumeral, key: KeySignature): number;
+export interface IntentParams {
+    contour: MelodyContour;
+    rhythmDensity: RhythmDensity;
+    intervalBias: number[];
+    velocityCurve: 'swell' | 'fade' | 'flat' | 'accent-start' | 'accent-end';
+    articulationBias: Articulation;
+    chromaticism: number;
+}
+/**
+ * Map an emotional intent to concrete musical parameters.
+ * Agents use this vocabulary to express emotion beyond "notes in scale."
+ */
+export declare function getIntentParams(intent: EmotionalIntent): IntentParams;
 export {};
 //# sourceMappingURL=music-theory.d.ts.map

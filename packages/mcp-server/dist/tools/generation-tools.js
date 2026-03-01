@@ -161,6 +161,7 @@ export function registerGenerationTools(server, state, bridge) {
                 startBeat: n.startBeat,
                 duration: n.duration,
                 velocity: n.velocity,
+                ...(n.articulation ? { articulation: n.articulation } : {}),
             }));
             const added = state.addNotes(args.trackId, notesForTrack);
             return {

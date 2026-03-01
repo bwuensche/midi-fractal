@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, CompositionBlueprint, CameraPath, LayerSetup } from '@midi-fractal/shared';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, TransitionTriggerMessage, CompositionBlueprint, CameraPath, LayerSetup } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
 
 const WS_PORT = 9900;

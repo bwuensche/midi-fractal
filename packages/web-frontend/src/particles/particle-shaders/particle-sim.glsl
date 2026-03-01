@@ -10,6 +10,10 @@ uniform vec2 u_gravity;
 uniform float u_damping;
 uniform float u_turbulence;
 
+// 8 bark-scale perceptual frequency bands
+uniform vec4 u_bands;     // bands 0-3: sub-bass, bass, low-mid, mid
+uniform vec4 u_bandsHigh; // bands 4-7: upper-mid, presence, brilliance, air
+
 // Simple hash for noise
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -48,13 +52,43 @@ void main() {
     vel += u_gravity * u_dt;
     vel *= u_damping;
 
-    // Curl noise turbulence (audio-reactive)
+    // Curl noise turbulence (audio-reactive via mid band)
     vec2 curl = curlNoise(pos * 3.0 + u_time * 0.1);
     vel += curl * u_turbulence * u_dt;
 
-    // Bass attraction toward center
+    // ── Per-frequency band forces ──
     vec2 toCenter = vec2(0.5) - pos;
-    vel += toCenter * u_audioBass * 0.5 * u_dt;
+    float distToCenter = length(toCenter);
+    vec2 dirToCenter = distToCenter > 0.001 ? toCenter / distToCenter : vec2(0.0);
+
+    // Sub-bass (band 0) → strong radial gravity toward center
+    vel += dirToCenter * u_bands.x * 0.8 * u_dt;
+
+    // Bass (band 1) → existing bass gravity (attraction)
+    vel += toCenter * u_bands.y * 0.5 * u_dt;
+
+    // Low-mid (band 2) → slow orbital force (perpendicular to center direction)
+    vec2 orbital = vec2(-dirToCenter.y, dirToCenter.x);
+    vel += orbital * u_bands.z * 0.4 * u_dt;
+
+    // Mid (band 3) → additional turbulence
+    vec2 curl2 = curlNoise(pos * 5.0 + u_time * 0.2);
+    vel += curl2 * u_bands.w * 0.3 * u_dt;
+
+    // Upper-mid (band 4) → fast turbulence at higher frequency
+    vec2 curl3 = curlNoise(pos * 8.0 + u_time * 0.5);
+    vel += curl3 * u_bandsHigh.x * 0.4 * u_dt;
+
+    // Presence (band 5) → outward radial burst
+    vel -= dirToCenter * u_bandsHigh.y * 0.6 * u_dt;
+
+    // Brilliance (band 6) → sparkle (pseudo-random position jitter)
+    float sparkle = hash(pos + u_time) * 2.0 - 1.0;
+    float sparkle2 = hash(pos.yx + u_time * 1.3) * 2.0 - 1.0;
+    vel += vec2(sparkle, sparkle2) * u_bandsHigh.z * 0.3 * u_dt;
+
+    // Air (band 7) → upward drift
+    vel += vec2(0.0, 1.0) * u_bandsHigh.w * 0.5 * u_dt;
 
     // Update position
     pos += vel * u_dt;

@@ -8,6 +8,7 @@ import type {
   VoicingType, VoicingOptions, CadenceType, HarmonyAnalysisResult,
   ArrangementSuggestion, TextureType, TextureOptions,
   InstrumentType, SectionType, VisualizationType,
+  EmotionalIntent, Articulation,
 } from './types.js';
 
 // ── Note Name / Pitch Conversion ────────────────────────────
@@ -1917,4 +1918,178 @@ export function generateFill(options: FillOptions): GeneratedNote[] {
   }
 
   return fillNotes;
+}
+
+// ── Tension Calculation ──────────────────────────────────
+
+/**
+ * Calculate harmonic tension (0-1) for a chord in a given key.
+ * Accepts either a Roman numeral or an explicit ChordSpec.
+ */
+export function calculateTension(
+  chord: ChordSpec | RomanNumeral,
+  key: KeySignature
+): number {
+  // Resolve to a concrete ChordSpec
+  const resolved = resolveChord(chord, key);
+
+  // Determine the scale degree by comparing the chord root to the key root
+  const keyRootPc = pitchClass(key.root);
+  const chordRootPc = pitchClass(resolved.root);
+  const degree = ((chordRootPc - keyRootPc) % 12 + 12) % 12;
+
+  // Map scale degree (in semitones) to tension
+  // Using the diatonic scale degrees for the key
+  const scaleMode = key.mode === 'major' ? 'major' : 'minor';
+  const scaleIntervals = SCALE_INTERVALS[scaleMode];
+
+  // Find which diatonic degree this semitone interval corresponds to
+  const degreeIndex = scaleIntervals.indexOf(degree);
+
+  // Base tension by scale degree position (0-indexed, I=0, II=1, etc.)
+  const degreeTension: Record<number, number> = {
+    0: 0.0,   // I/i — home, resolved
+    1: 0.35,  // ii/II — pre-dominant
+    2: 0.25,  // iii/III — mediant, mild
+    3: 0.3,   // IV/iv — subdominant, moderate
+    4: 0.7,   // V — dominant, high tension
+    5: 0.15,  // vi/VI — relative, stable
+    6: 0.9,   // vii/VII — leading tone, very tense
+  };
+
+  let tension: number;
+  if (degreeIndex >= 0) {
+    tension = degreeTension[degreeIndex] ?? 0.5;
+  } else {
+    // Non-diatonic root — chromatic chord, moderately high tension
+    tension = 0.6;
+  }
+
+  // Quality modifiers
+  switch (resolved.quality) {
+    case 'dominant7':
+      tension = Math.min(1.0, tension + 0.15);
+      break;
+    case 'diminished':
+      tension = Math.max(tension, 0.95);
+      break;
+    case 'augmented':
+      tension = Math.max(tension, 0.8);
+      break;
+    case 'major7':
+      tension = Math.min(1.0, tension + 0.05);
+      break;
+    case 'minor7':
+      tension = Math.min(1.0, tension + 0.05);
+      break;
+    case 'sus2':
+    case 'sus4':
+      tension = Math.min(1.0, tension + 0.1);
+      break;
+    default:
+      break;
+  }
+
+  return Math.min(1.0, Math.max(0.0, tension));
+}
+
+// ── Intent-to-Params Mapping ─────────────────────────────
+
+export interface IntentParams {
+  contour: MelodyContour;
+  rhythmDensity: RhythmDensity;
+  intervalBias: number[];  // preferred intervals in semitones
+  velocityCurve: 'swell' | 'fade' | 'flat' | 'accent-start' | 'accent-end';
+  articulationBias: Articulation;
+  chromaticism: number; // 0-1, chance of chromatic notes
+}
+
+/**
+ * Map an emotional intent to concrete musical parameters.
+ * Agents use this vocabulary to express emotion beyond "notes in scale."
+ */
+export function getIntentParams(intent: EmotionalIntent): IntentParams {
+  const map: Record<EmotionalIntent, IntentParams> = {
+    yearning: {
+      contour: 'ascending',
+      rhythmDensity: 'moderate',
+      intervalBias: [5, 7, 8],  // 4ths, 5ths, minor 6ths (yearning leaps)
+      velocityCurve: 'swell',
+      articulationBias: 'legato',
+      chromaticism: 0.15,
+    },
+    triumphant: {
+      contour: 'arch',
+      rhythmDensity: 'moderate',
+      intervalBias: [4, 7, 12],  // major 3rds, 5ths, octaves
+      velocityCurve: 'accent-end',
+      articulationBias: 'accent',
+      chromaticism: 0.0,
+    },
+    melancholy: {
+      contour: 'descending',
+      rhythmDensity: 'sparse',
+      intervalBias: [1, 2, 3],  // semitones, whole tones, minor 3rds
+      velocityCurve: 'fade',
+      articulationBias: 'legato',
+      chromaticism: 0.2,
+    },
+    playful: {
+      contour: 'wave',
+      rhythmDensity: 'dense',
+      intervalBias: [2, 3, 4, 5],  // varied small intervals
+      velocityCurve: 'flat',
+      articulationBias: 'staccato',
+      chromaticism: 0.05,
+    },
+    mysterious: {
+      contour: 'random',
+      rhythmDensity: 'sparse',
+      intervalBias: [1, 6, 10, 11],  // semitones, tritones, 7ths
+      velocityCurve: 'flat',
+      articulationBias: 'tenuto',
+      chromaticism: 0.3,
+    },
+    resolving: {
+      contour: 'descending',
+      rhythmDensity: 'moderate',
+      intervalBias: [2, 5, 7],  // steps and 4ths/5ths
+      velocityCurve: 'fade',
+      articulationBias: 'legato',
+      chromaticism: 0.0,
+    },
+    building: {
+      contour: 'ascending',
+      rhythmDensity: 'dense',
+      intervalBias: [2, 4, 5],  // steps and 3rds/4ths
+      velocityCurve: 'swell',
+      articulationBias: 'normal',
+      chromaticism: 0.1,
+    },
+    serene: {
+      contour: 'plateau',
+      rhythmDensity: 'sparse',
+      intervalBias: [3, 4, 7],  // 3rds, 4ths, 5ths (consonant)
+      velocityCurve: 'flat',
+      articulationBias: 'legato',
+      chromaticism: 0.0,
+    },
+    urgent: {
+      contour: 'ascending',
+      rhythmDensity: 'very-dense',
+      intervalBias: [1, 2, 3],  // tight, chromatic
+      velocityCurve: 'accent-start',
+      articulationBias: 'accent',
+      chromaticism: 0.25,
+    },
+    contemplative: {
+      contour: 'valley',
+      rhythmDensity: 'sparse',
+      intervalBias: [5, 7, 9],  // 4ths, 5ths, 6ths (open intervals)
+      velocityCurve: 'fade',
+      articulationBias: 'tenuto',
+      chromaticism: 0.05,
+    },
+  };
+  return map[intent];
 }

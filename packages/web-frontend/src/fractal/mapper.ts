@@ -1,8 +1,9 @@
-import type { Composition, Note, VisualizationType, Section, EnergyPoint, CameraPath } from '../types';
+import type { Composition, Note, VisualizationType, VisualTransitionType, Section, EnergyPoint, CameraPath } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
 import { VISUAL_THEMES, getThemeForComposition, evaluateCameraPath } from '@midi-fractal/shared';
+import { TransitionEngine } from './transition-engine';
 
 // Circle of fifths mapping: note name -> hue position 0-1
 const CIRCLE_OF_FIFTHS: Record<string, number> = {
@@ -74,18 +75,30 @@ export class FractalMapper {
   private currentSection: Section | null = null;
   private sectionModeCallback: ((mode: VisualizationType) => void) | null = null;
 
-  // Post-processing params driven by section energy
+  // Post-processing params driven by section energy + transitions
   private postParams = {
     bloomIntensity: 0.15,
     vignetteStrength: 0.5,
     chromaticAmount: 0.0,
+    trailAmount: 0,
+    anamorphicStreak: 0,
+    flashColor: [0, 0, 0] as [number, number, number],
+    flashIntensity: 0,
+    rippleCenter: [0.5, 0.5] as [number, number],
+    rippleAmount: 0,
   };
+
+  // Visual transition engine
+  private transitionEngine = new TransitionEngine();
 
   // Continuous energy curve from blueprint
   private energyCurve: EnergyPoint[] = [];
 
   // Camera path for scripted camera journeys
   private cameraPath: CameraPath | null = null;
+
+  // Tension tracking (derived from energy curve gradient)
+  private currentTension = 0;
 
   // Audio reactivity state
   private audioAnalysis: AudioAnalysis | null = null;
@@ -129,8 +142,22 @@ export class FractalMapper {
     this.sectionModeCallback = cb;
   }
 
-  getPostParams(): { bloomIntensity: number; vignetteStrength: number; chromaticAmount: number } {
+  getPostParams(): {
+    bloomIntensity: number;
+    vignetteStrength: number;
+    chromaticAmount: number;
+    trailAmount: number;
+    anamorphicStreak: number;
+    flashColor: [number, number, number];
+    flashIntensity: number;
+    rippleCenter: [number, number];
+    rippleAmount: number;
+  } {
     return this.postParams;
+  }
+
+  triggerTransition(type: VisualTransitionType, duration?: number): void {
+    this.transitionEngine.trigger(type, duration);
   }
 
   updateEnergyCurve(curve: EnergyPoint[]): void {
@@ -292,6 +319,11 @@ export class FractalMapper {
         // Use faster lerp during section transitions for smooth crossfade
         this.lerpFactor = 0.05;
 
+        // Trigger visual transition if defined on the section
+        if (newSection.transitionIn) {
+          this.transitionEngine.trigger(newSection.transitionIn);
+        }
+
         // Apply section visual mode override
         if (newSection.visualMode) {
           this.visualizationMode = newSection.visualMode;
@@ -339,7 +371,11 @@ export class FractalMapper {
   }
 
   tick(dt: number = 0.016): FractalParams {
-    const t = this.lerpFactor;
+    // Tick the transition engine and apply its state
+    const transitionState = this.transitionEngine.tick(dt);
+
+    // Use transition lerp override if active, otherwise normal lerpFactor
+    const t = transitionState.lerpOverride !== null ? transitionState.lerpOverride : this.lerpFactor;
 
     // Smooth interpolation toward target
     this.currentParams.center = [
@@ -484,6 +520,23 @@ export class FractalMapper {
       this.currentParams.juliaC[1] += this.agentInfluence.juliaCDelta[1];
     }
 
+    // Compute tension as energy gradient proxy
+    // Rising energy = building tension, falling = resolving, high = high tension
+    if (this.energyCurve.length >= 2) {
+      const curEnergy = this.getEnergyFromCurve(this.beatPosition);
+      const prevEnergy = this.getEnergyFromCurve(this.beatPosition - 2);
+      if (curEnergy >= 0 && prevEnergy >= 0) {
+        const gradient = curEnergy - prevEnergy; // positive = building
+        this.currentTension = curEnergy * 0.5 + Math.max(0, gradient) * 2;
+        this.currentTension = Math.min(1, Math.max(0, this.currentTension));
+      }
+    }
+
+    // Tension widens juliaC orbit for more complex fractal geometry
+    const tensionScale = 1.0 + this.currentTension * 0.3;
+    this.currentParams.juliaC[0] *= tensionScale;
+    this.currentParams.juliaC[1] *= tensionScale;
+
     // Pass audio data to shader uniforms
     this.currentParams.audioBass = this.audioAnalysis?.bass ?? 0;
     this.currentParams.audioEnergy = this.audioAnalysis?.rms ?? 0;
@@ -494,6 +547,24 @@ export class FractalMapper {
     this.postParams.bloomIntensity = lerp(0.15, 0.6, energy);
     this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
     this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);
+
+    // Tension tightens vignette and increases chromatic aberration
+    this.postParams.vignetteStrength += this.currentTension * 0.1;
+    this.postParams.chromaticAmount += this.currentTension * 0.002;
+
+    // Apply transition state to post-params
+    this.postParams.flashColor = transitionState.flashColor;
+    this.postParams.flashIntensity = transitionState.flashIntensity;
+    this.postParams.rippleCenter = transitionState.rippleCenter;
+    this.postParams.rippleAmount = transitionState.rippleAmount;
+
+    // Apply transition zoom multiplier
+    this.currentParams.zoom *= transitionState.zoomMultiplier;
+
+    // Low energy = dreamy trails, high energy = crisp
+    this.postParams.trailAmount = energy < 0.3 ? lerp(0, 0.6, 1 - energy / 0.3) : 0;
+    // Anamorphic streak scales with energy (cinematic light flares at high intensity)
+    this.postParams.anamorphicStreak = energy > 0.5 ? lerp(0, 0.4, (energy - 0.5) * 2) : 0;
 
     // Section energy also modulates fractal params (additive to avoid stacking with audio zoom)
     if (this.currentSection) {

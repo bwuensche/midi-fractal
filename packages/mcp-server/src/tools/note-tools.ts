@@ -7,7 +7,7 @@ import {
   DEFAULT_VELOCITY,
   DEFAULT_OCTAVE,
 } from '@midi-fractal/shared';
-import type { ChordQuality, RomanNumeral, ChordSpec } from '@midi-fractal/shared';
+import type { ChordQuality, RomanNumeral, ChordSpec, Articulation } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 
@@ -26,14 +26,16 @@ export function registerNoteTools(
         startBeat: z.number().positive().describe('Beat position (1-based)'),
         duration: z.number().positive().describe('Duration in beats'),
         velocity: z.number().int().min(0).max(127).optional().describe('Velocity 0-127, default 80'),
+        articulation: z.enum(['normal', 'staccato', 'legato', 'accent', 'tenuto', 'ghost']).optional().describe('Articulation style'),
       })).describe('Array of notes to add'),
     },
-    async (args: { trackId: string; notes: Array<{ pitch: number; startBeat: number; duration: number; velocity?: number }> }) => {
+    async (args: { trackId: string; notes: Array<{ pitch: number; startBeat: number; duration: number; velocity?: number; articulation?: Articulation }> }) => {
       const fullNotes = args.notes.map((n) => ({
         pitch: n.pitch,
         startBeat: n.startBeat,
         duration: n.duration,
         velocity: n.velocity ?? DEFAULT_VELOCITY,
+        ...(n.articulation ? { articulation: n.articulation } : {}),
       }));
       const added = state.addNotes(args.trackId, fullNotes);
       return {
@@ -168,6 +170,7 @@ export function registerNoteTools(
         startBeat: n.startBeat + beatOffset,
         duration: n.duration,
         velocity: n.velocity,
+        ...(n.articulation ? { articulation: n.articulation } : {}),
       }));
 
       const added = state.addNotes(destTrackId, clonedNotes);

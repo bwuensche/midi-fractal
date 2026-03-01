@@ -130,6 +130,7 @@ export class ParticleSystem {
     this.simProg = this.compileProgram(SIM_VERT_SRC, particleSimSrc, [
       'u_particles', 'u_resolution', 'u_dt', 'u_time',
       'u_audioBass', 'u_audioEnergy', 'u_gravity', 'u_damping', 'u_turbulence',
+      'u_bands', 'u_bandsHigh',
     ]);
 
     // Compile render program (point sprites)
@@ -265,7 +266,7 @@ export class ParticleSystem {
   /**
    * Run the simulation pass: read from current texture, write to the other FBO.
    */
-  simulate(dt: number, time: number, audioBass: number, audioEnergy: number, turbulence: number): void {
+  simulate(dt: number, time: number, audioBass: number, audioEnergy: number, turbulence: number, bands?: number[]): void {
     if (!this.initialized || !this.simProg) return;
 
     // Process any pending spawns into the read texture
@@ -304,6 +305,16 @@ export class ParticleSystem {
     gl.uniform2f(u['u_gravity']!, 0.0, -0.5);
     gl.uniform1f(u['u_damping']!, 0.98);
     gl.uniform1f(u['u_turbulence']!, turbulence * 0.3);
+
+    // Per-frequency band data (8 bark-scale bands)
+    if (bands && bands.length >= 8) {
+      gl.uniform4f(u['u_bands']!, bands[0], bands[1], bands[2], bands[3]);
+      gl.uniform4f(u['u_bandsHigh']!, bands[4], bands[5], bands[6], bands[7]);
+    } else {
+      // Fallback: derive from existing audio values
+      gl.uniform4f(u['u_bands']!, audioBass, audioBass * 0.8, turbulence * 0.5, turbulence);
+      gl.uniform4f(u['u_bandsHigh']!, 0.0, 0.0, 0.0, 0.0);
+    }
 
     // Disable blending for simulation (pure data pass)
     gl.disable(gl.BLEND);

@@ -4,6 +4,14 @@ export interface Note {
     duration: number;
     velocity: number;
     trackId: string;
+    articulation?: Articulation;
+}
+export type Articulation = 'normal' | 'staccato' | 'legato' | 'accent' | 'tenuto' | 'ghost';
+export type GrooveTemplate = 'straight' | 'jazz-swing' | 'funk' | 'rubato' | 'push' | 'drag';
+export interface TrackExpression {
+    grooveTemplate: GrooveTemplate;
+    phraseShaping: boolean;
+    dynamicSynthesis: boolean;
 }
 export type InstrumentType = 'piano' | 'strings' | 'bass' | 'synth' | 'drums' | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead' | 'brass' | 'woodwind' | 'marimba' | 'harp' | 'guitar' | 'sitar' | 'kalimba';
 export interface Track {
@@ -13,6 +21,7 @@ export interface Track {
     notes: Note[];
     muted: boolean;
     volume: number;
+    expression?: TrackExpression;
 }
 export interface KeySignature {
     root: string;
@@ -57,6 +66,7 @@ export interface AgentVisuals {
 }
 export type VisualizationType = 'julia' | 'mandelbrot' | 'domain-warp' | 'voronoi' | 'flow-field' | 'kaleidoscope' | 'reaction-diffusion';
 export type SectionType = 'intro' | 'verse' | 'chorus' | 'bridge' | 'outro' | 'drop' | 'breakdown' | 'buildup' | 'solo';
+export type VisualTransitionType = 'crossfade' | 'hard-cut' | 'zoom-punch' | 'pull-back' | 'flash-white' | 'flash-black' | 'bloom-burst' | 'ripple';
 export interface Section {
     id: string;
     name: string;
@@ -66,6 +76,7 @@ export interface Section {
     energyLevel: number;
     visualMode?: VisualizationType;
     visualTheme?: string;
+    transitionIn?: VisualTransitionType;
 }
 export type AutomatableParam = 'volume' | 'pan' | 'filterCutoff' | 'filterResonance' | 'reverbWet' | 'delayWet' | 'delayFeedback' | 'distortion' | 'chorusWet' | 'tempo';
 export type InterpolationMode = 'linear' | 'exponential' | 'step' | 'smooth';
@@ -79,6 +90,16 @@ export interface AutomationLane {
     trackId: string;
     param: AutomatableParam;
     points: AutomationPoint[];
+}
+export type EmotionalIntent = 'yearning' | 'triumphant' | 'melancholy' | 'playful' | 'mysterious' | 'resolving' | 'building' | 'serene' | 'urgent' | 'contemplative';
+export interface PhraseSpec {
+    id: string;
+    startBeat: number;
+    endBeat: number;
+    intent: EmotionalIntent;
+    tensionArc: [number, number];
+    targetResolution?: number;
+    breathAfter?: number;
 }
 export interface HarmonicEvent {
     chord: ChordSpec | RomanNumeral;
@@ -121,6 +142,7 @@ export interface CompositionBlueprint {
     motifs: Motif[];
     arrangement: ArrangementDirective[];
     visualNarrative: VisualDirective[];
+    phrases?: PhraseSpec[];
 }
 export interface CameraKeyframe {
     beat: number;
@@ -168,6 +190,7 @@ export interface GeneratedNote {
     startBeat: number;
     duration: number;
     velocity: number;
+    articulation?: Articulation;
 }
 export type BassStyle = 'walking' | 'root-fifth' | 'arpeggio' | 'pedal' | 'octave';
 export interface BassLineOptions {
@@ -298,7 +321,12 @@ export interface LayerSetupUpdateMessage {
     type: 'layer_setup_update';
     layerSetup: LayerSetup | null;
 }
-export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage | VisualizationModeMessage | BlueprintUpdateMessage | CameraPathUpdateMessage | LayerSetupUpdateMessage;
+export interface TransitionTriggerMessage {
+    type: 'transition_trigger';
+    transitionType: VisualTransitionType;
+    duration?: number;
+}
+export type WSMessage = StateUpdateMessage | PlaybackCommandMessage | BeatPositionMessage | CompositionListMessage | AgentVisualsUpdateMessage | ThemeUpdateMessage | VisualizationModeMessage | BlueprintUpdateMessage | CameraPathUpdateMessage | LayerSetupUpdateMessage | TransitionTriggerMessage;
 export type ChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'major7' | 'minor7' | 'dominant7' | 'sus2' | 'sus4';
 export interface ChordSpec {
     root: string;

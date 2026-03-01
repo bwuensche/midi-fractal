@@ -124,6 +124,11 @@ function main() {
     }
   });
 
+  // Wire transition trigger messages -> mapper transition engine
+  state.onTransitionTrigger((transitionType, duration) => {
+    mapper.triggerTransition(transitionType, duration);
+  });
+
   // Wire section-driven mode changes to renderer and controls
   mapper.onSectionModeChange((mode) => {
     renderer.setMode(mode);
@@ -165,7 +170,11 @@ function main() {
 
   // 8. Start render loop with mapper tick (single RAF loop)
   let lastTime = 0;
-  let currentAnalysis = { bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0 };
+  let currentAnalysis: import('./audio/analyzer').AudioAnalysis = {
+    bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0,
+    bands: [0, 0, 0, 0, 0, 0, 0, 0], bandOnsets: [false, false, false, false, false, false, false, false],
+    spectralFlatness: 0, spectralRolloff: 0, spectralFlux: 0,
+  };
   let currentDt = 0.016;
   let currentTime = 0;
 
@@ -184,6 +193,7 @@ function main() {
       currentAnalysis.bass,
       currentAnalysis.rms,
       currentAnalysis.mid,
+      currentAnalysis.bands,
     );
 
     // Render particles into postFBO with additive blending

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import type { Composition, Track, Note, InstrumentType, KeySignature, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section, CompositionBlueprint, HarmonicEvent, Motif, CameraPath, LayerSetup } from '@midi-fractal/shared';
+import type { Composition, Track, Note, InstrumentType, KeySignature, HistoryEntry, SavedCompositionInfo, AgentAvatar, FractalInfluence, AgentVisuals, AutomationLane, AutomationPoint, AutomatableParam, VisualizationType, Section, CompositionBlueprint, HarmonicEvent, Motif, CameraPath, LayerSetup, TrackExpression, PhraseSpec } from '@midi-fractal/shared';
 export declare class CompositionState extends EventEmitter {
     private composition;
     private currentTheme;
@@ -25,6 +25,7 @@ export declare class CompositionState extends EventEmitter {
     listCompositions(): SavedCompositionInfo[];
     muteTrack(trackId: string, muted: boolean): void;
     setTrackVolume(trackId: string, volume: number): void;
+    setTrackExpression(trackId: string, expression: Partial<TrackExpression>): TrackExpression;
     getAgentVisuals(): AgentVisuals;
     setTrackAvatar(trackId: string, avatar: Omit<AgentAvatar, 'trackId'>): void;
     setFractalInfluence(trackId: string, influence: Omit<FractalInfluence, 'trackId'>): void;
@@ -52,7 +53,11 @@ export declare class CompositionState extends EventEmitter {
         density: string;
         dynamic: string;
         energy: number;
+        tension: number;
+        activePhrases: PhraseSpec[];
     };
+    addPhrase(phrase: Omit<PhraseSpec, 'id'>): PhraseSpec;
+    getPhrases(): PhraseSpec[];
     replaceNotesInRange(trackId: string, startBeat: number, endBeat: number, newNotes: Omit<Note, 'trackId'>[]): Note[];
     getCameraPath(): CameraPath | undefined;
     setCameraPath(path: CameraPath): void;
@@ -61,5 +66,6 @@ export declare class CompositionState extends EventEmitter {
     setLayerSetup(setup: LayerSetup): void;
     clearLayerSetup(): void;
     private generateSectionsFromBlueprint;
+    private autoAssignTransitions;
 }
 //# sourceMappingURL=state.d.ts.map

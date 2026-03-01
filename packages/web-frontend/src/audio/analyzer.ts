@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 
 export interface AudioAnalysis {
+  // ── Existing fields (kept for backwards compat) ──
   bass: number;        // 20-250Hz energy, normalized 0-1
   mid: number;         // 250-2kHz energy, normalized 0-1
   high: number;        // 2k-20kHz energy, normalized 0-1
@@ -9,7 +10,30 @@ export interface AudioAnalysis {
   isBeat: boolean;     // Beat detected this frame
   beatStrength: number; // 0-1 beat intensity
   spectralCentroid: number; // Normalized 0-1 (low=dark, high=bright)
+
+  // ── New fields ──
+  bands: number[];     // 8 bark-scale perceptual bands, each 0-1
+  bandOnsets: boolean[]; // Per-band onset detection (8 booleans)
+  spectralFlatness: number; // 0-1: 0=tonal (pitched), 1=noisy (drums/noise)
+  spectralRolloff: number;  // 0-1: frequency below which 85% of energy lies
+  spectralFlux: number;     // 0-1: rate of spectral change
 }
+
+// 8 bark-scale perceptual frequency bands (Hz ranges)
+const BARK_BANDS: [number, number][] = [
+  [0, 100],       // Band 0: sub-bass
+  [100, 200],     // Band 1: bass
+  [200, 400],     // Band 2: low-mid
+  [400, 800],     // Band 3: mid
+  [800, 1600],    // Band 4: upper-mid
+  [1600, 3200],   // Band 5: presence
+  [3200, 6400],   // Band 6: brilliance
+  [6400, 20000],  // Band 7: air
+];
+
+const FFT_SIZE = 1024;
+const NUM_BANDS = 8;
+const BAND_FLUX_HISTORY_LEN = 15;
 
 export class AudioAnalyzer {
   private fft: Tone.FFT;
@@ -18,12 +42,19 @@ export class AudioAnalyzer {
   private fluxHistory: number[] = [];
   private fluxThreshold = 0;
 
+  // Per-band onset detection state
+  private prevBandEnergy: number[] = new Array(NUM_BANDS).fill(0);
+  private bandFluxHistory: number[][] = Array.from({ length: NUM_BANDS }, () => []);
+
+  // Smoothed RMS with fast attack / slow release
+  private smoothedRms = 0;
+
   constructor() {
-    this.fft = new Tone.FFT(256);
+    this.fft = new Tone.FFT(FFT_SIZE);
     this.waveform = new Tone.Waveform(256);
     Tone.getDestination().connect(this.fft);
     Tone.getDestination().connect(this.waveform);
-    this.prevSpectrum = new Float32Array(256);
+    this.prevSpectrum = new Float32Array(FFT_SIZE);
   }
 
   analyze(): AudioAnalysis {
@@ -31,11 +62,18 @@ export class AudioAnalyzer {
     const waveformData = this.waveform.getValue() as Float32Array;
 
     // Frequency bin resolution: sampleRate / fftSize
-    // At 44100Hz with 256 bins -> ~172Hz per bin
+    // At 44100Hz with 1024 bins -> ~43Hz per bin
     const sampleRate = Tone.getContext().sampleRate;
-    const binHz = sampleRate / 256;
+    const binHz = sampleRate / FFT_SIZE;
 
-    // Band energy extraction (dB values from FFT, convert to linear)
+    // Convert entire spectrum to linear power for reuse
+    const linearPower = new Float32Array(spectrum.length);
+    for (let i = 0; i < spectrum.length; i++) {
+      const linear = Math.pow(10, spectrum[i] / 20);
+      linearPower[i] = linear * linear;
+    }
+
+    // ── Original 3-band energy (unchanged logic for backwards compat) ──
     let bassEnergy = 0;
     let midEnergy = 0;
     let highEnergy = 0;
@@ -44,9 +82,7 @@ export class AudioAnalyzer {
 
     for (let i = 0; i < spectrum.length; i++) {
       const freq = i * binHz;
-      // Convert dB to linear amplitude (FFT returns dB)
-      const linear = Math.pow(10, spectrum[i] / 20);
-      const power = linear * linear;
+      const power = linearPower[i];
 
       if (freq < 250) {
         bassEnergy += power;
@@ -65,7 +101,44 @@ export class AudioAnalyzer {
     const mid = Math.min(1, Math.sqrt(midEnergy) * 3);
     const high = Math.min(1, Math.sqrt(highEnergy) * 5);
 
-    // RMS from waveform
+    // ── 8 bark-scale perceptual bands ──
+    const bands = new Array(NUM_BANDS).fill(0);
+    const bandScaling = [6, 5, 4, 3.5, 3, 4, 5, 6]; // empirical per-band scaling
+
+    for (let b = 0; b < NUM_BANDS; b++) {
+      const [lo, hi] = BARK_BANDS[b];
+      let bandPower = 0;
+      for (let i = 0; i < spectrum.length; i++) {
+        const freq = i * binHz;
+        if (freq >= lo && freq < hi) {
+          bandPower += linearPower[i];
+        }
+      }
+      bands[b] = Math.min(1, Math.sqrt(bandPower) * bandScaling[b]);
+    }
+
+    // ── Per-band onset detection ──
+    const bandOnsets = new Array(NUM_BANDS).fill(false);
+    for (let b = 0; b < NUM_BANDS; b++) {
+      // Compute per-band flux (only positive differences = onsets)
+      const bandFlux = Math.max(0, bands[b] - this.prevBandEnergy[b]);
+
+      // Maintain per-band flux history
+      this.bandFluxHistory[b].push(bandFlux);
+      if (this.bandFluxHistory[b].length > BAND_FLUX_HISTORY_LEN) {
+        this.bandFluxHistory[b].shift();
+      }
+
+      // Per-band adaptive threshold
+      const avgBandFlux = this.bandFluxHistory[b].reduce((a, v) => a + v, 0) / this.bandFluxHistory[b].length;
+      const bandThreshold = avgBandFlux * 1.5 + 0.02;
+
+      bandOnsets[b] = bandFlux > bandThreshold;
+
+      this.prevBandEnergy[b] = bands[b];
+    }
+
+    // ── RMS from waveform with fast attack / slow release ──
     let sumSquares = 0;
     let peakVal = 0;
     for (let i = 0; i < waveformData.length; i++) {
@@ -73,14 +146,59 @@ export class AudioAnalyzer {
       sumSquares += v * v;
       peakVal = Math.max(peakVal, Math.abs(v));
     }
-    const rms = Math.min(1, Math.sqrt(sumSquares / waveformData.length) * 3);
+    const rawRms = Math.min(1, Math.sqrt(sumSquares / waveformData.length) * 3);
     const peak = Math.min(1, peakVal);
 
-    // Spectral centroid (normalized to 0-1 where 0=low, 1=high)
+    // Fast attack / slow release envelope
+    if (rawRms > this.smoothedRms) {
+      // Attack: ~5ms at 60fps
+      this.smoothedRms = this.smoothedRms + (rawRms - this.smoothedRms) * 0.5;
+    } else {
+      // Release: ~300ms at 60fps
+      this.smoothedRms = this.smoothedRms + (rawRms - this.smoothedRms) * 0.02;
+    }
+    const rms = this.smoothedRms;
+
+    // ── Spectral centroid (normalized to 0-1 where 0=low, 1=high) ──
     const centroidHz = totalEnergy > 0.0001 ? weightedFreqSum / totalEnergy : 1000;
     const spectralCentroid = Math.min(1, Math.max(0, (centroidHz - 100) / 8000));
 
-    // Beat detection via spectral flux
+    // ── Spectral flatness ──
+    // Geometric mean / arithmetic mean of the power spectrum
+    // Use log domain to avoid underflow: exp(mean(log(x))) / mean(x)
+    let logSum = 0;
+    let linSum = 0;
+    let validBins = 0;
+    for (let i = 1; i < spectrum.length; i++) {
+      // Use linear power, clamped to avoid log(0)
+      const p = Math.max(linearPower[i], 1e-12);
+      logSum += Math.log(p);
+      linSum += p;
+      validBins++;
+    }
+    let spectralFlatness = 0;
+    if (validBins > 0 && linSum > 1e-12) {
+      const geometricMean = Math.exp(logSum / validBins);
+      const arithmeticMean = linSum / validBins;
+      spectralFlatness = Math.min(1, geometricMean / arithmeticMean);
+    }
+
+    // ── Spectral rolloff ──
+    // Find frequency bin where cumulative energy reaches 85% of total
+    let cumulativeEnergy = 0;
+    const rolloffTarget = totalEnergy * 0.85;
+    let rolloffBin = spectrum.length - 1;
+    for (let i = 0; i < spectrum.length; i++) {
+      cumulativeEnergy += linearPower[i];
+      if (cumulativeEnergy >= rolloffTarget) {
+        rolloffBin = i;
+        break;
+      }
+    }
+    // Normalize to 0-1 relative to Nyquist (half of spectrum bins)
+    const spectralRolloff = Math.min(1, rolloffBin / (spectrum.length - 1));
+
+    // ── Beat detection via spectral flux ──
     let flux = 0;
     for (let i = 0; i < spectrum.length; i++) {
       const diff = spectrum[i] - this.prevSpectrum[i];
@@ -98,7 +216,15 @@ export class AudioAnalyzer {
     const isBeat = flux > this.fluxThreshold && flux > 20;
     const beatStrength = isBeat ? Math.min(1, (flux - this.fluxThreshold) / (this.fluxThreshold + 1)) : 0;
 
-    return { bass, mid, high, rms, peak, isBeat, beatStrength, spectralCentroid };
+    // ── Spectral flux (normalized 0-1) ──
+    // Reuse the total positive flux computed above
+    const maxExpectedFlux = 500; // empirical upper bound for normalization
+    const spectralFlux = Math.min(1, flux / maxExpectedFlux);
+
+    return {
+      bass, mid, high, rms, peak, isBeat, beatStrength, spectralCentroid,
+      bands, bandOnsets, spectralFlatness, spectralRolloff, spectralFlux,
+    };
   }
 
   dispose(): void {

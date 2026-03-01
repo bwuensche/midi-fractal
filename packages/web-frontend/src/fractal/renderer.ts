@@ -8,6 +8,7 @@ import kaleidoscopeSrc from './shaders/kaleidoscope.glsl';
 import rdRenderSrc from './shaders/reaction-diffusion-render.glsl';
 import rdSimSrc from './shaders/reaction-diffusion-sim.glsl';
 import postProcessSrc from './shaders/post-process.glsl';
+import bloomBlurSrc from './shaders/bloom-blur.glsl';
 import compositeSrc from './shaders/composite.glsl';
 import type { VisualizationType } from '../types';
 
@@ -37,6 +38,13 @@ export interface FractalParams {
   bloomIntensity?: number;
   vignetteStrength?: number;
   chromaticAmount?: number;
+  trailAmount?: number;       // 0-0.85, motion trail persistence
+  anamorphicStreak?: number;  // 0-1, horizontal bloom streak
+  // Visual transition params
+  flashColor?: [number, number, number];
+  flashIntensity?: number;
+  rippleCenter?: [number, number];
+  rippleAmount?: number;
   // Layer compositing params (optional - only used when dual-layer active)
   layerSetup?: {
     layer0Mode: VisualizationType;
@@ -82,6 +90,17 @@ export class FractalRenderer {
   private postTexture: WebGLTexture | null = null;
   private postProgram: ProgramInfo | null = null;
   private postInitialized: boolean = false;
+
+  // Multi-pass Kawase bloom FBOs (4 levels: 1/2, 1/4, 1/8, 1/16)
+  private bloomFBOs: WebGLFramebuffer[] = [];
+  private bloomTextures: WebGLTexture[] = [];
+  private bloomProgram: ProgramInfo | null = null;
+  private bloomInitialized: boolean = false;
+
+  // Feedback FBO for motion trails
+  private feedbackFBO: WebGLFramebuffer | null = null;
+  private feedbackTexture: WebGLTexture | null = null;
+  private feedbackInitialized: boolean = false;
 
   // Multi-layer compositing FBO state
   private layerFBOs: WebGLFramebuffer[] = [];
@@ -207,6 +226,18 @@ export class FractalRenderer {
     if (this.postInitialized) {
       this.cleanupPostProcessing();
       this.initPostProcessing();
+    }
+
+    // Recreate bloom FBOs on resize
+    if (this.bloomInitialized) {
+      this.cleanupBloom();
+      this.initBloom();
+    }
+
+    // Recreate feedback FBO on resize
+    if (this.feedbackInitialized) {
+      this.cleanupFeedback();
+      this.initFeedback();
     }
 
     // Recreate layer compositing FBOs on resize
@@ -350,9 +381,12 @@ export class FractalRenderer {
 
     const uniforms: Record<string, WebGLUniformLocation | null> = {};
     const postUniformNames = [
-      'u_scene', 'u_resolution', 'u_time',
+      'u_scene', 'u_bloom', 'u_feedback', 'u_resolution', 'u_time',
       'u_bloomIntensity', 'u_vignetteStrength', 'u_chromaticAmount',
       'u_audioBass', 'u_audioEnergy',
+      'u_trailAmount', 'u_anamorphicStreak',
+      'u_flashColor', 'u_flashIntensity',
+      'u_rippleCenter', 'u_rippleAmount',
     ];
     for (const name of postUniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -384,6 +418,15 @@ export class FractalRenderer {
     const gl = this.gl;
     if (!this.postProgram || !this.postTexture) return;
 
+    // Run multi-pass bloom to generate bloom texture
+    this.renderBloom();
+
+    // Initialize feedback FBO lazily
+    if (!this.feedbackInitialized) {
+      this.initFeedback();
+    }
+
+    // Render post-process to screen
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
 
@@ -395,12 +438,31 @@ export class FractalRenderer {
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-    // Bind scene texture
+    // Bind scene texture (unit 0)
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
 
+    // Bind bloom texture (unit 1) — use the 1/4 res blur for wide glow
+    gl.activeTexture(gl.TEXTURE1);
+    if (this.bloomTextures.length > 1) {
+      gl.bindTexture(gl.TEXTURE_2D, this.bloomTextures[1]);
+    } else {
+      // Fallback: bind scene texture if bloom not ready
+      gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+    }
+
+    // Bind feedback texture (unit 2)
+    gl.activeTexture(gl.TEXTURE2);
+    if (this.feedbackTexture) {
+      gl.bindTexture(gl.TEXTURE_2D, this.feedbackTexture);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+    }
+
     const u = this.postProgram.uniforms;
     gl.uniform1i(u['u_scene']!, 0);
+    gl.uniform1i(u['u_bloom']!, 1);
+    gl.uniform1i(u['u_feedback']!, 2);
     gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
     gl.uniform1f(u['u_time']!, this.params.time);
     gl.uniform1f(u['u_bloomIntensity']!, this.params.bloomIntensity ?? 0.15);
@@ -408,14 +470,261 @@ export class FractalRenderer {
     gl.uniform1f(u['u_chromaticAmount']!, this.params.chromaticAmount ?? 0.0);
     gl.uniform1f(u['u_audioBass']!, this.params.audioBass ?? 0);
     gl.uniform1f(u['u_audioEnergy']!, this.params.audioEnergy ?? 0);
+    gl.uniform1f(u['u_trailAmount']!, this.params.trailAmount ?? 0);
+    gl.uniform1f(u['u_anamorphicStreak']!, this.params.anamorphicStreak ?? 0);
+
+    // Flash/ripple uniforms (driven by transition engine)
+    gl.uniform3f(u['u_flashColor']!,
+      this.params.flashColor?.[0] ?? 1.0,
+      this.params.flashColor?.[1] ?? 1.0,
+      this.params.flashColor?.[2] ?? 1.0);
+    gl.uniform1f(u['u_flashIntensity']!, this.params.flashIntensity ?? 0.0);
+    gl.uniform2f(u['u_rippleCenter']!,
+      this.params.rippleCenter?.[0] ?? 0.5,
+      this.params.rippleCenter?.[1] ?? 0.5);
+    gl.uniform1f(u['u_rippleAmount']!, this.params.rippleAmount ?? 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Reset active texture to unit 0
+    gl.activeTexture(gl.TEXTURE0);
+
+    // Copy the rendered result to feedback FBO for motion trails
+    this.copyToFeedback();
   }
 
-  updatePostParams(params: { bloomIntensity?: number; vignetteStrength?: number; chromaticAmount?: number }) {
+  updatePostParams(params: {
+    bloomIntensity?: number;
+    vignetteStrength?: number;
+    chromaticAmount?: number;
+    trailAmount?: number;
+    anamorphicStreak?: number;
+    flashColor?: [number, number, number];
+    flashIntensity?: number;
+    rippleCenter?: [number, number];
+    rippleAmount?: number;
+  }) {
     if (params.bloomIntensity !== undefined) this.params.bloomIntensity = params.bloomIntensity;
     if (params.vignetteStrength !== undefined) this.params.vignetteStrength = params.vignetteStrength;
     if (params.chromaticAmount !== undefined) this.params.chromaticAmount = params.chromaticAmount;
+    if (params.trailAmount !== undefined) this.params.trailAmount = params.trailAmount;
+    if (params.anamorphicStreak !== undefined) this.params.anamorphicStreak = params.anamorphicStreak;
+    if (params.flashColor !== undefined) this.params.flashColor = params.flashColor;
+    if (params.flashIntensity !== undefined) this.params.flashIntensity = params.flashIntensity;
+    if (params.rippleCenter !== undefined) this.params.rippleCenter = params.rippleCenter;
+    if (params.rippleAmount !== undefined) this.params.rippleAmount = params.rippleAmount;
+  }
+
+  // ── Multi-pass Kawase Bloom Infrastructure ─────────────────
+
+  private initBloom(): void {
+    const gl = this.gl;
+    const baseWidth = this.canvas.width;
+    const baseHeight = this.canvas.height;
+
+    // Create 4 FBO/texture pairs at decreasing resolutions: 1/2, 1/4, 1/8, 1/16
+    for (let i = 0; i < 4; i++) {
+      const scale = Math.pow(2, i + 1);
+      const w = Math.max(1, Math.floor(baseWidth / scale));
+      const h = Math.max(1, Math.floor(baseHeight / scale));
+
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      this.bloomTextures.push(tex);
+      this.bloomFBOs.push(fbo);
+    }
+
+    // Compile bloom blur program
+    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+    const fs = this.createShader(gl.FRAGMENT_SHADER, bloomBlurSrc);
+    const program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
+      throw new Error(`Bloom blur program link error: ${info}`);
+    }
+
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    for (const name of ['u_texture', 'u_texelSize', 'u_offset']) {
+      uniforms[name] = gl.getUniformLocation(program, name);
+    }
+
+    this.bloomProgram = { program, uniforms };
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.bloomInitialized = true;
+  }
+
+  private cleanupBloom(): void {
+    const gl = this.gl;
+    for (const fbo of this.bloomFBOs) {
+      gl.deleteFramebuffer(fbo);
+    }
+    for (const tex of this.bloomTextures) {
+      gl.deleteTexture(tex);
+    }
+    this.bloomFBOs = [];
+    this.bloomTextures = [];
+    if (this.bloomProgram) {
+      gl.deleteProgram(this.bloomProgram.program);
+      this.bloomProgram = null;
+    }
+    this.bloomInitialized = false;
+  }
+
+  private renderBloom(): void {
+    const gl = this.gl;
+    if (!this.postTexture) return;
+
+    // Initialize bloom FBOs lazily
+    if (!this.bloomInitialized) {
+      this.initBloom();
+    }
+
+    if (!this.bloomProgram || this.bloomFBOs.length < 4) return;
+
+    gl.useProgram(this.bloomProgram.program);
+
+    // Rebind vertex buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    const posLoc = gl.getAttribLocation(this.bloomProgram.program, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const u = this.bloomProgram.uniforms;
+    gl.uniform1i(u['u_texture']!, 0);
+
+    const baseWidth = this.canvas.width;
+    const baseHeight = this.canvas.height;
+
+    // Kawase blur offsets for progressively wider blur
+    const offsets = [0.5, 1.5, 2.5, 3.5];
+
+    // Source texture for first pass is the scene (postTexture)
+    let srcTexture = this.postTexture;
+
+    for (let i = 0; i < 4; i++) {
+      const scale = Math.pow(2, i + 1);
+      const w = Math.max(1, Math.floor(baseWidth / scale));
+      const h = Math.max(1, Math.floor(baseHeight / scale));
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFBOs[i]);
+      gl.viewport(0, 0, w, h);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, srcTexture);
+
+      gl.uniform2f(u['u_texelSize']!, 1.0 / w, 1.0 / h);
+      gl.uniform1f(u['u_offset']!, offsets[i]);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // Each subsequent pass reads from the previous pass's output
+      srcTexture = this.bloomTextures[i];
+    }
+
+    // Restore viewport and framebuffer state
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  // ── Feedback FBO Infrastructure (Motion Trails) ───────────
+
+  private initFeedback(): void {
+    const gl = this.gl;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // Initialize to black so first frame doesn't have garbage
+    const black = new Uint8Array(width * height * 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, black);
+
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    this.feedbackTexture = tex;
+    this.feedbackFBO = fbo;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.feedbackInitialized = true;
+  }
+
+  private cleanupFeedback(): void {
+    const gl = this.gl;
+    if (this.feedbackFBO) {
+      gl.deleteFramebuffer(this.feedbackFBO);
+      this.feedbackFBO = null;
+    }
+    if (this.feedbackTexture) {
+      gl.deleteTexture(this.feedbackTexture);
+      this.feedbackTexture = null;
+    }
+    this.feedbackInitialized = false;
+  }
+
+  /**
+   * Copy the current screen contents (from postTexture after post-process)
+   * to the feedback FBO for use as the previous frame in the next render.
+   * We re-render the postTexture to the feedback FBO using the bloom program
+   * with offset 0 (effectively a copy pass).
+   */
+  private copyToFeedback(): void {
+    const gl = this.gl;
+    if (!this.feedbackFBO || !this.feedbackTexture || !this.postTexture) return;
+    if (!this.bloomProgram) return;
+
+    // Use bloom program as a simple copy pass (offset=0 averages 4 identical samples = copy)
+    gl.useProgram(this.bloomProgram.program);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    const posLoc = gl.getAttribLocation(this.bloomProgram.program, 'a_position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.feedbackFBO);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+
+    const u = this.bloomProgram.uniforms;
+    gl.uniform1i(u['u_texture']!, 0);
+    gl.uniform2f(u['u_texelSize']!, 1.0 / this.canvas.width, 1.0 / this.canvas.height);
+    gl.uniform1f(u['u_offset']!, 0.0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Restore
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   // ── Multi-Layer Compositing Infrastructure ─────────────────
@@ -791,6 +1100,8 @@ export class FractalRenderer {
   destroy() {
     this.stopLoop();
     this.cleanupReactionDiffusion();
+    this.cleanupBloom();
+    this.cleanupFeedback();
     this.cleanupLayerCompositing();
     this.cleanupPostProcessing();
     window.removeEventListener('resize', this.resizeListener);
