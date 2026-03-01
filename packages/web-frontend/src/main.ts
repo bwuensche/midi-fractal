@@ -9,6 +9,7 @@ import { SanskritLayer } from './ui/sanskrit-layer';
 import { MixerPanel } from './ui/mixer-panel';
 import { ParticleSystem } from './particles/particle-system';
 import { NoteEmitter } from './particles/note-emitter';
+import { NowPlayingBar } from './ui/now-playing';
 import type { VisualizationType } from './types';
 
 const VIZ_MODES: VisualizationType[] = [
@@ -40,7 +41,11 @@ function main() {
   // 4d. Create track mixer panel
   const mixerPanel = new MixerPanel();
 
-  // 4e. Create GPU particle system and note emitter
+  // 4e. Create now playing bar
+  const nowPlayingEl = document.getElementById('now-playing')!;
+  const nowPlaying = new NowPlayingBar(nowPlayingEl);
+
+  // 4f. Create GPU particle system and note emitter
   const particleSystem = new ParticleSystem(renderer.getGL());
   const noteEmitter = new NoteEmitter();
   try {
@@ -80,6 +85,7 @@ function main() {
     sanskritLayer.updateComposition(composition);
     mixerPanel.updateComposition(composition);
     noteEmitter.updateTracks(composition.tracks);
+    nowPlaying.setComposition(composition);
     // Sync auto-detected theme to text layer
     sanskritLayer.setTheme(mapper.getCurrentThemeId());
   });
@@ -142,16 +148,20 @@ function main() {
         player.play();
         playing = true;
         controls.updatePlayButton(true);
+        nowPlaying.setPlaying(true);
         break;
       case 'pause':
         player.pause();
         playing = false;
         controls.updatePlayButton(false);
+        nowPlaying.setPlaying(false);
         break;
       case 'stop':
         player.stop();
         playing = false;
         controls.updatePlayButton(false);
+        nowPlaying.setPlaying(false);
+        nowPlaying.updateProgress(1);
         break;
     }
   });
@@ -224,9 +234,23 @@ function main() {
     renderer.updateUniforms(params);
     renderer.updatePostParams(mapper.getPostParams());
     renderer.render();
+
+    // Update now-playing progress from transport position
+    if (playing) {
+      nowPlaying.updateProgress(player.getCurrentBeat());
+    }
+
     requestAnimationFrame(renderLoop);
   }
   requestAnimationFrame(renderLoop);
+
+  // Wire seek from now-playing bar
+  nowPlaying.onSeek((beat) => {
+    player.seekToBeat(beat);
+    mapper.updateBeat(beat);
+    agentLayer.updateBeat(beat);
+    sanskritLayer.updateBeat(beat);
+  });
 
   // 9. Set up controls UI
   const controlsEl = document.getElementById('controls')!;
@@ -235,14 +259,18 @@ function main() {
       if (playing) {
         player.pause();
         playing = false;
+        nowPlaying.setPlaying(false);
       } else {
         player.play();
         playing = true;
+        nowPlaying.setPlaying(true);
       }
     },
     onStop() {
       player.stop();
       playing = false;
+      nowPlaying.setPlaying(false);
+      nowPlaying.updateProgress(1);
     },
     onCycleMode() {
       const current = renderer.getMode();

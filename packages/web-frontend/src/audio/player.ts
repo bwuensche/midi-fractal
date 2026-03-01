@@ -219,6 +219,20 @@ export class AudioPlayer {
     });
   }
 
+  seekToBeat(beat: number) {
+    const zeroBased = Math.max(0, beat - 1);
+    const bars = Math.floor(zeroBased / 4);
+    const remainder = zeroBased - bars * 4;
+    Tone.getTransport().position = `${bars}:${remainder}:0`;
+  }
+
+  getCurrentBeat(): number {
+    const pos = Tone.getTransport().position;
+    const parts = (pos as string).split(':');
+    const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
+    return totalBeat + 1;
+  }
+
   play() {
     Tone.getTransport().start();
   }
