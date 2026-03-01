@@ -194,7 +194,7 @@ export class PianoRoll {
         this.fitViewToNotes(track.notes);
       } else {
         // Default to middle of keyboard (around C4) when no notes
-        this.scrollY = -(PITCH_MAX - 72 - Math.floor(this.visiblePitchRows / 2));
+        this.scrollY = PITCH_MAX - 72 - Math.floor(this.visiblePitchRows / 2);
         this.scrollX = 0;
       }
     } else {
@@ -282,7 +282,7 @@ export class PianoRoll {
     // scrollY is defined so that pitchToY(pitch) = (PITCH_MAX - pitch - scrollY) * KEY_HEIGHT
     // To center midPitch in the view: (PITCH_MAX - midPitch - scrollY) * KEY_HEIGHT = canvasH / 2
     // => scrollY = PITCH_MAX - midPitch - (canvasH / 2) / KEY_HEIGHT
-    this.scrollY = -(PITCH_MAX - midPitch - visRows / 2);
+    this.scrollY = PITCH_MAX - midPitch - visRows / 2;
     this.clampScroll();
 
     // Reset horizontal scroll to start
@@ -292,8 +292,8 @@ export class PianoRoll {
   private clampScroll(): void {
     // Vertical: keep the view within the pitch range
     const visRows = this.visiblePitchRows || 30;
-    const maxScrollY = 0;
-    const minScrollY = -(PITCH_RANGE - visRows + 1);
+    const minScrollY = 0;  // can't scroll above C7
+    const maxScrollY = Math.max(0, PITCH_RANGE - visRows + 1);  // can scroll down to C1
     this.scrollY = Math.max(minScrollY, Math.min(maxScrollY, this.scrollY));
 
     // Horizontal: keep within [0, totalBeats - visible beats]
@@ -689,7 +689,7 @@ export class PianoRoll {
       this.scrollX += e.deltaY / this.beatWidth;
     } else {
       // Vertical scroll
-      this.scrollY -= e.deltaY / KEY_HEIGHT;
+      this.scrollY += e.deltaY / KEY_HEIGHT;
     }
 
     this.clampScroll();
