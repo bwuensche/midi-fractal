@@ -15,6 +15,7 @@ export interface EditorCallbacks {
   onSave: (name: string) => void;
   isPlaying: () => boolean;
   onSoloChange: (soloIds: Set<string>) => void;
+  onLoopChange: (start: number | null, end: number | null) => void;
 }
 
 export class EditorPage {
@@ -219,6 +220,11 @@ export class EditorPage {
       if (this.callbacks) this.callbacks.onSoloChange(soloIds);
     });
 
+    // Wire loop region changes from piano roll
+    this.pianoRoll.onLoopChange((start, end) => {
+      if (this.callbacks) this.callbacks.onLoopChange(start, end);
+    });
+
     // Wire state updates
     this.state.onStateUpdate((comp) => this.onCompositionUpdate(comp));
     this.state.onCompositionList((list) => this.songBrowser.updateList(list));
@@ -262,6 +268,11 @@ export class EditorPage {
     if (!this.playBtn) return;
     this.playBtn.textContent = isPlaying ? '\u23F8' : '\u25B6';
     this.playBtn.classList.toggle('playing', isPlaying);
+    this.pianoRoll?.setPlaying(isPlaying);
+  }
+
+  updatePlayhead(beat: number): void {
+    this.pianoRoll?.setPlayheadBeat(beat);
   }
 
   getRightPanel(): HTMLElement {

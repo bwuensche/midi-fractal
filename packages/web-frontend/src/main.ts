@@ -105,6 +105,9 @@ function main() {
               player.setSoloTracks(soloIds, allTrackIds, mutedTrackIds);
             }
           },
+          onLoopChange(start, end) {
+            player.setLoop(start, end);
+          },
         });
       }
 
@@ -146,6 +149,7 @@ function main() {
     mapper.updateBeat(1);
     agentLayer.deactivateAll();
     sanskritLayer.updateBeat(1);
+    editorPage?.updatePlayhead(1);
   }
 
   // 5. Wire state updates -> mapper -> renderer
@@ -340,9 +344,11 @@ function main() {
     renderer.updatePostParams(mapper.getPostParams());
     renderer.render();
 
-    // Update now-playing progress from transport position
+    // Update now-playing progress and editor playhead from transport position
     if (playing) {
-      nowPlaying.updateProgress(player.getCurrentBeat());
+      const currentBeat = player.getCurrentBeat();
+      nowPlaying.updateProgress(currentBeat);
+      editorPage?.updatePlayhead(currentBeat);
     }
 
     requestAnimationFrame(renderLoop);
@@ -355,6 +361,7 @@ function main() {
     mapper.updateBeat(beat);
     agentLayer.updateBeat(beat);
     sanskritLayer.updateBeat(beat);
+    editorPage?.updatePlayhead(beat);
   });
 
   // 9. Set up controls UI

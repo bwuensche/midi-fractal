@@ -26,6 +26,8 @@ export class AudioPlayer {
   private scheduledEvents: number[] = [];
   private beatEvent: number | null = null;
   private automationEvent: number | null = null;
+  private loopStartBeat: number | null = null;
+  private loopEndBeat: number | null = null;
 
   constructor() {
     this.effects = new EffectsManager();
@@ -234,6 +236,13 @@ export class AudioPlayer {
   }
 
   play() {
+    // If loop is active and current position is outside loop range, seek to loop start
+    if (this.loopStartBeat !== null && this.loopEndBeat !== null) {
+      const current = this.getCurrentBeat();
+      if (current < this.loopStartBeat || current >= this.loopEndBeat) {
+        this.seekToBeat(this.loopStartBeat);
+      }
+    }
     Tone.getTransport().start();
   }
 
@@ -252,6 +261,32 @@ export class AudioPlayer {
 
   onNote(cb: NoteCallback) {
     this.noteCallbacks.push(cb);
+  }
+
+  setLoop(startBeat: number | null, endBeat: number | null): void {
+    const transport = Tone.getTransport();
+    if (startBeat === null || endBeat === null) {
+      transport.loop = false;
+      this.loopStartBeat = null;
+      this.loopEndBeat = null;
+      return;
+    }
+
+    this.loopStartBeat = startBeat;
+    this.loopEndBeat = endBeat;
+
+    // Convert 1-based beats to transport time
+    // Beat 1 = 0:0:0, Beat 5 = 1:0:0, etc.
+    const startZero = Math.max(0, startBeat - 1);
+    const endZero = Math.max(0, endBeat - 1);
+    const startBars = Math.floor(startZero / 4);
+    const startRemainder = startZero - startBars * 4;
+    const endBars = Math.floor(endZero / 4);
+    const endRemainder = endZero - endBars * 4;
+
+    transport.loopStart = `${startBars}:${startRemainder}:0`;
+    transport.loopEnd = `${endBars}:${endRemainder}:0`;
+    transport.loop = true;
   }
 
   setSoloTracks(soloIds: Set<string>, allTrackIds: string[], mutedTrackIds: Set<string>) {

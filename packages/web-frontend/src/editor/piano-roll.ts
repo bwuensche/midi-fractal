@@ -6,6 +6,7 @@ const PITCH_RANGE = PITCH_MAX - PITCH_MIN;
 const KEY_HEIGHT = 10;
 const BEAT_WIDTH = 40;
 const PIANO_KEY_WIDTH = 36;
+const RULER_HEIGHT = 20;
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#
@@ -41,6 +42,18 @@ export class PianoRoll {
   private selectedNotes = new Set<number>(); // note indices
   private playheadBeat = 1;
   private totalBeats = 64;
+
+  // Playback state
+  private isPlaying = false;
+  private autoFollow = true;
+  private lastPlayheadX = 0;
+
+  // Loop region
+  private loopStartBeat: number | null = null;
+  private loopEndBeat: number | null = null;
+  private isSettingLoop = false;
+  private loopDragStartBeat = 0;
+  private loopChangeCallbacks: ((start: number | null, end: number | null) => void)[] = [];
 
   // Interaction
   private drag: DragState | null = null;
@@ -170,14 +183,25 @@ export class PianoRoll {
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
 
-    // Key handler for delete — only when piano roll tab is visible
+    // Document-level mouseup to finalize loop drag even if released outside canvas
+    document.addEventListener('mouseup', (e) => {
+      if (this.isSettingLoop) {
+        this.onMouseUp(e);
+      }
+    });
+
+    // Key handler for delete and escape — only when piano roll tab is visible
     document.addEventListener('keydown', (e) => {
+      if (this.container.offsetParent === null) return; // hidden tab
+      if (document.activeElement !== this.canvas && document.activeElement !== document.body) return;
+
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.selectedNotes.size > 0 && this.track) {
-        if (this.container.offsetParent === null) return; // hidden tab
-        if (document.activeElement === this.canvas || document.activeElement === document.body) {
-          e.preventDefault();
-          this.deleteSelectedNotes();
-        }
+        e.preventDefault();
+        this.deleteSelectedNotes();
+      }
+
+      if (e.key === 'Escape' && (this.loopStartBeat !== null || this.loopEndBeat !== null)) {
+        this.clearLoop();
       }
     });
 
@@ -236,7 +260,60 @@ export class PianoRoll {
 
   setPlayheadBeat(beat: number): void {
     this.playheadBeat = beat;
+
+    // Skip redraw if tab not visible
+    if (this.container.offsetParent === null) return;
+
+    // Throttle: only redraw if playhead moved >= 0.5px on screen
+    const newX = this.beatToX(beat);
+    if (Math.abs(newX - this.lastPlayheadX) < 0.5) return;
+    this.lastPlayheadX = newX;
+
+    if (this.isPlaying && this.autoFollow) {
+      this.autoScrollToPlayhead();
+    }
+
     this.draw();
+  }
+
+  setPlaying(playing: boolean): void {
+    this.isPlaying = playing;
+    if (playing) {
+      this.autoFollow = true;
+    }
+  }
+
+  onLoopChange(cb: (start: number | null, end: number | null) => void): void {
+    this.loopChangeCallbacks.push(cb);
+  }
+
+  private emitLoopChange(): void {
+    for (const cb of this.loopChangeCallbacks) {
+      cb(this.loopStartBeat, this.loopEndBeat);
+    }
+  }
+
+  clearLoop(): void {
+    this.loopStartBeat = null;
+    this.loopEndBeat = null;
+    this.emitLoopChange();
+    this.draw();
+  }
+
+  private autoScrollToPlayhead(): void {
+    const playheadX = this.beatToX(this.playheadBeat);
+    const rightThreshold = PIANO_KEY_WIDTH + this.gridW * 0.75;
+    const leftThreshold = PIANO_KEY_WIDTH + this.gridW * 0.10;
+
+    if (playheadX > rightThreshold || playheadX < leftThreshold) {
+      // Re-center: put playhead at 25% of visible grid
+      const targetX = PIANO_KEY_WIDTH + this.gridW * 0.25;
+      // beatToX(beat) = PIANO_KEY_WIDTH + (beat - 1 - scrollX) * beatWidth
+      // targetX = PIANO_KEY_WIDTH + (playheadBeat - 1 - newScrollX) * beatWidth
+      // newScrollX = playheadBeat - 1 - (targetX - PIANO_KEY_WIDTH) / beatWidth
+      this.scrollX = this.playheadBeat - 1 - (targetX - PIANO_KEY_WIDTH) / this.beatWidth;
+      this.clampScroll();
+    }
   }
 
   updateTrack(track: Track): void {
@@ -264,17 +341,17 @@ export class PianoRoll {
   private get canvasH(): number { return this.canvas.height / (window.devicePixelRatio || 1); }
   private get beatWidth(): number { return BEAT_WIDTH * this.zoomX; }
   private get gridW(): number { return this.canvasW - PIANO_KEY_WIDTH; }
-  private get gridH(): number { return this.canvasH; }
-  private get visiblePitchRows(): number { return Math.floor(this.canvasH / KEY_HEIGHT); }
+  private get gridH(): number { return this.canvasH - RULER_HEIGHT; }
+  private get visiblePitchRows(): number { return Math.floor((this.canvasH - RULER_HEIGHT) / KEY_HEIGHT); }
 
   // Convert pitch to Y position (higher pitches at top)
   private pitchToY(pitch: number): number {
-    return (PITCH_MAX - pitch - this.scrollY) * KEY_HEIGHT;
+    return RULER_HEIGHT + (PITCH_MAX - pitch - this.scrollY) * KEY_HEIGHT;
   }
 
   // Convert Y position to pitch
   private yToPitch(y: number): number {
-    return Math.floor(PITCH_MAX - (y / KEY_HEIGHT) - this.scrollY);
+    return Math.floor(PITCH_MAX - ((y - RULER_HEIGHT) / KEY_HEIGHT) - this.scrollY);
   }
 
   // Convert beat to X position
@@ -348,19 +425,101 @@ export class PianoRoll {
     ctx.fillStyle = 'rgba(5, 8, 16, 0.9)';
     ctx.fillRect(0, 0, w, h);
 
-    // Draw grid
+    // Draw order: ruler -> grid -> loop overlay -> notes -> playhead -> piano keys
+    this.drawRuler();
     this.drawGrid();
+    this.drawLoopOverlay();
 
-    // Draw notes
     if (this.track) {
       this.drawNotes();
     }
 
-    // Draw playhead
     this.drawPlayhead();
-
-    // Draw piano keys
     this.drawPianoKeys();
+  }
+
+  private drawRuler(): void {
+    const ctx = this.ctx;
+    const w = this.canvasW;
+
+    // Background strip
+    ctx.fillStyle = 'rgba(10, 14, 28, 0.6)';
+    ctx.fillRect(PIANO_KEY_WIDTH, 0, w - PIANO_KEY_WIDTH, RULER_HEIGHT);
+
+    // Beat ticks and measure numbers
+    const startBeat = Math.max(1, Math.floor(this.scrollX));
+    const endBeat = Math.ceil(this.scrollX + this.gridW / this.beatWidth) + 1;
+
+    for (let beat = startBeat; beat <= Math.min(endBeat, this.totalBeats); beat++) {
+      const x = this.beatToX(beat);
+      if (x < PIANO_KEY_WIDTH || x > w) continue;
+
+      const isMeasure = (beat - 1) % 4 === 0;
+      ctx.strokeStyle = isMeasure
+        ? 'rgba(196, 164, 65, 0.4)'
+        : 'rgba(196, 164, 65, 0.12)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, isMeasure ? RULER_HEIGHT * 0.3 : RULER_HEIGHT * 0.6);
+      ctx.lineTo(x, RULER_HEIGHT);
+      ctx.stroke();
+
+      if (isMeasure) {
+        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.font = '9px "Cormorant Garamond", serif';
+        ctx.fillText(String(beat), x + 3, 11);
+      }
+    }
+
+    // Bottom border
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PIANO_KEY_WIDTH, RULER_HEIGHT);
+    ctx.lineTo(w, RULER_HEIGHT);
+    ctx.stroke();
+  }
+
+  private drawLoopOverlay(): void {
+    if (this.loopStartBeat === null || this.loopEndBeat === null) return;
+
+    const ctx = this.ctx;
+    const x1 = Math.max(PIANO_KEY_WIDTH, this.beatToX(this.loopStartBeat));
+    const x2 = Math.min(this.canvasW, this.beatToX(this.loopEndBeat));
+    if (x2 <= x1) return;
+
+    // Grid area highlight
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.06)';
+    ctx.fillRect(x1, RULER_HEIGHT, x2 - x1, this.canvasH - RULER_HEIGHT);
+
+    // Ruler area highlight (brighter)
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.15)';
+    ctx.fillRect(x1, 0, x2 - x1, RULER_HEIGHT);
+
+    // Edge lines
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.lineWidth = 1;
+    for (const ex of [x1, x2]) {
+      if (ex > PIANO_KEY_WIDTH && ex < this.canvasW) {
+        ctx.beginPath();
+        ctx.moveTo(ex, 0);
+        ctx.lineTo(ex, this.canvasH);
+        ctx.stroke();
+      }
+    }
+
+    // Edge markers (small triangles at ruler bottom)
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.6)';
+    for (const ex of [x1, x2]) {
+      if (ex > PIANO_KEY_WIDTH && ex < this.canvasW) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 3, RULER_HEIGHT);
+        ctx.lineTo(ex + 3, RULER_HEIGHT);
+        ctx.lineTo(ex, RULER_HEIGHT - 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   }
 
   private drawGrid(): void {
@@ -371,7 +530,7 @@ export class PianoRoll {
     // Horizontal lines (pitch rows)
     for (let pitch = PITCH_MIN; pitch <= PITCH_MAX; pitch++) {
       const y = this.pitchToY(pitch);
-      if (y < 0 || y > h) continue;
+      if (y < RULER_HEIGHT || y > h) continue;
 
       // Alternate row colors for black vs white keys
       const isBlack = BLACK_KEYS.has(pitch % 12);
@@ -411,16 +570,9 @@ export class PianoRoll {
         : 'rgba(196, 164, 65, 0.05)';
       ctx.lineWidth = isMeasure ? 1 : 0.5;
       ctx.beginPath();
-      ctx.moveTo(x, 0);
+      ctx.moveTo(x, RULER_HEIGHT);
       ctx.lineTo(x, h);
       ctx.stroke();
-
-      // Beat number at top
-      if (isMeasure) {
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.3)';
-        ctx.font = '9px "Cormorant Garamond", serif';
-        ctx.fillText(String(beat), x + 3, 10);
-      }
     }
   }
 
@@ -430,13 +582,17 @@ export class PianoRoll {
 
     // Piano key background
     ctx.fillStyle = 'rgba(5, 8, 16, 0.95)';
-    ctx.fillRect(0, 0, PIANO_KEY_WIDTH, h);
+    ctx.fillRect(0, RULER_HEIGHT, PIANO_KEY_WIDTH, h - RULER_HEIGHT);
+
+    // Corner piece (top-left above piano keys, beside ruler)
+    ctx.fillStyle = 'rgba(5, 8, 16, 0.95)';
+    ctx.fillRect(0, 0, PIANO_KEY_WIDTH, RULER_HEIGHT);
 
     // Border
     ctx.strokeStyle = 'rgba(196, 164, 65, 0.1)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(PIANO_KEY_WIDTH, 0);
+    ctx.moveTo(PIANO_KEY_WIDTH, RULER_HEIGHT);
     ctx.lineTo(PIANO_KEY_WIDTH, h);
     ctx.stroke();
 
@@ -508,21 +664,40 @@ export class PianoRoll {
     if (x < PIANO_KEY_WIDTH || x > this.canvasW) return;
 
     const ctx = this.ctx;
+
+    // Playhead glow during playback (subtle trailing gradient)
+    if (this.isPlaying) {
+      const grad = ctx.createLinearGradient(x - 12, 0, x, 0);
+      grad.addColorStop(0, 'rgba(196, 164, 65, 0)');
+      grad.addColorStop(1, 'rgba(196, 164, 65, 0.06)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x - 12, RULER_HEIGHT, 12, this.canvasH - RULER_HEIGHT);
+    }
+
+    // Playhead line from ruler bottom to canvas bottom
     ctx.strokeStyle = 'rgba(196, 164, 65, 0.7)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
+    ctx.moveTo(x, RULER_HEIGHT);
     ctx.lineTo(x, this.canvasH);
     ctx.stroke();
 
-    // Triangle at top
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.7)';
+    // Triangle marker at top of ruler
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.8)';
     ctx.beginPath();
     ctx.moveTo(x - 4, 0);
     ctx.lineTo(x + 4, 0);
-    ctx.lineTo(x, 6);
+    ctx.lineTo(x, 7);
     ctx.closePath();
     ctx.fill();
+
+    // Thin line through ruler
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 7);
+    ctx.lineTo(x, RULER_HEIGHT);
+    ctx.stroke();
   }
 
   private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -568,6 +743,16 @@ export class PianoRoll {
     const my = e.clientY - rect.top;
 
     if (mx < PIANO_KEY_WIDTH) return;
+
+    // Ruler interaction: start loop drag
+    if (my < RULER_HEIGHT) {
+      this.isSettingLoop = true;
+      this.loopDragStartBeat = this.xToBeat(mx);
+      this.loopStartBeat = this.loopDragStartBeat;
+      this.loopEndBeat = this.loopDragStartBeat;
+      this.draw();
+      return;
+    }
 
     const hit = this.hitTestNote(mx, my);
 
@@ -646,6 +831,20 @@ export class PianoRoll {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
+    // Loop drag in progress
+    if (this.isSettingLoop) {
+      const currentBeat = this.xToBeat(mx);
+      if (currentBeat < this.loopDragStartBeat) {
+        this.loopStartBeat = currentBeat;
+        this.loopEndBeat = this.loopDragStartBeat;
+      } else {
+        this.loopStartBeat = this.loopDragStartBeat;
+        this.loopEndBeat = currentBeat;
+      }
+      this.draw();
+      return;
+    }
+
     if (this.drag) {
       const dx = mx - this.drag.startX;
       const dy = my - this.drag.startY;
@@ -674,6 +873,16 @@ export class PianoRoll {
 
       this.draw();
     } else {
+      // Ruler hover cursor
+      if (my < RULER_HEIGHT && mx >= PIANO_KEY_WIDTH) {
+        this.canvas.style.cursor = 'col-resize';
+        if (this.hoverNoteIndex !== -1) {
+          this.hoverNoteIndex = -1;
+          this.draw();
+        }
+        return;
+      }
+
       // Hover detection
       const hit = this.hitTestNote(mx, my);
       const newHover = hit ? hit.index : -1;
@@ -693,6 +902,23 @@ export class PianoRoll {
   }
 
   private onMouseUp(e: MouseEvent): void {
+    if (this.isSettingLoop) {
+      this.isSettingLoop = false;
+      // Snap loop bounds to beat boundaries
+      if (this.loopStartBeat !== null && this.loopEndBeat !== null) {
+        this.loopStartBeat = Math.max(1, Math.round(this.loopStartBeat));
+        this.loopEndBeat = Math.round(this.loopEndBeat);
+        // Clear loop if range is less than 1 beat
+        if (this.loopEndBeat - this.loopStartBeat < 1) {
+          this.loopStartBeat = null;
+          this.loopEndBeat = null;
+        }
+      }
+      this.emitLoopChange();
+      this.draw();
+      return;
+    }
+
     if (this.drag && this.track && this.trackId) {
       // Commit the changes by re-sending all notes for this track
       // (simpler than tracking individual changes)
@@ -708,6 +934,12 @@ export class PianoRoll {
     const my = e.clientY - rect.top;
 
     if (mx < PIANO_KEY_WIDTH) return;
+
+    // Double-click on ruler clears loop
+    if (my < RULER_HEIGHT) {
+      this.clearLoop();
+      return;
+    }
 
     const hit = this.hitTestNote(mx, my);
     if (hit) {
@@ -737,6 +969,11 @@ export class PianoRoll {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+
+    // Disable auto-follow on manual scroll during playback
+    if (this.isPlaying) {
+      this.autoFollow = false;
+    }
 
     if (e.ctrlKey || e.metaKey) {
       // Zoom

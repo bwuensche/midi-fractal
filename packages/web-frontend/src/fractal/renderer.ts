@@ -212,9 +212,15 @@ export class FractalRenderer {
 
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.canvas.width = this.canvas.clientWidth * dpr;
-    this.canvas.height = this.canvas.clientHeight * dpr;
-    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    const w = this.canvas.clientWidth * dpr;
+    const h = this.canvas.clientHeight * dpr;
+
+    // Skip resize if canvas has zero dimensions (e.g. hidden tab)
+    if (w === 0 || h === 0) return;
+
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.gl.viewport(0, 0, w, h);
 
     // Recreate RD textures on resize if active
     if (this.rdInitialized) {
@@ -978,6 +984,9 @@ export class FractalRenderer {
 
   render() {
     const gl = this.gl;
+
+    // Skip rendering when canvas has zero dimensions (e.g. hidden tab)
+    if (this.canvas.width === 0 || this.canvas.height === 0) return;
 
     // Initialize post-processing on first render
     if (!this.postInitialized) {
