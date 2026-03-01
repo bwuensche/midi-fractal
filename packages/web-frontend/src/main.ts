@@ -111,9 +111,17 @@ function main() {
       viewerPage.style.display = 'none';
       editorPageEl.style.display = 'flex';
 
-      // Move canvas into editor's right panel
+      // Move canvas into editor's right panel (preview tab content)
       const previewPanel = editorPage.getRightPanel();
       previewPanel.appendChild(canvas);
+
+      // Wire tab changes to resize the WebGL canvas when preview becomes visible
+      editorPage.onTabChange((tabId) => {
+        if (tabId === 'preview') {
+          requestAnimationFrame(() => renderer.resize());
+        }
+      });
+
       renderer.resize();
     } else {
       editorPageEl.style.display = 'none';

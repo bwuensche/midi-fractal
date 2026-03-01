@@ -4,6 +4,7 @@ import { MetadataEditor } from './metadata-editor';
 import { TrackEditor } from './track-editor';
 import { PianoRoll } from './piano-roll';
 import { SectionEditor } from './section-editor';
+import { RightPanel } from './right-panel';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo } from '../types';
 import type { Router } from '../router';
@@ -23,7 +24,9 @@ export class EditorPage {
 
   private headerEl!: HTMLElement;
   private leftPanel!: HTMLElement;
-  private rightPanel!: HTMLElement;
+  private rightPanelEl!: HTMLElement;
+  private rightPanelTabs!: RightPanel;
+  private previewContent!: HTMLElement;
 
   private songBrowser!: SongBrowser;
   private metadataEditor!: MetadataEditor;
@@ -33,6 +36,7 @@ export class EditorPage {
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
+  private tabChangeCallbacks: ((tabId: string) => void)[] = [];
 
   private playBtn!: HTMLElement;
   private callbacks: EditorCallbacks | null = null;
@@ -103,7 +107,7 @@ export class EditorPage {
     saveBtn.addEventListener('click', () => {
       if (!this.callbacks) return;
       const comp = this.state.getComposition();
-      const defaultName = comp?.title || '';
+      const defaultName = '';
       const name = prompt('Save composition as:', defaultName);
       if (name) this.callbacks.onSave(name);
     });
@@ -167,25 +171,34 @@ export class EditorPage {
     this.sectionEditor = new SectionEditor(sectionContainer, send);
     this.leftPanel.appendChild(sectionContainer);
 
-    // Piano roll
-    const pianoContainer = document.createElement('div');
-    pianoContainer.style.display = 'flex';
-    pianoContainer.style.flexDirection = 'column';
-    pianoContainer.style.minHeight = '350px';
-    this.pianoRoll = new PianoRoll(pianoContainer, send);
-    this.leftPanel.appendChild(pianoContainer);
-
     body.appendChild(this.leftPanel);
 
-    // Right panel (fractal preview placeholder — canvas is moved here by main.ts)
-    this.rightPanel = document.createElement('div');
-    this.rightPanel.className = 'editor-right';
-    this.rightPanel.id = 'editor-fractal-preview';
-    body.appendChild(this.rightPanel);
+    // Right panel with tabs (Preview + Piano Roll)
+    this.rightPanelEl = document.createElement('div');
+    this.rightPanelEl.className = 'editor-right';
+    this.rightPanelEl.id = 'editor-fractal-preview';
+    this.rightPanelTabs = new RightPanel(this.rightPanelEl);
+
+    // Preview tab (fractal canvas will be moved here by main.ts)
+    this.previewContent = document.createElement('div');
+    this.previewContent.style.cssText = 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;';
+    this.rightPanelTabs.addTab('preview', 'Preview', '\u25C9', this.previewContent);
+
+    // Piano Roll tab
+    const pianoContainer = document.createElement('div');
+    this.pianoRoll = new PianoRoll(pianoContainer, send);
+    this.rightPanelTabs.addTab('piano-roll', 'Piano Roll', '\u266B', pianoContainer);
+
+    // Forward tab change events
+    this.rightPanelTabs.onTabChange((tabId) => {
+      for (const cb of this.tabChangeCallbacks) cb(tabId);
+    });
+
+    body.appendChild(this.rightPanelEl);
 
     this.container.appendChild(body);
 
-    // Wire track selection to piano roll
+    // Wire track selection to piano roll + auto-switch tab
     this.trackEditor.onTrackSelect((trackId) => {
       if (!trackId) {
         this.pianoRoll.setTrack(null);
@@ -194,7 +207,10 @@ export class EditorPage {
       const comp = this.state.getComposition();
       if (comp) {
         const track = comp.tracks.find(t => t.id === trackId);
-        if (track) this.pianoRoll.setTrack(track);
+        if (track) {
+          this.pianoRoll.setTrack(track);
+          this.rightPanelTabs.switchTab('piano-roll');
+        }
       }
     });
 
@@ -249,6 +265,10 @@ export class EditorPage {
   }
 
   getRightPanel(): HTMLElement {
-    return this.rightPanel;
+    return this.previewContent;
+  }
+
+  onTabChange(cb: (tabId: string) => void): void {
+    this.tabChangeCallbacks.push(cb);
   }
 }

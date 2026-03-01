@@ -55,7 +55,6 @@ export class PianoRoll {
   private infoEl: HTMLElement;
   private hintEl: HTMLElement;
   private toolbarEl: HTMLElement;
-  private panelEl: HTMLElement;
   private modeDrawBtn!: HTMLElement;
   private modeSelectBtn!: HTMLElement;
   private emptyStateEl: HTMLElement;
@@ -64,28 +63,11 @@ export class PianoRoll {
     this.container = container;
     this.send = send;
 
-    this.panelEl = document.createElement('div');
-    this.panelEl.className = 'editor-panel';
-    this.panelEl.style.flex = '1';
-    this.panelEl.style.display = 'flex';
-    this.panelEl.style.flexDirection = 'column';
-    this.panelEl.style.minHeight = '300px';
-
-    const header = document.createElement('div');
-    header.className = 'editor-panel-header';
-    const title = document.createElement('div');
-    title.className = 'editor-panel-title';
-    title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Piano Roll';
-    header.addEventListener('click', () => this.toggleCollapse());
-    header.appendChild(title);
-    this.panelEl.appendChild(header);
-
-    // Collapsible body
-    const body = document.createElement('div');
-    body.className = 'editor-panel-body';
-    body.style.display = 'flex';
-    body.style.flexDirection = 'column';
-    body.style.flex = '1';
+    // Build directly into the container (no panel wrapper — lives in a tab pane)
+    this.container.style.display = 'flex';
+    this.container.style.flexDirection = 'column';
+    this.container.style.flex = '1';
+    this.container.style.minHeight = '0';
 
     // Toolbar
     this.toolbarEl = document.createElement('div');
@@ -161,12 +143,12 @@ export class PianoRoll {
     this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move';
     this.toolbarEl.appendChild(this.hintEl);
 
-    body.appendChild(this.toolbarEl);
+    this.container.appendChild(this.toolbarEl);
 
     // Empty state overlay
     this.emptyStateEl = document.createElement('div');
     this.emptyStateEl.style.cssText = 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2;';
-    this.emptyStateEl.innerHTML = '<div style="text-align: center; color: rgba(196,164,65,0.2); font-size: 14px; font-family: \'Cormorant Garamond\', serif;">Select a track to begin editing</div>';
+    this.emptyStateEl.innerHTML = '<div style="text-align: center; color: rgba(196,164,65,0.2); font-size: 14px; font-family: \'Cormorant Garamond\', serif;">Select a track in the left panel to begin editing</div>';
 
     // Canvas
     const canvasContainer = document.createElement('div');
@@ -177,11 +159,7 @@ export class PianoRoll {
     this.canvas.className = 'piano-roll-canvas';
     canvasContainer.appendChild(this.canvas);
     canvasContainer.appendChild(this.emptyStateEl);
-    body.appendChild(canvasContainer);
-
-    this.panelEl.appendChild(body);
-
-    this.container.appendChild(this.panelEl);
+    this.container.appendChild(canvasContainer);
 
     this.ctx = this.canvas.getContext('2d')!;
 
@@ -192,10 +170,10 @@ export class PianoRoll {
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
 
-    // Key handler for delete
+    // Key handler for delete — only when piano roll tab is visible
     document.addEventListener('keydown', (e) => {
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.selectedNotes.size > 0 && this.track) {
-        // Only act if focus is on canvas or body
+        if (this.container.offsetParent === null) return; // hidden tab
         if (document.activeElement === this.canvas || document.activeElement === document.body) {
           e.preventDefault();
           this.deleteSelectedNotes();
@@ -213,10 +191,6 @@ export class PianoRoll {
       this.draw();
     });
   }
-
-  collapse(): void { this.panelEl.classList.add('collapsed'); }
-  expand(): void { this.panelEl.classList.remove('collapsed'); }
-  toggleCollapse(): void { this.panelEl.classList.toggle('collapsed'); }
 
   private setMode(mode: 'select' | 'draw'): void {
     this.mode = mode;

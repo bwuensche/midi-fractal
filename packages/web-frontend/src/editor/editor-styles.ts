@@ -45,7 +45,7 @@ export function injectEditorStyles(): void {
     }
 
     .editor-left {
-      flex: 0 0 60%;
+      flex: 0 0 50%;
       overflow-y: auto;
       padding: 16px;
       display: flex;
@@ -55,16 +55,69 @@ export function injectEditorStyles(): void {
     }
 
     .editor-right {
-      flex: 0 0 40%;
+      flex: 0 0 50%;
       position: relative;
       overflow: hidden;
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
       background: #030508;
     }
 
-    .editor-right canvas {
+    /* ===== Right Panel Tabs ===== */
+    .editor-right-tabs {
+      display: flex;
+      gap: 0;
+      flex-shrink: 0;
+      background: rgba(5, 8, 16, 0.9);
+      border-bottom: 1px solid rgba(196, 164, 65, 0.1);
+    }
+
+    .editor-right-tab {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: rgba(196, 164, 65, 0.4);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .editor-right-tab:hover {
+      color: rgba(196, 164, 65, 0.7);
+      background: rgba(196, 164, 65, 0.03);
+    }
+
+    .editor-right-tab.active {
+      color: rgba(196, 164, 65, 0.85);
+      border-bottom-color: rgba(196, 164, 65, 0.5);
+    }
+
+    .editor-right-tab-icon {
+      font-size: 13px;
+    }
+
+    .editor-right-content {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    .editor-right-tab-pane {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor-right-tab-pane canvas {
       width: 100% !important;
       height: 100% !important;
     }
@@ -422,7 +475,7 @@ export function injectEditorStyles(): void {
     /* ===== Piano Roll ===== */
     .piano-roll-container {
       position: relative;
-      min-height: 300px;
+      min-height: 0;
       flex: 1;
     }
 
@@ -438,7 +491,9 @@ export function injectEditorStyles(): void {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+      flex-shrink: 0;
     }
 
     .piano-roll-info {
