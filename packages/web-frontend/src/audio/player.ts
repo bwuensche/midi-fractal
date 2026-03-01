@@ -80,7 +80,7 @@ export class AudioPlayer {
       const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
       // Use Tone.getDraw() for UI-safe callbacks
       Tone.getDraw().schedule(() => {
-        this.beatCallbacks.forEach((cb) => cb(totalBeat));
+        this.beatCallbacks.forEach((cb) => cb(totalBeat + 1));
       }, time);
     }, '4n');
 
@@ -167,7 +167,7 @@ export class AudioPlayer {
             const isOpen = note.pitch === 46 || note.pitch >= 49;
             const hihatDur = isOpen ? durationInBeats : '0:0.05:0';
             instrument.metal.triggerAttackRelease(
-              freq as unknown as string,
+              freq,
               hihatDur,
               time,
               vel

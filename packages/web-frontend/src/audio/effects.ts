@@ -258,18 +258,6 @@ export class EffectsManager {
       }
     }
 
-    // If no instrument-specific effects were connected, connect instrument directly to automation filter
-    // (effects array always has automationFilter, so check length > 1)
-    if (effects.length <= 1) {
-      if (isDrumKit(instrument)) {
-        instrument.noise.connect(automationFilter);
-        instrument.membrane.connect(automationFilter);
-        instrument.metal.connect(automationFilter);
-      } else {
-        instrument.connect(automationFilter);
-      }
-    }
-
     // Automation filter → channel → master
     automationFilter.connect(channel);
     this.perTrackEffects.set(trackId, effects);
