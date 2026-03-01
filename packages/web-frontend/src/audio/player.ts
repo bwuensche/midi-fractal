@@ -254,6 +254,13 @@ export class AudioPlayer {
     this.noteCallbacks.push(cb);
   }
 
+  setSoloTracks(soloIds: Set<string>, allTrackIds: string[], mutedTrackIds: Set<string>) {
+    for (const trackId of allTrackIds) {
+      const effectiveMute = mutedTrackIds.has(trackId) || (soloIds.size > 0 && !soloIds.has(trackId));
+      this.effects.muteTrack(trackId, effectiveMute);
+    }
+  }
+
   destroy() {
     this.stop();
     this.clearScheduled();

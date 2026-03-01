@@ -45,6 +45,7 @@ export class PianoRoll {
   // Interaction
   private drag: DragState | null = null;
   private hoverNoteIndex = -1;
+  private mode: 'select' | 'draw' = 'draw';
 
   // Note defaults
   private defaultVelocity = 80;
@@ -52,8 +53,12 @@ export class PianoRoll {
 
   // Toolbar elements
   private infoEl: HTMLElement;
+  private hintEl: HTMLElement;
   private toolbarEl: HTMLElement;
   private panelEl: HTMLElement;
+  private modeDrawBtn!: HTMLElement;
+  private modeSelectBtn!: HTMLElement;
+  private emptyStateEl: HTMLElement;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
     this.container = container;
@@ -85,6 +90,28 @@ export class PianoRoll {
     // Toolbar
     this.toolbarEl = document.createElement('div');
     this.toolbarEl.className = 'piano-roll-toolbar';
+
+    // Mode toggle buttons
+    const modeGroup = document.createElement('div');
+    modeGroup.style.cssText = 'display: flex; gap: 2px; margin-right: 8px;';
+
+    this.modeDrawBtn = document.createElement('button');
+    this.modeDrawBtn.className = 'editor-btn small';
+    this.modeDrawBtn.textContent = '\u270E';
+    this.modeDrawBtn.title = 'Draw mode: click to add notes';
+    this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeDrawBtn.addEventListener('click', () => this.setMode('draw'));
+    modeGroup.appendChild(this.modeDrawBtn);
+
+    this.modeSelectBtn = document.createElement('button');
+    this.modeSelectBtn.className = 'editor-btn small';
+    this.modeSelectBtn.textContent = '\u25E3';
+    this.modeSelectBtn.title = 'Select mode: click to select notes';
+    this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
+    this.modeSelectBtn.addEventListener('click', () => this.setMode('select'));
+    modeGroup.appendChild(this.modeSelectBtn);
+
+    this.toolbarEl.appendChild(modeGroup);
 
     const velLabel = document.createElement('span');
     velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
@@ -128,15 +155,28 @@ export class PianoRoll {
     this.infoEl.textContent = 'Select a track to edit';
     this.toolbarEl.appendChild(this.infoEl);
 
+    // Hint text
+    this.hintEl = document.createElement('div');
+    this.hintEl.style.cssText = 'font-size: 9px; color: rgba(196,164,65,0.25); margin-left: auto; white-space: nowrap;';
+    this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move';
+    this.toolbarEl.appendChild(this.hintEl);
+
     body.appendChild(this.toolbarEl);
+
+    // Empty state overlay
+    this.emptyStateEl = document.createElement('div');
+    this.emptyStateEl.style.cssText = 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2;';
+    this.emptyStateEl.innerHTML = '<div style="text-align: center; color: rgba(196,164,65,0.2); font-size: 14px; font-family: \'Cormorant Garamond\', serif;">Select a track to begin editing</div>';
 
     // Canvas
     const canvasContainer = document.createElement('div');
     canvasContainer.className = 'piano-roll-container';
+    canvasContainer.style.position = 'relative';
 
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'piano-roll-canvas';
     canvasContainer.appendChild(this.canvas);
+    canvasContainer.appendChild(this.emptyStateEl);
     body.appendChild(canvasContainer);
 
     this.panelEl.appendChild(body);
@@ -178,12 +218,28 @@ export class PianoRoll {
   expand(): void { this.panelEl.classList.remove('collapsed'); }
   toggleCollapse(): void { this.panelEl.classList.toggle('collapsed'); }
 
+  private setMode(mode: 'select' | 'draw'): void {
+    this.mode = mode;
+    if (mode === 'draw') {
+      this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
+      this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move';
+      this.canvas.style.cursor = 'crosshair';
+    } else {
+      this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
+      this.hintEl.textContent = 'dbl-click: add \u00b7 dbl-click note: delete';
+      this.canvas.style.cursor = 'default';
+    }
+  }
+
   setTrack(track: Track | null): void {
     this.track = track;
     this.trackId = track?.id ?? null;
     this.selectedNotes.clear();
 
     if (track) {
+      this.emptyStateEl.style.display = 'none';
       this.infoEl.textContent = `${track.name} - ${track.notes.length} notes`;
       if (track.notes.length > 0) {
         // Auto-calculate total beats
@@ -198,6 +254,7 @@ export class PianoRoll {
         this.scrollX = 0;
       }
     } else {
+      this.emptyStateEl.style.display = 'flex';
       this.infoEl.textContent = 'Select a track to edit';
     }
     this.draw();
@@ -574,10 +631,32 @@ export class PianoRoll {
 
       this.draw();
     } else {
-      // Click on empty space - deselect
+      // Click on empty space
       if (!e.shiftKey) {
         this.selectedNotes.clear();
       }
+
+      // In draw mode, single-click on empty space adds a note
+      if (this.mode === 'draw' && this.trackId) {
+        const beat = this.snapBeat(this.xToBeat(mx));
+        const pitch = this.yToPitch(my);
+        if (pitch >= PITCH_MIN && pitch <= PITCH_MAX && beat >= 1) {
+          const newNote = {
+            pitch,
+            startBeat: beat,
+            duration: this.defaultDuration,
+            velocity: this.defaultVelocity,
+            trackId: this.trackId,
+          };
+          this.track!.notes.push(newNote);
+          this.send({
+            type: 'add_notes',
+            trackId: this.trackId,
+            notes: [{ pitch, startBeat: beat, duration: this.defaultDuration, velocity: this.defaultVelocity }],
+          });
+        }
+      }
+
       this.draw();
     }
   }
@@ -627,7 +706,7 @@ export class PianoRoll {
         } else if (hit) {
           this.canvas.style.cursor = 'grab';
         } else {
-          this.canvas.style.cursor = 'crosshair';
+          this.canvas.style.cursor = this.mode === 'draw' ? 'crosshair' : 'default';
         }
         this.draw();
       }
@@ -653,12 +732,12 @@ export class PianoRoll {
 
     const hit = this.hitTestNote(mx, my);
     if (hit) {
-      // Double-click on a note: delete it
+      // Double-click on a note: delete it (both modes)
       this.selectedNotes.clear();
       this.selectedNotes.add(hit.index);
       this.deleteSelectedNotes();
-    } else {
-      // Double-click on empty space: add a note
+    } else if (this.mode === 'select') {
+      // Double-click on empty space: add a note (select mode only — draw mode uses single-click)
       const beat = this.snapBeat(this.xToBeat(mx));
       const pitch = this.yToPitch(my);
       if (pitch < PITCH_MIN || pitch > PITCH_MAX) return;

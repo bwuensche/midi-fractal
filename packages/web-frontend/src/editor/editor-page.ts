@@ -13,6 +13,7 @@ export interface EditorCallbacks {
   onStop: () => void;
   onSave: (name: string) => void;
   isPlaying: () => boolean;
+  onSoloChange: (soloIds: Set<string>) => void;
 }
 
 export class EditorPage {
@@ -195,6 +196,11 @@ export class EditorPage {
         const track = comp.tracks.find(t => t.id === trackId);
         if (track) this.pianoRoll.setTrack(track);
       }
+    });
+
+    // Wire solo changes
+    this.trackEditor.onSoloChange((soloIds) => {
+      if (this.callbacks) this.callbacks.onSoloChange(soloIds);
     });
 
     // Wire state updates

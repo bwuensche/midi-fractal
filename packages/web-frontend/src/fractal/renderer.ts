@@ -1015,6 +1015,7 @@ export class FractalRenderer {
       } else {
         const info = this.getProgram(this.activeMode);
         gl.useProgram(info.program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
         this.setCommonUniforms(info);
 
         const stateLoc = info.uniforms['u_state'];

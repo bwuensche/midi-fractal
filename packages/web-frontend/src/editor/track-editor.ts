@@ -34,6 +34,8 @@ export class TrackEditor {
   private panelEl: HTMLElement;
   private selectedTrackId: string | null = null;
   private trackSelectListeners: ((trackId: string | null) => void)[] = [];
+  private soloChangeListeners: ((soloIds: Set<string>) => void)[] = [];
+  private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
@@ -85,12 +87,32 @@ export class TrackEditor {
     this.trackSelectListeners.push(cb);
   }
 
+  onSoloChange(cb: (soloIds: Set<string>) => void): void {
+    this.soloChangeListeners.push(cb);
+  }
+
+  getSoloedTracks(): Set<string> {
+    return this.soloedTracks;
+  }
+
   getSelectedTrackId(): string | null {
     return this.selectedTrackId;
   }
 
   updateFromComposition(comp: Composition): void {
     this.tracks = comp.tracks;
+    // Prune stale solo IDs for deleted tracks
+    const trackIds = new Set(comp.tracks.map(t => t.id));
+    let prunedSolo = false;
+    for (const id of this.soloedTracks) {
+      if (!trackIds.has(id)) {
+        this.soloedTracks.delete(id);
+        prunedSolo = true;
+      }
+    }
+    if (prunedSolo) {
+      this.soloChangeListeners.forEach(cb => cb(this.soloedTracks));
+    }
     this.render();
   }
 
@@ -161,6 +183,27 @@ export class TrackEditor {
         this.send({ type: 'change_instrument', trackId: track.id, instrument: instSelect.value as InstrumentType });
       });
       actions.appendChild(instSelect);
+
+      // Solo toggle
+      const isSoloed = this.soloedTracks.has(track.id);
+      const soloBtn = document.createElement('button');
+      soloBtn.className = 'editor-btn small';
+      soloBtn.textContent = 'S';
+      soloBtn.style.opacity = isSoloed ? '1' : '0.4';
+      soloBtn.style.color = isSoloed ? 'rgba(218,165,32,0.95)' : '';
+      soloBtn.style.fontWeight = isSoloed ? '700' : '';
+      soloBtn.title = isSoloed ? 'Unsolo' : 'Solo';
+      soloBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.soloedTracks.has(track.id)) {
+          this.soloedTracks.delete(track.id);
+        } else {
+          this.soloedTracks.add(track.id);
+        }
+        this.soloChangeListeners.forEach(cb => cb(this.soloedTracks));
+        this.render();
+      });
+      actions.appendChild(soloBtn);
 
       // Mute toggle
       const muteBtn = document.createElement('button');

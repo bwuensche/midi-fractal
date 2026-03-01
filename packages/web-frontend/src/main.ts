@@ -96,6 +96,15 @@ function main() {
           isPlaying() {
             return playing;
           },
+          onSoloChange(soloIds) {
+            currentSoloIds = soloIds;
+            const comp = state.getComposition();
+            if (comp) {
+              const allTrackIds = comp.tracks.map(t => t.id);
+              const mutedTrackIds = new Set(comp.tracks.filter(t => t.muted).map(t => t.id));
+              player.setSoloTracks(soloIds, allTrackIds, mutedTrackIds);
+            }
+          },
         });
       }
 
@@ -133,6 +142,7 @@ function main() {
 
   // 5. Wire state updates -> mapper -> renderer
   let playing = false;
+  let currentSoloIds = new Set<string>();
 
   state.onStateUpdate((composition) => {
     mapper.updateFromComposition(composition);
@@ -155,6 +165,12 @@ function main() {
     }
     try {
       player.scheduleComposition(composition);
+      // Re-apply solo state after reschedule (scheduleComposition rebuilds effects)
+      if (currentSoloIds.size > 0) {
+        const allTrackIds = composition.tracks.map(t => t.id);
+        const mutedTrackIds = new Set(composition.tracks.filter(t => t.muted).map(t => t.id));
+        player.setSoloTracks(currentSoloIds, allTrackIds, mutedTrackIds);
+      }
     } catch (err) {
       console.warn('[main] scheduleComposition error (will retry on play):', err);
     }
