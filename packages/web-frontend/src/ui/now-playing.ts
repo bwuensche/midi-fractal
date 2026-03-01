@@ -17,6 +17,29 @@ export class NowPlayingBar {
   private tempo = 120;
   private seekCallbacks: SeekCallback[] = [];
   private dragging = false;
+  private activePointerId: number | null = null;
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    this.dragging = true;
+    this.activePointerId = e.pointerId;
+    this.progressWrapper.setPointerCapture(e.pointerId);
+    this.seekFromClientX(e.clientX);
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (!this.dragging || this.activePointerId !== e.pointerId) return;
+    this.seekFromClientX(e.clientX);
+  };
+
+  private onPointerEnd = (e: PointerEvent) => {
+    if (this.activePointerId !== e.pointerId) return;
+    this.dragging = false;
+    this.activePointerId = null;
+    if (this.progressWrapper.hasPointerCapture(e.pointerId)) {
+      this.progressWrapper.releasePointerCapture(e.pointerId);
+    }
+  };
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -100,6 +123,7 @@ export class NowPlayingBar {
         width: 320px;
         cursor: pointer;
         padding: 4px 0;
+        touch-action: none;
       }
 
       .np-track {
@@ -159,28 +183,20 @@ export class NowPlayingBar {
   }
 
   private setupSeekInteraction() {
-    const seekFromEvent = (e: MouseEvent) => {
-      if (this.totalBeats <= 0) return;
-      const rect = this.trackEl.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const targetBeat = ratio * this.totalBeats + 1;
-      this.seekCallbacks.forEach(cb => cb(targetBeat));
-      // Immediately update visuals for responsiveness
-      this.updateProgress(targetBeat);
-    };
+    this.progressWrapper.addEventListener('pointerdown', this.onPointerDown);
+    this.progressWrapper.addEventListener('pointermove', this.onPointerMove);
+    this.progressWrapper.addEventListener('pointerup', this.onPointerEnd);
+    this.progressWrapper.addEventListener('pointercancel', this.onPointerEnd);
+  }
 
-    this.progressWrapper.addEventListener('mousedown', (e) => {
-      this.dragging = true;
-      seekFromEvent(e);
-    });
-
-    document.addEventListener('mousemove', (e) => {
-      if (this.dragging) seekFromEvent(e);
-    });
-
-    document.addEventListener('mouseup', () => {
-      this.dragging = false;
-    });
+  private seekFromClientX(clientX: number) {
+    if (this.totalBeats <= 0) return;
+    const rect = this.trackEl.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const targetBeat = ratio * this.totalBeats + 1;
+    this.seekCallbacks.forEach(cb => cb(targetBeat));
+    // Immediately update visuals for responsiveness
+    this.updateProgress(targetBeat);
   }
 
   private formatTime(seconds: number): string {
@@ -238,5 +254,15 @@ export class NowPlayingBar {
 
   onSeek(cb: SeekCallback) {
     this.seekCallbacks.push(cb);
+  }
+
+  destroy() {
+    this.progressWrapper.removeEventListener('pointerdown', this.onPointerDown);
+    this.progressWrapper.removeEventListener('pointermove', this.onPointerMove);
+    this.progressWrapper.removeEventListener('pointerup', this.onPointerEnd);
+    this.progressWrapper.removeEventListener('pointercancel', this.onPointerEnd);
+    this.seekCallbacks = [];
+    this.dragging = false;
+    this.activePointerId = null;
   }
 }

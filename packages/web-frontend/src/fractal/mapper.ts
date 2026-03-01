@@ -311,8 +311,8 @@ export class FractalMapper {
   updateBeat(beat: number) {
     this.beatPosition = beat;
 
-    // Detect section transitions (endBeat is inclusive to cover the boundary beat)
-    const newSection = this.sections.find(s => beat >= s.startBeat && beat <= s.endBeat) ?? null;
+    // Detect section transitions using the section contract: endBeat is exclusive
+    const newSection = this.sections.find(s => beat >= s.startBeat && beat < s.endBeat) ?? null;
     if (newSection !== this.currentSection) {
       this.currentSection = newSection;
       if (newSection) {
