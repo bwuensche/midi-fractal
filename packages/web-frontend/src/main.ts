@@ -75,9 +75,11 @@ function main() {
             if (playing) {
               player.pause();
               playing = false;
+              stopRenderLoop();
             } else {
               player.play();
               playing = true;
+              startRenderLoop();
             }
             controls.updatePlayButton(playing);
             nowPlaying.setPlaying(playing);
@@ -85,10 +87,12 @@ function main() {
           onStop() {
             player.stop();
             playing = false;
+            stopRenderLoop();
             controls.updatePlayButton(false);
             nowPlaying.setPlaying(false);
             nowPlaying.updateProgress(1);
             resetVisuals();
+            renderIdleFrame();
           },
           onSave(name) {
             state.send({ type: 'save_composition', name });
@@ -152,6 +156,12 @@ function main() {
     editorPage?.updatePlayhead(1);
   }
 
+  const SILENT_ANALYSIS: import('./audio/analyzer').AudioAnalysis = {
+    bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0,
+    bands: [0, 0, 0, 0, 0, 0, 0, 0], bandOnsets: [false, false, false, false, false, false, false, false],
+    spectralFlatness: 0, spectralRolloff: 0, spectralFlux: 0,
+  };
+
   // 5. Wire state updates -> mapper -> renderer
   let playing = false;
   let currentSoloIds = new Set<string>();
@@ -193,6 +203,9 @@ function main() {
     nowPlaying.setComposition(composition);
     // Sync auto-detected theme to text layer
     sanskritLayer.setTheme(mapper.getCurrentThemeId());
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   state.onAgentVisualsUpdate((visuals) => {
@@ -202,12 +215,18 @@ function main() {
   state.onThemeUpdate((themeId) => {
     mapper.setTheme(themeId);
     sanskritLayer.setTheme(themeId);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   state.onVisualizationModeUpdate((mode) => {
     renderer.setMode(mode);
     mapper.setVisualizationMode(mode);
     controls.updateMode(mode);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   state.onBlueprintUpdate((blueprint) => {
@@ -220,6 +239,9 @@ function main() {
 
   state.onCameraPathUpdate((cameraPath) => {
     mapper.setCameraPath(cameraPath);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   state.onLayerSetupUpdate((layerSetup) => {
@@ -233,17 +255,26 @@ function main() {
     } else {
       renderer.updateLayerSetup(null);
     }
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   // Wire transition trigger messages -> mapper transition engine
   state.onTransitionTrigger((transitionType, duration) => {
     mapper.triggerTransition(transitionType, duration);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   // Wire section-driven mode changes to renderer and controls
   mapper.onSectionModeChange((mode) => {
     renderer.setMode(mode);
     controls.updateMode(mode);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   // 6. Wire playback commands -> audio player
@@ -252,6 +283,7 @@ function main() {
       case 'play':
         player.play();
         playing = true;
+        startRenderLoop();
         controls.updatePlayButton(true);
         nowPlaying.setPlaying(true);
         editorPage?.updatePlayState(true);
@@ -259,6 +291,7 @@ function main() {
       case 'pause':
         player.pause();
         playing = false;
+        stopRenderLoop();
         controls.updatePlayButton(false);
         nowPlaying.setPlaying(false);
         editorPage?.updatePlayState(false);
@@ -266,11 +299,13 @@ function main() {
       case 'stop':
         player.stop();
         playing = false;
+        stopRenderLoop();
         controls.updatePlayButton(false);
         nowPlaying.setPlaying(false);
         nowPlaying.updateProgress(1);
         editorPage?.updatePlayState(false);
         resetVisuals();
+        renderIdleFrame();
         break;
     }
   });
@@ -287,7 +322,7 @@ function main() {
     noteEmitter.emitNote(note);
   });
 
-  // 8. Start render loop with mapper tick (single RAF loop — always runs)
+  // 8. Start render loop with mapper tick (runs only while actively playing)
   let lastTime = 0;
   let currentAnalysis: import('./audio/analyzer').AudioAnalysis = {
     bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0,
@@ -296,6 +331,7 @@ function main() {
   };
   let currentDt = 0.016;
   let currentTime = 0;
+  let renderRafId: number | null = null;
 
   // Register particle rendering callback to inject between fractal and post-process
   renderer.setBeforePostProcess(() => {
@@ -325,13 +361,11 @@ function main() {
     );
   });
 
-  function renderLoop(timestamp: number) {
-    currentDt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
-    lastTime = timestamp;
+  function runVisualFrame(dt: number, analyzeAudio: boolean) {
+    currentDt = dt;
     currentTime += currentDt;
 
-    // Analyze audio and feed into visuals
-    const analysis = analyzer.analyze();
+    const analysis = analyzeAudio ? analyzer.analyze() : SILENT_ANALYSIS;
     currentAnalysis = analysis;
     mapper.applyAudioAnalysis(analysis);
     agentLayer.applyAudioAnalysis(analysis);
@@ -350,10 +384,39 @@ function main() {
       nowPlaying.updateProgress(currentBeat);
       editorPage?.updatePlayhead(currentBeat);
     }
-
-    requestAnimationFrame(renderLoop);
   }
-  requestAnimationFrame(renderLoop);
+
+  function renderIdleFrame() {
+    runVisualFrame(0.016, false);
+  }
+
+  function startRenderLoop() {
+    if (renderRafId !== null) return;
+    lastTime = 0;
+    const renderLoop = (timestamp: number) => {
+      if (!playing) {
+        renderRafId = null;
+        lastTime = 0;
+        return;
+      }
+      const dt = lastTime === 0 ? 0.016 : Math.min((timestamp - lastTime) / 1000, 0.1);
+      lastTime = timestamp;
+      runVisualFrame(dt, true);
+      renderRafId = requestAnimationFrame(renderLoop);
+    };
+    renderRafId = requestAnimationFrame(renderLoop);
+  }
+
+  function stopRenderLoop() {
+    if (renderRafId !== null) {
+      cancelAnimationFrame(renderRafId);
+      renderRafId = null;
+    }
+    lastTime = 0;
+  }
+
+  // Render initial still frame before playback starts.
+  renderIdleFrame();
 
   // Wire seek from now-playing bar
   nowPlaying.onSeek((beat) => {
@@ -362,6 +425,9 @@ function main() {
     agentLayer.updateBeat(beat);
     sanskritLayer.updateBeat(beat);
     editorPage?.updatePlayhead(beat);
+    if (!playing) {
+      renderIdleFrame();
+    }
   });
 
   // 9. Set up controls UI
@@ -371,10 +437,12 @@ function main() {
       if (playing) {
         player.pause();
         playing = false;
+        stopRenderLoop();
         nowPlaying.setPlaying(false);
       } else {
         player.play();
         playing = true;
+        startRenderLoop();
         nowPlaying.setPlaying(true);
       }
       editorPage?.updatePlayState(playing);
@@ -382,10 +450,12 @@ function main() {
     onStop() {
       player.stop();
       playing = false;
+      stopRenderLoop();
       nowPlaying.setPlaying(false);
       nowPlaying.updateProgress(1);
       editorPage?.updatePlayState(false);
       resetVisuals();
+      renderIdleFrame();
     },
     onCycleMode() {
       const current = renderer.getMode();
@@ -393,6 +463,9 @@ function main() {
       const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
       renderer.setMode(next);
       mapper.setVisualizationMode(next);
+      if (!playing) {
+        renderIdleFrame();
+      }
     },
     getCurrentMode() {
       return renderer.getMode();
