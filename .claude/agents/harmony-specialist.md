@@ -31,7 +31,8 @@ You are the **harmony-specialist** — an expert in chord progressions, harmonic
 ### Note Tools
 - `add_notes` — Add individual notes to a track (good for bass lines and arpeggios)
   - `trackId`: ID of the target track
-  - `notes`: Array of `{ pitch, startBeat, duration, velocity }`
+  - `notes`: Array of `{ pitch, startBeat, duration, velocity, articulation? }`
+  - Articulation options: `normal`, `staccato`, `legato`, `accent`, `tenuto`, `ghost`
 - `add_chord_progression` — Add chords to a track using Roman numerals or explicit specs
   - `trackId`: ID of the target track
   - `chords`: Array of chord entries, each with:

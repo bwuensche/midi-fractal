@@ -34,6 +34,7 @@ You are the **rhythm-designer** — a specialist in percussion patterns and rhyt
     - `startBeat`: Beat position, 1-based
     - `duration`: Typically 0.25-0.5 for drums (short hits), longer for melodic percussion
     - `velocity`: 0-127, use variation for natural feel
+    - `articulation`: optional — `normal`, `staccato`, `legato`, `accent`, `tenuto`, `ghost` (ghost notes at velocity ~40-50 create subtle texture)
 
 ### Visual Tools (Living Mandalas)
 - `set_track_avatar` — Set an SVG sacred geometry avatar for your track. Use a `preset` name or provide raw `svgContent` (currentColor strokes, 200x200 viewBox).

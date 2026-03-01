@@ -40,8 +40,8 @@ Node.js MCP server (stdio transport) with ~48 tools and 4 resources. `Compositio
 
 ### packages/web-frontend
 Vite-built SPA with four main subsystems:
-- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, transport-based note scheduling, and note event callbacks for particle spawning.
-- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes, multi-layer compositing (dual-mode blending with 5 blend modes), camera journey evaluation, and lazy-compiled shader programs. Multi-pass rendering pipeline: fractal(s) → optional composite → particles → post-process (bloom, chromatic aberration, vignette, film grain). `FractalMapper` translates composition state + camera paths into shader uniforms. DPR capped at 1.5, shader iterations capped at 300.
+- **Audio** (`src/audio/`): Tone.js synthesis with 17 instrument types, per-instrument effect chains, transport-based note scheduling, note event callbacks for particle spawning, expression engine (phrase shaping, groove templates, articulation), and spectral audio analyzer (8 bark-scale bands, per-band onsets, spectral features).
+- **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes, multi-layer compositing (dual-mode blending with 5 blend modes), camera journey evaluation, visual transition engine (8 transition types), and lazy-compiled shader programs. Multi-pass rendering pipeline: fractal(s) → optional composite → particles → multi-pass Kawase bloom → feedback (motion trails) → post-process (ACES tone mapping, chromatic aberration, vignette, film grain, flash/ripple transitions, anamorphic streak). `FractalMapper` translates composition state + camera paths + tension + transitions into shader uniforms. DPR capped at 1.5, shader iterations capped at 300.
 - **Particles** (`src/particles/`): GPU particle system (16K particles, FBO ping-pong simulation). Notes spawn instrument-specific particles (17 distinct styles). Audio-reactive forces (bass gravity, mid turbulence, beat bursts). Renders into postFBO with additive blending for free bloom.
 - **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
 
@@ -115,24 +115,139 @@ At section boundaries, the mapper detects transitions and:
 
 ## Post-Processing Pipeline
 
-All fractal rendering goes through a two-pass pipeline:
+Multi-pass cinematic rendering pipeline:
 1. **Scene pass**: Fractal renders to an offscreen FBO texture
-2. **Post-process pass**: Fullscreen quad composites to screen with effects
+2. **Bloom pass**: 4-level Kawase blur (1/2, 1/4, 1/8, 1/16 resolution) for wide, soft glow
+3. **Particle injection**: GPU particles rendered into postFBO with additive blending
+4. **Post-process pass**: Fullscreen quad composites to screen with ACES tone mapping
 
-### Effects (driven by section energy + audio reactivity)
-- **Bloom**: 9-tap bright-pass blur, intensity scales with `energyLevel` + `audioEnergy`
-- **Chromatic aberration**: Radial RGB split, scales with `energyLevel` + `audioBass`
-- **Vignette**: Edge darkening, loosens at high energy
+### Effects (driven by section energy + audio reactivity + transitions)
+- **Multi-pass Kawase bloom**: 4-level progressive blur, intensity scales with `energyLevel` + `audioEnergy`
+- **ACES tone mapping**: Filmic response curve for natural HDR handling
+- **Motion trails**: Feedback FBO for dreamy persistence at low energy, crisp at high energy
+- **Anamorphic streak**: Horizontal bloom stretch at high energy for cinematic light flares
+- **Chromatic aberration**: Radial RGB split, scales with `energyLevel` + `audioBass` + harmonic tension
+- **Vignette**: Edge darkening, loosens at high energy, tightens with harmonic tension
 - **Film grain**: Subtle noise for cinematic texture
+- **Flash/Ripple**: Transition effects (flash-white, flash-black, bloom-burst, ripple) driven by `TransitionEngine`
 
 ### FractalParams (extended)
-`bloomIntensity`, `vignetteStrength`, `chromaticAmount` are optional fields on `FractalParams`. The mapper computes them from section energy; the renderer uses them in the post-process pass.
+`bloomIntensity`, `vignetteStrength`, `chromaticAmount`, `trailAmount`, `anamorphicStreak`, `flashColor`, `flashIntensity`, `rippleCenter`, `rippleAmount` are optional fields on `FractalParams`. The mapper computes them from section energy, harmonic tension, and transition state; the renderer uses them in the post-process pass.
 
 ### Architecture
-- Shader: `web-frontend/src/fractal/shaders/post-process.glsl`
-- Renderer: `postFBO`, `postTexture`, `postProgram` fields; `initPostProcessing()`, `renderPostProcess()`, `updatePostParams()` methods
-- The post-processing FBO is initialized lazily on first render and recreated on resize
-- Reaction-diffusion's final render pass targets `postFBO` instead of the default framebuffer
+- Shaders: `post-process.glsl` (main composite + effects), `bloom-blur.glsl` (Kawase blur pass)
+- Renderer: `postFBO`/`postTexture`, `bloomFBOs[]`/`bloomTextures[]` (4 levels), `feedbackFBO`/`feedbackTexture`; all lazily initialized and recreated on resize
+- `renderBloom()`: 4-pass progressive downsample blur
+- `copyToFeedback()`: copies post-process output to feedback FBO for motion trails
+- `renderPostProcess()`: final composite pass with all effects
+
+## Expressive Performance Engine
+
+Transforms mechanically-perfect MIDI notes into human-feeling performances.
+
+### Components
+- **ExpressionEngine** (`web-frontend/src/audio/expression-engine.ts`): processes notes through phrase shaping, articulation, groove templates, and dynamic synthesis
+- **TrackExpression** type on `Track`: `{ grooveTemplate, phraseShaping, dynamicSynthesis }`
+- **Articulation** type on `Note`: `'normal' | 'staccato' | 'legato' | 'accent' | 'tenuto' | 'ghost'`
+
+### Groove Templates (6)
+| Template | Effect |
+|----------|--------|
+| `straight` | Minimal jitter, instrument-dependent timing variation |
+| `jazz-swing` | Offbeat 8th notes delayed ~55% for long-short feel |
+| `funk` | 16th note syncopation, beats 2/4 slightly early |
+| `rubato` | Sine-wave push/pull within phrases, breathing feel |
+| `push` | All notes slightly early (-8ms), driving feel |
+| `drag` | All notes slightly late (+8ms), laid-back feel |
+
+### Phrase Shaping
+Auto-detects phrase boundaries (gaps > 1 beat), applies velocity arc within each phrase: swell to 60% then gentle decline. Scales by +/-15% of original velocity.
+
+### Dynamic Synthesis
+Velocity-dependent FM synth modulation index: soft notes (vel < 40) → pure tone (modIndex 3), loud notes (vel > 100) → bright, harmonically rich (modIndex 10-14).
+
+## Spectral Audio Analysis
+
+Enhanced audio analysis with perceptual frequency bands and spectral features.
+
+### AudioAnalysis Interface
+Original fields (`bass`, `mid`, `high`, `rms`, `peak`, `isBeat`, `beatStrength`, `spectralCentroid`) plus:
+- `bands: number[]` — 8 bark-scale perceptual frequency bands (0-1 each)
+- `bandOnsets: boolean[]` — Per-band onset detection (8 booleans)
+- `spectralFlatness: number` — 0=tonal (pitched), 1=noisy (drums/noise)
+- `spectralRolloff: number` — Frequency below which 85% of energy lies (0-1)
+- `spectralFlux: number` — Rate of spectral change (0-1)
+
+### Bark-Scale Bands (8)
+| Band | Range | Character |
+|------|-------|-----------|
+| 0 | 0-100 Hz | Sub-bass |
+| 1 | 100-200 Hz | Bass |
+| 2 | 200-400 Hz | Low-mid |
+| 3 | 400-800 Hz | Mid |
+| 4 | 800-1.6 kHz | Upper-mid |
+| 5 | 1.6-3.2 kHz | Presence |
+| 6 | 3.2-6.4 kHz | Brilliance |
+| 7 | 6.4-20 kHz | Air |
+
+### Architecture
+- `web-frontend/src/audio/analyzer.ts` — FFT analysis with bark-scale bands, per-band onset detection, spectral features
+- Particle system uses `bands` for per-frequency-band reactive forces
+- Beat detection uses adaptive spectral flux threshold with fast attack / slow release RMS envelope
+
+## Phrase-Aware Composition Intelligence
+
+Emotional intent vocabulary and harmonic tension tracking for blueprint-driven composition.
+
+### Types
+- `EmotionalIntent`: `'yearning' | 'triumph' | 'melancholy' | 'urgency' | 'serenity' | 'playful' | 'ominous' | 'ecstatic' | 'intimate' | 'majestic'`
+- `PhraseSpec`: `{ id, startBeat, endBeat, intent, tensionArc, targetResolution?, breathAfter? }`
+- `CompositionBlueprint.phrases?: PhraseSpec[]`
+
+### MCP Tool: `add_phrase`
+Add an emotional phrase to the blueprint. Params: `startBeat`, `endBeat`, `intent`, `tensionArc` (0-1 peak tension), `targetResolution` (beat), `breathAfter` (beats of silence).
+
+### Harmonic Tension
+- `calculateTension()` in `shared/src/music-theory.ts`: computes harmonic tension from chord intervals (tritone=high, perfect intervals=low)
+- `getHarmonicContext()` now returns `tension: number` (0-1) and `activePhrases: PhraseSpec[]`
+- Mapper computes continuous tension from energy curve gradient (rising = building, falling = resolving)
+- Tension modulates: juliaC orbit width (+30%), vignette tightening (+0.1), chromatic aberration (+0.002)
+
+## Visual Transition Language
+
+8 visual transition types triggered at section boundaries or via MCP tool.
+
+### Transition Types
+| Type | Duration | Effect |
+|------|----------|--------|
+| `crossfade` | 2.0s | Lerp override (0.08 → normal) for smooth blending |
+| `hard-cut` | 0.05s | Instant lerp = 1.0 for jump cut |
+| `zoom-punch` | 0.5s | Zoom from 1.5x with exponential decay |
+| `pull-back` | 1.5s | Zoom from 0.3x with smoothstep return |
+| `flash-white` | 0.8s | White flash with exponential decay |
+| `flash-black` | 0.8s | Black flash with exponential decay |
+| `bloom-burst` | 1.0s | White flash with slower bloom-like decay |
+| `ripple` | 1.5s | Radial distortion ripple from center |
+
+### MCP Tool: `trigger_transition`
+Manually trigger a visual transition. Params: `type` (VisualTransitionType), `duration` (optional override).
+
+### Section Auto-Assignment
+`autoAssignTransitions()` assigns transition types based on section type patterns:
+- buildup → drop/chorus = `flash-white`
+- any → breakdown = `hard-cut`
+- verse → chorus = `bloom-burst`
+- any → outro = `pull-back`
+- intro → any = `crossfade`
+- solo → verse/chorus = `zoom-punch`
+- default = `crossfade`
+
+### Architecture
+- `web-frontend/src/fractal/transition-engine.ts` — `TransitionEngine` class, manages active transitions with per-type animation curves
+- `Section.transitionIn?: VisualTransitionType` — optional field on sections
+- Mapper: `triggerTransition()` method, transition state → postParams (flashColor, flashIntensity, rippleCenter, rippleAmount, lerpOverride, zoomMultiplier)
+- State: `autoAssignTransitions()` called at end of `generateSectionsFromBlueprint()`
+- WS: `TransitionTriggerMessage` type, `onTransitionTrigger()` handler in StateManager
 
 ## Compositional Intelligence Tools
 
@@ -443,17 +558,21 @@ Automation allows smooth parameter changes during playback — filter sweeps, vo
 
 ## Audio-Reactive Visuals
 
-The fractal renderer responds to actual audio output in real-time via `AudioAnalyzer` (FFT + waveform analysis).
+The fractal renderer responds to actual audio output in real-time via `AudioAnalyzer` (FFT + waveform + spectral analysis).
 
 - **Bass energy** → fractal edge glow intensification + zoom breathing
 - **Mid energy** → Julia C oscillation speed (faster morphing)
 - **High energy** → color cycle shimmer
-- **RMS** → iteration count boost (louder = more detail) + avatar throb
-- **Beat detection** → sharp zoom kick (exponential decay) + avatar flash
+- **RMS** → iteration count boost (louder = more detail) + avatar throb (fast attack / slow release envelope)
+- **Beat detection** → sharp zoom kick (exponential decay) + avatar flash (adaptive spectral flux threshold)
 - **Spectral centroid** → color shift modulation
+- **8 bark-scale bands** → per-frequency reactive particle forces, per-band onset detection
+- **Spectral flatness** → tonal vs noise discrimination (affects particle behavior)
+- **Spectral flux** → rate of spectral change (drives particle turbulence)
+- **Harmonic tension** → juliaC orbit widening, vignette tightening, chromatic aberration
 - Shader uniforms `u_audioBass` and `u_audioEnergy` drive per-pixel effects (glow + brightness)
 
-Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentLayer.applyAudioAnalysis()` → shader uniforms.
+Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentLayer.applyAudioAnalysis()` → shader uniforms. `ExpressionEngine` processes notes before scheduling for phrase-aware humanization.
 
 ## Key Patterns
 

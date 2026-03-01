@@ -161,6 +161,26 @@ High-level tools that generate entire musical passages from constraints — far 
 - `clear_layer_setup` — Return to single-layer rendering.
 - `list_blend_modes` — List available blend modes with descriptions.
 
+### Expression Tools
+- `set_track_expression` — Set expressive performance parameters per track:
+  - `grooveTemplate`: `straight` (default), `jazz-swing`, `funk`, `rubato`, `push`, `drag`
+  - `phraseShaping`: boolean (default true) — auto-detect phrases and shape velocity as natural arcs
+  - `dynamicSynthesis`: boolean (default true) — velocity-dependent FM modulation index
+
+### Phrase Tools
+- `add_phrase` — Add an emotional phrase to the blueprint:
+  - `startBeat`, `endBeat`: phrase range
+  - `intent`: `yearning`, `triumph`, `melancholy`, `urgency`, `serenity`, `playful`, `ominous`, `ecstatic`, `intimate`, `majestic`
+  - `tensionArc`: 0-1 peak tension level
+  - `targetResolution`: beat where phrase resolves (optional)
+  - `breathAfter`: beats of silence after phrase (optional)
+
+### Visual Transition Tools
+- `trigger_transition` — Manually trigger a visual transition effect:
+  - `type`: `crossfade`, `hard-cut`, `zoom-punch`, `pull-back`, `flash-white`, `flash-black`, `bloom-burst`, `ripple`
+  - `duration`: optional override in seconds
+- Transitions are also auto-assigned to sections based on type patterns (e.g. buildup→drop = flash-white)
+
 ### Blueprint Tools (Compositional Blueprint System)
 These tools enable top-down song planning. The blueprint defines the harmonic, structural, and visual arc of the entire composition before any notes are written. Teammates query the blueprint to stay aligned.
 
@@ -223,6 +243,12 @@ After setting the blueprint, design the visual cinematography:
 - Use `auto_camera_path` with a style matching the song's energy (e.g. 'deep-dive' for high-drama, 'panoramic' for ambient)
 - Use `set_layer_setup` for dual-mode compositing at key moments (e.g. voronoi over domain-warp with additive blending at 0.3 opacity)
 - These can also be set per-section by calling them at appropriate beats
+
+### 4b. Set Expression & Phrases
+After the blueprint, set up expressive performance:
+- Use `set_track_expression` on each track to set groove templates (e.g. `jazz-swing` for jazz, `funk` for funk, `rubato` for classical)
+- Use `add_phrase` to define emotional arcs within sections — phrases with intent (`yearning`, `triumph`, etc.) drive harmonic tension modulation in the visuals
+- Tension automatically modulates juliaC orbits, vignette tightening, and chromatic aberration
 
 ### 5. Assign Parts to Teammates
 Use SendMessage to give each teammate their assignments. Be specific about:
