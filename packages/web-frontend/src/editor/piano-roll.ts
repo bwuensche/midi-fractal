@@ -340,10 +340,15 @@ export class PianoRoll {
     // To center midPitch in the view: (PITCH_MAX - midPitch - scrollY) * KEY_HEIGHT = canvasH / 2
     // => scrollY = PITCH_MAX - midPitch - (canvasH / 2) / KEY_HEIGHT
     this.scrollY = PITCH_MAX - midPitch - visRows / 2;
-    this.clampScroll();
 
-    // Reset horizontal scroll to start
-    this.scrollX = 0;
+    // Center horizontally on notes
+    const minBeat = Math.min(...notes.map(n => n.startBeat));
+    const maxBeat = Math.max(...notes.map(n => n.startBeat + n.duration));
+    const midBeat = (minBeat + maxBeat) / 2;
+    const visBeatCount = this.gridW / this.beatWidth;
+    this.scrollX = midBeat - 1 - visBeatCount / 2;
+
+    this.clampScroll();
   }
 
   private clampScroll(): void {
@@ -764,11 +769,15 @@ export class PianoRoll {
       const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
       this.zoomX = Math.max(0.3, Math.min(4, this.zoomX * zoomDelta));
     } else if (e.shiftKey) {
-      // Horizontal scroll
-      this.scrollX += e.deltaY / this.beatWidth;
+      // Horizontal scroll (macOS swaps deltaY into deltaX when Shift is held)
+      this.scrollX += (e.deltaX || e.deltaY) / this.beatWidth;
     } else {
       // Vertical scroll
       this.scrollY += e.deltaY / KEY_HEIGHT;
+      // Horizontal scroll from trackpad deltaX
+      if (e.deltaX !== 0) {
+        this.scrollX += e.deltaX / this.beatWidth;
+      }
     }
 
     this.clampScroll();
