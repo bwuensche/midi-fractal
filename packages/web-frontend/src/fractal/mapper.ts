@@ -366,6 +366,19 @@ export class FractalMapper {
     }
   }
 
+  /** Reset beat position and audio reactivity to idle state. */
+  resetPlaybackState(): void {
+    this.beatPosition = 0;
+    this.currentSection = null;
+    this.lerpFactor = 0.02;
+    this.beatKick = 0;
+    this.audioZoomPulse = 1.0;
+    this.audioColorSpeed = 0;
+    this.audioJuliaSpeed = 1.0;
+    this.audioAnalysis = null;
+    this.currentTension = 0;
+  }
+
   getCurrentThemeId(): string {
     return this.currentThemeId;
   }

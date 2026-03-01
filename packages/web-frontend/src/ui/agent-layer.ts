@@ -221,6 +221,24 @@ export class AgentLayer {
     return { active: true, avgVelocity: totalVelocity / noteCount, noteCount };
   }
 
+  /** Fade out all avatars and reset intensity tracking. */
+  deactivateAll(): void {
+    for (const [id, el] of this.avatarElements) {
+      el.classList.remove('active');
+      el.style.filter = 'none';
+      const glow = el.querySelector('.avatar-glow') as HTMLDivElement;
+      if (glow) glow.style.opacity = '0';
+    }
+    this.trackIntensities.clear();
+    for (const avatar of this.visuals.avatars) {
+      this.trackIntensities.set(avatar.trackId, 0);
+    }
+    this.audioBeatFlash = 0;
+    this.audioRms = 0;
+    this.currentBeat = 0;
+    this.lastBeatInt = -1;
+  }
+
   tick(): FractalInfluenceResult {
     const result: FractalInfluenceResult = {
       juliaCDelta: [0, 0],

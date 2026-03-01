@@ -88,6 +88,7 @@ function main() {
             controls.updatePlayButton(false);
             nowPlaying.setPlaying(false);
             nowPlaying.updateProgress(1);
+            resetVisuals();
           },
           onSave(name) {
             state.send({ type: 'save_composition', name });
@@ -120,6 +121,14 @@ function main() {
   // Apply initial route
   if (router.getRoute() === 'editor') {
     switchPage('editor');
+  }
+
+  // Helper: reset all visual subsystems to idle after stop
+  function resetVisuals() {
+    mapper.resetPlaybackState();
+    mapper.updateBeat(1);
+    agentLayer.deactivateAll();
+    sanskritLayer.updateBeat(1);
   }
 
   // 5. Wire state updates -> mapper -> renderer
@@ -233,6 +242,7 @@ function main() {
         nowPlaying.setPlaying(false);
         nowPlaying.updateProgress(1);
         editorPage?.updatePlayState(false);
+        resetVisuals();
         break;
     }
   });
@@ -344,6 +354,7 @@ function main() {
       nowPlaying.setPlaying(false);
       nowPlaying.updateProgress(1);
       editorPage?.updatePlayState(false);
+      resetVisuals();
     },
     onCycleMode() {
       const current = renderer.getMode();
