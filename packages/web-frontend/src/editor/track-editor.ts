@@ -1,0 +1,262 @@
+import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
+
+const INSTRUMENTS: InstrumentType[] = [
+  'piano', 'strings', 'bass', 'synth', 'drums',
+  'organ', 'bells', 'pluck', 'pad', 'lead',
+  'brass', 'woodwind', 'marimba', 'harp',
+  'guitar', 'sitar', 'kalimba',
+];
+
+const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
+  piano: '#c4a441',
+  strings: '#8b5cf6',
+  bass: '#3b82f6',
+  synth: '#06b6d4',
+  drums: '#ef4444',
+  organ: '#f59e0b',
+  bells: '#a3e635',
+  pluck: '#22d3ee',
+  pad: '#a855f7',
+  lead: '#facc15',
+  brass: '#f97316',
+  woodwind: '#34d399',
+  marimba: '#fb923c',
+  harp: '#e879f9',
+  guitar: '#84cc16',
+  sitar: '#d97706',
+  kalimba: '#2dd4bf',
+};
+
+export class TrackEditor {
+  private container: HTMLElement;
+  private send: (msg: ClientMessage) => void;
+  private listEl: HTMLElement;
+  private selectedTrackId: string | null = null;
+  private trackSelectListeners: ((trackId: string | null) => void)[] = [];
+  private tracks: Track[] = [];
+
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+    this.container = container;
+    this.send = send;
+
+    const panel = document.createElement('div');
+    panel.className = 'editor-panel';
+
+    const header = document.createElement('div');
+    header.className = 'editor-panel-header';
+    const title = document.createElement('div');
+    title.className = 'editor-panel-title';
+    title.textContent = 'Tracks';
+    const addBtn = document.createElement('button');
+    addBtn.className = 'editor-btn small primary';
+    addBtn.textContent = '+ Add Track';
+    addBtn.addEventListener('click', () => this.showAddForm());
+    header.appendChild(title);
+    header.appendChild(addBtn);
+    panel.appendChild(header);
+
+    this.listEl = document.createElement('div');
+    this.listEl.className = 'track-list';
+    panel.appendChild(this.listEl);
+
+    this.container.appendChild(panel);
+  }
+
+  onTrackSelect(cb: (trackId: string | null) => void): void {
+    this.trackSelectListeners.push(cb);
+  }
+
+  getSelectedTrackId(): string | null {
+    return this.selectedTrackId;
+  }
+
+  updateFromComposition(comp: Composition): void {
+    this.tracks = comp.tracks;
+    this.render();
+  }
+
+  private render(): void {
+    this.listEl.innerHTML = '';
+
+    if (this.tracks.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'text-align: center; padding: 16px; color: rgba(196,164,65,0.3); font-size: 12px;';
+      empty.textContent = 'No tracks yet';
+      this.listEl.appendChild(empty);
+      return;
+    }
+
+    for (const track of this.tracks) {
+      const item = document.createElement('div');
+      item.className = 'track-item' + (track.id === this.selectedTrackId ? ' selected' : '');
+      item.addEventListener('click', () => {
+        this.selectedTrackId = track.id === this.selectedTrackId ? null : track.id;
+        this.render();
+        this.trackSelectListeners.forEach(cb => cb(this.selectedTrackId));
+      });
+
+      // Color bar
+      const color = document.createElement('div');
+      color.className = 'track-color';
+      color.style.background = INSTRUMENT_COLORS[track.instrument] || '#666';
+      item.appendChild(color);
+
+      // Info
+      const info = document.createElement('div');
+      info.className = 'track-info';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'track-name';
+      nameEl.textContent = track.name;
+      const meta = document.createElement('div');
+      meta.className = 'track-meta';
+      meta.textContent = track.instrument;
+      info.appendChild(nameEl);
+      info.appendChild(meta);
+      item.appendChild(info);
+
+      // Note count badge
+      const badge = document.createElement('span');
+      badge.className = 'note-badge';
+      badge.textContent = `${track.notes.length} notes`;
+      item.appendChild(badge);
+
+      // Actions
+      const actions = document.createElement('div');
+      actions.className = 'track-actions';
+
+      // Instrument select
+      const instSelect = document.createElement('select');
+      instSelect.className = 'editor-select';
+      instSelect.style.fontSize = '10px';
+      instSelect.style.padding = '2px 4px';
+      for (const inst of INSTRUMENTS) {
+        const opt = document.createElement('option');
+        opt.value = inst;
+        opt.textContent = inst;
+        if (inst === track.instrument) opt.selected = true;
+        instSelect.appendChild(opt);
+      }
+      instSelect.addEventListener('click', (e) => e.stopPropagation());
+      instSelect.addEventListener('change', (e) => {
+        e.stopPropagation();
+        this.send({ type: 'change_instrument', trackId: track.id, instrument: instSelect.value as InstrumentType });
+      });
+      actions.appendChild(instSelect);
+
+      // Mute toggle
+      const muteBtn = document.createElement('button');
+      muteBtn.className = 'editor-btn small';
+      muteBtn.textContent = track.muted ? 'M' : 'M';
+      muteBtn.style.opacity = track.muted ? '1' : '0.4';
+      muteBtn.style.color = track.muted ? 'rgba(200,60,60,0.9)' : '';
+      muteBtn.title = track.muted ? 'Unmute' : 'Mute';
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.send({ type: 'mute_track', trackId: track.id, muted: !track.muted });
+      });
+      actions.appendChild(muteBtn);
+
+      // Clear button
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'editor-btn small';
+      clearBtn.textContent = 'Clear';
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.send({ type: 'clear_track', trackId: track.id });
+      });
+      actions.appendChild(clearBtn);
+
+      // Delete button
+      const delBtn = document.createElement('button');
+      delBtn.className = 'editor-btn small danger';
+      delBtn.textContent = 'Del';
+      let confirmTimer: ReturnType<typeof setTimeout> | null = null;
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (delBtn.textContent === 'Sure?') {
+          this.send({ type: 'delete_track', trackId: track.id });
+          if (track.id === this.selectedTrackId) {
+            this.selectedTrackId = null;
+            this.trackSelectListeners.forEach(cb => cb(null));
+          }
+          if (confirmTimer) clearTimeout(confirmTimer);
+        } else {
+          delBtn.textContent = 'Sure?';
+          confirmTimer = setTimeout(() => {
+            delBtn.textContent = 'Del';
+            confirmTimer = null;
+          }, 3000);
+        }
+      });
+      actions.appendChild(delBtn);
+
+      item.appendChild(actions);
+      this.listEl.appendChild(item);
+    }
+  }
+
+  private showAddForm(): void {
+    // Check if form already exists
+    if (this.listEl.querySelector('.add-track-form')) return;
+
+    const form = document.createElement('div');
+    form.className = 'track-item add-track-form';
+    form.style.flexDirection = 'column';
+    form.style.alignItems = 'stretch';
+    form.style.gap = '8px';
+    form.style.padding = '10px';
+    form.style.borderColor = 'rgba(196,164,65,0.2)';
+
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.gap = '6px';
+
+    const nameInput = document.createElement('input');
+    nameInput.className = 'editor-input';
+    nameInput.placeholder = 'Track name';
+    nameInput.style.flex = '1';
+    row.appendChild(nameInput);
+
+    const instSelect = document.createElement('select');
+    instSelect.className = 'editor-select';
+    for (const inst of INSTRUMENTS) {
+      const opt = document.createElement('option');
+      opt.value = inst;
+      opt.textContent = inst;
+      instSelect.appendChild(opt);
+    }
+    row.appendChild(instSelect);
+
+    form.appendChild(row);
+
+    const btnRow = document.createElement('div');
+    btnRow.style.display = 'flex';
+    btnRow.style.gap = '6px';
+    btnRow.style.justifyContent = 'flex-end';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'editor-btn small';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => form.remove());
+    btnRow.appendChild(cancelBtn);
+
+    const createBtn = document.createElement('button');
+    createBtn.className = 'editor-btn small primary';
+    createBtn.textContent = 'Create';
+    createBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim() || `Track ${this.tracks.length + 1}`;
+      this.send({ type: 'create_track', name, instrument: instSelect.value as InstrumentType });
+      form.remove();
+    });
+    btnRow.appendChild(createBtn);
+
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') createBtn.click();
+      if (e.key === 'Escape') form.remove();
+    });
+
+    form.appendChild(btnRow);
+    this.listEl.insertBefore(form, this.listEl.firstChild);
+    nameInput.focus();
+  }
+}

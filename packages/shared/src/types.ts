@@ -514,13 +514,106 @@ export interface SetTrackVolumeCommand {
   volume: number;
 }
 
+// ── Editor Command Messages (Client → Server) ──────────────
+
+export interface CreateTrackCommand {
+  type: 'create_track';
+  name: string;
+  instrument: InstrumentType;
+}
+
+export interface DeleteTrackCommand {
+  type: 'delete_track';
+  trackId: string;
+}
+
+export interface RenameTrackCommand {
+  type: 'rename_track';
+  trackId: string;
+  name: string;
+}
+
+export interface ChangeInstrumentCommand {
+  type: 'change_instrument';
+  trackId: string;
+  instrument: InstrumentType;
+}
+
+export interface SetTempoCommand {
+  type: 'set_tempo';
+  bpm: number;
+}
+
+export interface SetKeyCommand {
+  type: 'set_key';
+  root: string;
+  mode: 'major' | 'minor';
+}
+
+export interface SetTimeSignatureCommand {
+  type: 'set_time_signature';
+  numerator: number;
+  denominator: number;
+}
+
+export interface ClearTrackCommand {
+  type: 'clear_track';
+  trackId: string;
+}
+
+export interface AddNotesCommand {
+  type: 'add_notes';
+  trackId: string;
+  notes: Omit<Note, 'trackId'>[];
+}
+
+export interface DeleteNotesCommand {
+  type: 'delete_notes';
+  trackId: string;
+  startBeat: number;
+  endBeat: number;
+}
+
+export interface AddSectionCommand {
+  type: 'add_section';
+  section: Omit<Section, 'id'>;
+}
+
+export interface RemoveSectionCommand {
+  type: 'remove_section';
+  sectionId: string;
+}
+
+export interface NewCompositionCommand {
+  type: 'new_composition';
+}
+
+export interface SetTitleCommand {
+  type: 'set_title';
+  title: string;
+}
+
 export type ClientMessage =
   | SaveCompositionCommand
   | LoadCompositionCommand
   | DeleteCompositionCommand
   | ListCompositionsCommand
   | MuteTrackCommand
-  | SetTrackVolumeCommand;
+  | SetTrackVolumeCommand
+  | CreateTrackCommand
+  | DeleteTrackCommand
+  | RenameTrackCommand
+  | ChangeInstrumentCommand
+  | SetTempoCommand
+  | SetKeyCommand
+  | SetTimeSignatureCommand
+  | ClearTrackCommand
+  | AddNotesCommand
+  | DeleteNotesCommand
+  | AddSectionCommand
+  | RemoveSectionCommand
+  | NewCompositionCommand
+  | SetTitleCommand;
 
 // ── Composition List Message (Server → Client) ─────────────
 

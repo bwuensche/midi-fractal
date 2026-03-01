@@ -21,6 +21,7 @@ export interface ControlsCallbacks {
   onLoad: (name: string) => void;
   onDelete: (name: string) => void;
   onListCompositions: () => void;
+  onEditorOpen?: () => void;
 }
 
 export function createControls(container: HTMLElement, callbacks: ControlsCallbacks) {
@@ -424,6 +425,19 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   libraryWrapper.appendChild(libraryBtn);
   libraryWrapper.appendChild(dropdown);
   container.appendChild(libraryWrapper);
+
+  // Separator before editor button
+  const editorSeparator = document.createElement('span');
+  editorSeparator.className = 'controls-separator';
+  container.appendChild(editorSeparator);
+
+  // Editor button
+  const editorBtn = document.createElement('button');
+  editorBtn.textContent = 'Editor';
+  editorBtn.addEventListener('click', () => {
+    callbacks.onEditorOpen?.();
+  });
+  container.appendChild(editorBtn);
 
   // Connection status
   const statusContainer = document.createElement('span');

@@ -10,6 +10,8 @@ import { MixerPanel } from './ui/mixer-panel';
 import { ParticleSystem } from './particles/particle-system';
 import { NoteEmitter } from './particles/note-emitter';
 import { NowPlayingBar } from './ui/now-playing';
+import { Router } from './router';
+import { EditorPage } from './editor/editor-page';
 import type { VisualizationType } from './types';
 
 const VIZ_MODES: VisualizationType[] = [
@@ -52,6 +54,46 @@ function main() {
     particleSystem.init();
   } catch (err) {
     console.warn('[main] Particle system init failed (will continue without particles):', err);
+  }
+
+  // ── Router & Editor ──────────────────────────────────────
+  const router = new Router();
+  const viewerPage = document.getElementById('viewer-page')!;
+  const editorPageEl = document.getElementById('editor-page')!;
+
+  // Lazily build editor page on first visit
+  let editorPage: EditorPage | null = null;
+
+  function switchPage(route: 'viewer' | 'editor') {
+    if (route === 'editor') {
+      // Build editor on first visit
+      if (!editorPage) {
+        editorPage = new EditorPage(editorPageEl, state, router);
+        editorPage.build();
+      }
+
+      viewerPage.style.display = 'none';
+      editorPageEl.style.display = 'flex';
+
+      // Move canvas into editor's right panel
+      const previewPanel = editorPage.getRightPanel();
+      previewPanel.appendChild(canvas);
+      renderer.resize();
+    } else {
+      editorPageEl.style.display = 'none';
+      viewerPage.style.display = '';
+
+      // Move canvas back to viewer
+      viewerPage.insertBefore(canvas, viewerPage.firstChild);
+      renderer.resize();
+    }
+  }
+
+  router.onChange((route) => switchPage(route));
+
+  // Apply initial route
+  if (router.getRoute() === 'editor') {
+    switchPage('editor');
   }
 
   // 5. Wire state updates -> mapper -> renderer
@@ -178,7 +220,7 @@ function main() {
     noteEmitter.emitNote(note);
   });
 
-  // 8. Start render loop with mapper tick (single RAF loop)
+  // 8. Start render loop with mapper tick (single RAF loop — always runs)
   let lastTime = 0;
   let currentAnalysis: import('./audio/analyzer').AudioAnalysis = {
     bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0,
@@ -289,6 +331,9 @@ function main() {
     onLoad(name) { state.send({ type: 'load_composition', name }); },
     onDelete(name) { state.send({ type: 'delete_composition', name }); },
     onListCompositions() { state.send({ type: 'list_compositions' }); },
+    onEditorOpen() {
+      router.navigate('editor');
+    },
   });
 
   // Composition library list updates

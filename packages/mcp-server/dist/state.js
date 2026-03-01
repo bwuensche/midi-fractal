@@ -63,6 +63,45 @@ export class CompositionState extends EventEmitter {
     getComposition() {
         return this.composition;
     }
+    resetComposition() {
+        this.composition = defaultComposition();
+        this.visualizationMode = 'julia';
+        this.currentTheme = 'auto';
+        this.logAction('new_composition', 'Created new empty composition');
+        this.emitChange();
+    }
+    setTitle(title) {
+        this.composition.metadata.title = title;
+        this.logAction('set_title', `Set title to "${title}"`);
+        this.emitChange();
+    }
+    renameTrack(trackId, name) {
+        const track = this.composition.tracks.find(t => t.id === trackId);
+        if (!track)
+            throw new Error(`Track not found: ${trackId}`);
+        const oldName = track.name;
+        track.name = name;
+        this.logAction('rename_track', `Renamed track "${oldName}" to "${name}"`);
+        this.emitChange();
+    }
+    changeInstrument(trackId, instrument) {
+        const track = this.composition.tracks.find(t => t.id === trackId);
+        if (!track)
+            throw new Error(`Track not found: ${trackId}`);
+        track.instrument = instrument;
+        this.logAction('change_instrument', `Changed instrument for track "${track.name}" to ${instrument}`);
+        this.emitChange();
+    }
+    deleteNotesInRange(trackId, startBeat, endBeat) {
+        const track = this.composition.tracks.find(t => t.id === trackId);
+        if (!track)
+            throw new Error(`Track not found: ${trackId}`);
+        const beforeCount = track.notes.length;
+        track.notes = track.notes.filter(n => n.startBeat < startBeat || n.startBeat >= endBeat);
+        const removed = beforeCount - track.notes.length;
+        this.logAction('delete_notes', `Deleted ${removed} notes from track "${track.name}" in beats ${startBeat}-${endBeat}`);
+        this.emitChange();
+    }
     getHistory() {
         return this.composition.history;
     }

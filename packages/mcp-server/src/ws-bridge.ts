@@ -93,6 +93,49 @@ export class WebSocketBridge {
             case 'set_track_volume':
               this.state.setTrackVolume(message.trackId, message.volume);
               break;
+            case 'create_track':
+              this.state.createTrack(message.name, message.instrument);
+              break;
+            case 'delete_track':
+              this.state.deleteTrack(message.trackId);
+              break;
+            case 'rename_track':
+              this.state.renameTrack(message.trackId, message.name);
+              break;
+            case 'change_instrument':
+              this.state.changeInstrument(message.trackId, message.instrument);
+              break;
+            case 'set_tempo':
+              this.state.setTempo(message.bpm);
+              break;
+            case 'set_key':
+              this.state.setKey(message.root, message.mode);
+              break;
+            case 'set_time_signature':
+              this.state.setTimeSignature(message.numerator, message.denominator);
+              break;
+            case 'clear_track':
+              this.state.clearTrack(message.trackId);
+              break;
+            case 'add_notes':
+              this.state.addNotes(message.trackId, message.notes);
+              break;
+            case 'delete_notes':
+              this.state.deleteNotesInRange(message.trackId, message.startBeat, message.endBeat);
+              break;
+            case 'add_section':
+              this.state.addSection(message.section);
+              break;
+            case 'remove_section':
+              this.state.removeSection(message.sectionId);
+              break;
+            case 'new_composition':
+              this.state.resetComposition();
+              this.broadcastCompositionList();
+              break;
+            case 'set_title':
+              this.state.setTitle(message.title);
+              break;
           }
         } catch (err) {
           console.error('[ws-bridge] Error handling client message:', err);

@@ -1,0 +1,677 @@
+import type { Note, Track, ClientMessage } from '../types';
+
+const PITCH_MIN = 24;   // C1
+const PITCH_MAX = 96;   // C7
+const PITCH_RANGE = PITCH_MAX - PITCH_MIN;
+const KEY_HEIGHT = 10;
+const BEAT_WIDTH = 40;
+const PIANO_KEY_WIDTH = 36;
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+const BLACK_KEYS = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#
+
+function pitchLabel(pitch: number): string {
+  const name = NOTE_NAMES[pitch % 12];
+  const octave = Math.floor(pitch / 12) - 1;
+  return `${name}${octave}`;
+}
+
+interface DragState {
+  type: 'move' | 'resize-end' | 'select-box';
+  noteIndex: number;       // for move/resize
+  startX: number;
+  startY: number;
+  origBeat: number;
+  origPitch: number;
+  origDuration: number;
+}
+
+export class PianoRoll {
+  private container: HTMLElement;
+  private send: (msg: ClientMessage) => void;
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private track: Track | null = null;
+  private trackId: string | null = null;
+
+  // View state
+  private scrollX = 0;    // in beats
+  private scrollY = 0;    // in pitch rows from top
+  private zoomX = 1;      // horizontal zoom
+  private selectedNotes = new Set<number>(); // note indices
+  private playheadBeat = 1;
+  private totalBeats = 64;
+
+  // Interaction
+  private drag: DragState | null = null;
+  private hoverNoteIndex = -1;
+
+  // Note defaults
+  private defaultVelocity = 80;
+  private defaultDuration = 1;
+
+  // Toolbar elements
+  private infoEl: HTMLElement;
+  private toolbarEl: HTMLElement;
+  private panelEl: HTMLElement;
+
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+    this.container = container;
+    this.send = send;
+
+    this.panelEl = document.createElement('div');
+    this.panelEl.className = 'editor-panel';
+    this.panelEl.style.flex = '1';
+    this.panelEl.style.display = 'flex';
+    this.panelEl.style.flexDirection = 'column';
+    this.panelEl.style.minHeight = '300px';
+
+    const header = document.createElement('div');
+    header.className = 'editor-panel-header';
+    const title = document.createElement('div');
+    title.className = 'editor-panel-title';
+    title.textContent = 'Piano Roll';
+    header.appendChild(title);
+    this.panelEl.appendChild(header);
+
+    // Toolbar
+    this.toolbarEl = document.createElement('div');
+    this.toolbarEl.className = 'piano-roll-toolbar';
+
+    const velLabel = document.createElement('span');
+    velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
+    velLabel.textContent = 'Velocity:';
+    this.toolbarEl.appendChild(velLabel);
+
+    const velInput = document.createElement('input');
+    velInput.className = 'editor-input';
+    velInput.type = 'number';
+    velInput.min = '1';
+    velInput.max = '127';
+    velInput.value = String(this.defaultVelocity);
+    velInput.style.width = '50px';
+    velInput.addEventListener('change', () => {
+      this.defaultVelocity = Math.max(1, Math.min(127, parseInt(velInput.value) || 80));
+    });
+    this.toolbarEl.appendChild(velInput);
+
+    const durLabel = document.createElement('span');
+    durLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
+    durLabel.textContent = 'Duration:';
+    this.toolbarEl.appendChild(durLabel);
+
+    const durSelect = document.createElement('select');
+    durSelect.className = 'editor-select';
+    durSelect.style.fontSize = '10px';
+    for (const [label, val] of [['1/4', 0.25], ['1/2', 0.5], ['1', 1], ['2', 2], ['4', 4]] as [string, number][]) {
+      const opt = document.createElement('option');
+      opt.value = String(val);
+      opt.textContent = label + ' beat';
+      if (val === 1) opt.selected = true;
+      durSelect.appendChild(opt);
+    }
+    durSelect.addEventListener('change', () => {
+      this.defaultDuration = parseFloat(durSelect.value);
+    });
+    this.toolbarEl.appendChild(durSelect);
+
+    this.infoEl = document.createElement('div');
+    this.infoEl.className = 'piano-roll-info';
+    this.infoEl.textContent = 'Select a track to edit';
+    this.toolbarEl.appendChild(this.infoEl);
+
+    this.panelEl.appendChild(this.toolbarEl);
+
+    // Canvas
+    const canvasContainer = document.createElement('div');
+    canvasContainer.className = 'piano-roll-container';
+
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'piano-roll-canvas';
+    canvasContainer.appendChild(this.canvas);
+    this.panelEl.appendChild(canvasContainer);
+
+    this.container.appendChild(this.panelEl);
+
+    this.ctx = this.canvas.getContext('2d')!;
+
+    // Set up event listeners
+    this.canvas.addEventListener('mousedown', (e) => this.onMouseDown(e));
+    this.canvas.addEventListener('mousemove', (e) => this.onMouseMove(e));
+    this.canvas.addEventListener('mouseup', (e) => this.onMouseUp(e));
+    this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
+    this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
+
+    // Key handler for delete
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && this.selectedNotes.size > 0 && this.track) {
+        // Only act if focus is on canvas or body
+        if (document.activeElement === this.canvas || document.activeElement === document.body) {
+          e.preventDefault();
+          this.deleteSelectedNotes();
+        }
+      }
+    });
+
+    // Resize observer
+    const ro = new ResizeObserver(() => this.resizeCanvas());
+    ro.observe(canvasContainer);
+
+    // Initial draw
+    requestAnimationFrame(() => {
+      this.resizeCanvas();
+      this.draw();
+    });
+  }
+
+  setTrack(track: Track | null): void {
+    this.track = track;
+    this.trackId = track?.id ?? null;
+    this.selectedNotes.clear();
+
+    if (track) {
+      this.infoEl.textContent = `${track.name} - ${track.notes.length} notes`;
+      // Auto-calculate total beats
+      if (track.notes.length > 0) {
+        const maxBeat = Math.max(...track.notes.map(n => n.startBeat + n.duration));
+        this.totalBeats = Math.max(64, Math.ceil(maxBeat / 16) * 16 + 16);
+      }
+    } else {
+      this.infoEl.textContent = 'Select a track to edit';
+    }
+    this.draw();
+  }
+
+  setPlayheadBeat(beat: number): void {
+    this.playheadBeat = beat;
+    this.draw();
+  }
+
+  updateTrack(track: Track): void {
+    if (track.id === this.trackId) {
+      this.track = track;
+      this.infoEl.textContent = `${track.name} - ${track.notes.length} notes`;
+      this.draw();
+    }
+  }
+
+  private resizeCanvas(): void {
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    const rect = parent.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = rect.width * dpr;
+    this.canvas.height = rect.height * dpr;
+    this.canvas.style.width = rect.width + 'px';
+    this.canvas.style.height = rect.height + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.draw();
+  }
+
+  private get canvasW(): number { return this.canvas.width / (window.devicePixelRatio || 1); }
+  private get canvasH(): number { return this.canvas.height / (window.devicePixelRatio || 1); }
+  private get beatWidth(): number { return BEAT_WIDTH * this.zoomX; }
+  private get gridW(): number { return this.canvasW - PIANO_KEY_WIDTH; }
+  private get gridH(): number { return this.canvasH; }
+
+  // Convert pitch to Y position (higher pitches at top)
+  private pitchToY(pitch: number): number {
+    return (PITCH_MAX - pitch - this.scrollY) * KEY_HEIGHT;
+  }
+
+  // Convert Y position to pitch
+  private yToPitch(y: number): number {
+    return Math.floor(PITCH_MAX - (y / KEY_HEIGHT) - this.scrollY);
+  }
+
+  // Convert beat to X position
+  private beatToX(beat: number): number {
+    return PIANO_KEY_WIDTH + (beat - 1 - this.scrollX) * this.beatWidth;
+  }
+
+  // Convert X position to beat
+  private xToBeat(x: number): number {
+    return (x - PIANO_KEY_WIDTH) / this.beatWidth + 1 + this.scrollX;
+  }
+
+  // Snap beat to nearest grid
+  private snapBeat(beat: number): number {
+    const grid = this.defaultDuration;
+    return Math.round((beat - 1) / grid) * grid + 1;
+  }
+
+  private draw(): void {
+    const ctx = this.ctx;
+    const w = this.canvasW;
+    const h = this.canvasH;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Background
+    ctx.fillStyle = 'rgba(5, 8, 16, 0.9)';
+    ctx.fillRect(0, 0, w, h);
+
+    // Draw grid
+    this.drawGrid();
+
+    // Draw notes
+    if (this.track) {
+      this.drawNotes();
+    }
+
+    // Draw playhead
+    this.drawPlayhead();
+
+    // Draw piano keys
+    this.drawPianoKeys();
+  }
+
+  private drawGrid(): void {
+    const ctx = this.ctx;
+    const w = this.canvasW;
+    const h = this.canvasH;
+
+    // Horizontal lines (pitch rows)
+    for (let pitch = PITCH_MIN; pitch <= PITCH_MAX; pitch++) {
+      const y = this.pitchToY(pitch);
+      if (y < 0 || y > h) continue;
+
+      // Alternate row colors for black vs white keys
+      const isBlack = BLACK_KEYS.has(pitch % 12);
+      ctx.fillStyle = isBlack ? 'rgba(5, 8, 16, 0.6)' : 'rgba(10, 14, 28, 0.4)';
+      ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, KEY_HEIGHT);
+
+      // Subtle line
+      ctx.strokeStyle = 'rgba(196, 164, 65, 0.04)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(PIANO_KEY_WIDTH, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+
+      // C notes get a brighter line
+      if (pitch % 12 === 0) {
+        ctx.strokeStyle = 'rgba(196, 164, 65, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(PIANO_KEY_WIDTH, y + KEY_HEIGHT);
+        ctx.lineTo(w, y + KEY_HEIGHT);
+        ctx.stroke();
+      }
+    }
+
+    // Vertical lines (beats)
+    const startBeat = Math.max(1, Math.floor(this.scrollX));
+    const endBeat = Math.ceil(this.scrollX + this.gridW / this.beatWidth) + 1;
+
+    for (let beat = startBeat; beat <= Math.min(endBeat, this.totalBeats); beat++) {
+      const x = this.beatToX(beat);
+      if (x < PIANO_KEY_WIDTH || x > w) continue;
+
+      const isMeasure = (beat - 1) % 4 === 0;
+      ctx.strokeStyle = isMeasure
+        ? 'rgba(196, 164, 65, 0.15)'
+        : 'rgba(196, 164, 65, 0.05)';
+      ctx.lineWidth = isMeasure ? 1 : 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+
+      // Beat number at top
+      if (isMeasure) {
+        ctx.fillStyle = 'rgba(196, 164, 65, 0.3)';
+        ctx.font = '9px "Cormorant Garamond", serif';
+        ctx.fillText(String(beat), x + 3, 10);
+      }
+    }
+  }
+
+  private drawPianoKeys(): void {
+    const ctx = this.ctx;
+    const h = this.canvasH;
+
+    // Piano key background
+    ctx.fillStyle = 'rgba(5, 8, 16, 0.95)';
+    ctx.fillRect(0, 0, PIANO_KEY_WIDTH, h);
+
+    // Border
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PIANO_KEY_WIDTH, 0);
+    ctx.lineTo(PIANO_KEY_WIDTH, h);
+    ctx.stroke();
+
+    for (let pitch = PITCH_MIN; pitch <= PITCH_MAX; pitch++) {
+      const y = this.pitchToY(pitch);
+      if (y < -KEY_HEIGHT || y > h) continue;
+
+      const isBlack = BLACK_KEYS.has(pitch % 12);
+
+      if (isBlack) {
+        ctx.fillStyle = 'rgba(20, 24, 40, 0.8)';
+        ctx.fillRect(0, y, PIANO_KEY_WIDTH * 0.65, KEY_HEIGHT);
+      }
+
+      // Label C notes
+      if (pitch % 12 === 0) {
+        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.font = '9px "Cormorant Garamond", serif';
+        ctx.fillText(pitchLabel(pitch), 2, y + KEY_HEIGHT - 1);
+      }
+    }
+  }
+
+  private drawNotes(): void {
+    if (!this.track) return;
+    const ctx = this.ctx;
+
+    for (let i = 0; i < this.track.notes.length; i++) {
+      const note = this.track.notes[i];
+      const x = this.beatToX(note.startBeat);
+      const y = this.pitchToY(note.pitch);
+      const w = note.duration * this.beatWidth;
+
+      if (x + w < PIANO_KEY_WIDTH || x > this.canvasW) continue;
+      if (y + KEY_HEIGHT < 0 || y > this.canvasH) continue;
+
+      const isSelected = this.selectedNotes.has(i);
+      const isHover = i === this.hoverNoteIndex;
+
+      // Note body
+      const alpha = 0.3 + (note.velocity / 127) * 0.5;
+      ctx.fillStyle = isSelected
+        ? `rgba(196, 164, 65, ${alpha + 0.2})`
+        : `rgba(65, 130, 225, ${alpha})`;
+      const radius = 2;
+      this.roundRect(ctx, x, y + 1, w - 1, KEY_HEIGHT - 2, radius);
+      ctx.fill();
+
+      // Border
+      ctx.strokeStyle = isSelected
+        ? 'rgba(196, 164, 65, 0.8)'
+        : isHover
+          ? 'rgba(100, 160, 255, 0.6)'
+          : 'rgba(65, 130, 225, 0.3)';
+      ctx.lineWidth = isSelected ? 1.5 : 0.5;
+      this.roundRect(ctx, x, y + 1, w - 1, KEY_HEIGHT - 2, radius);
+      ctx.stroke();
+
+      // Resize handle (right edge)
+      if (isHover || isSelected) {
+        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.fillRect(x + w - 4, y + 2, 3, KEY_HEIGHT - 4);
+      }
+    }
+  }
+
+  private drawPlayhead(): void {
+    const x = this.beatToX(this.playheadBeat);
+    if (x < PIANO_KEY_WIDTH || x > this.canvasW) return;
+
+    const ctx = this.ctx;
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, this.canvasH);
+    ctx.stroke();
+
+    // Triangle at top
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.7)';
+    ctx.beginPath();
+    ctx.moveTo(x - 4, 0);
+    ctx.lineTo(x + 4, 0);
+    ctx.lineTo(x, 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // ── Event Handlers ──────────────────────────────────────
+
+  private hitTestNote(mx: number, my: number): { index: number; edge: 'body' | 'end' } | null {
+    if (!this.track) return null;
+
+    for (let i = this.track.notes.length - 1; i >= 0; i--) {
+      const note = this.track.notes[i];
+      const x = this.beatToX(note.startBeat);
+      const y = this.pitchToY(note.pitch);
+      const w = note.duration * this.beatWidth;
+
+      if (mx >= x && mx <= x + w && my >= y && my <= y + KEY_HEIGHT) {
+        // Right edge for resize
+        if (mx >= x + w - 6) {
+          return { index: i, edge: 'end' };
+        }
+        return { index: i, edge: 'body' };
+      }
+    }
+    return null;
+  }
+
+  private onMouseDown(e: MouseEvent): void {
+    if (!this.track) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (mx < PIANO_KEY_WIDTH) return;
+
+    const hit = this.hitTestNote(mx, my);
+
+    if (hit) {
+      const note = this.track.notes[hit.index];
+
+      if (e.shiftKey) {
+        // Toggle selection
+        if (this.selectedNotes.has(hit.index)) {
+          this.selectedNotes.delete(hit.index);
+        } else {
+          this.selectedNotes.add(hit.index);
+        }
+      } else if (!this.selectedNotes.has(hit.index)) {
+        this.selectedNotes.clear();
+        this.selectedNotes.add(hit.index);
+      }
+
+      if (hit.edge === 'end') {
+        this.drag = {
+          type: 'resize-end',
+          noteIndex: hit.index,
+          startX: mx,
+          startY: my,
+          origBeat: note.startBeat,
+          origPitch: note.pitch,
+          origDuration: note.duration,
+        };
+      } else {
+        this.drag = {
+          type: 'move',
+          noteIndex: hit.index,
+          startX: mx,
+          startY: my,
+          origBeat: note.startBeat,
+          origPitch: note.pitch,
+          origDuration: note.duration,
+        };
+      }
+
+      this.draw();
+    } else {
+      // Click on empty space - deselect
+      if (!e.shiftKey) {
+        this.selectedNotes.clear();
+      }
+      this.draw();
+    }
+  }
+
+  private onMouseMove(e: MouseEvent): void {
+    if (!this.track) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (this.drag) {
+      const dx = mx - this.drag.startX;
+      const dy = my - this.drag.startY;
+
+      if (this.drag.type === 'move') {
+        const beatDelta = dx / this.beatWidth;
+        const pitchDelta = -Math.round(dy / KEY_HEIGHT);
+        const newBeat = this.snapBeat(this.drag.origBeat + beatDelta);
+        const newPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, this.drag.origPitch + pitchDelta));
+
+        // Preview position (won't send until mouseup)
+        const note = this.track.notes[this.drag.noteIndex];
+        if (note) {
+          note.startBeat = Math.max(1, newBeat);
+          note.pitch = newPitch;
+        }
+      } else if (this.drag.type === 'resize-end') {
+        const beatDelta = dx / this.beatWidth;
+        const newDur = Math.max(0.25, this.snapBeat(this.drag.origDuration + beatDelta + 1) - 1);
+
+        const note = this.track.notes[this.drag.noteIndex];
+        if (note) {
+          note.duration = newDur;
+        }
+      }
+
+      this.draw();
+    } else {
+      // Hover detection
+      const hit = this.hitTestNote(mx, my);
+      const newHover = hit ? hit.index : -1;
+      if (newHover !== this.hoverNoteIndex) {
+        this.hoverNoteIndex = newHover;
+        // Set cursor
+        if (hit?.edge === 'end') {
+          this.canvas.style.cursor = 'ew-resize';
+        } else if (hit) {
+          this.canvas.style.cursor = 'grab';
+        } else {
+          this.canvas.style.cursor = 'crosshair';
+        }
+        this.draw();
+      }
+    }
+  }
+
+  private onMouseUp(e: MouseEvent): void {
+    if (this.drag && this.track && this.trackId) {
+      // Commit the changes by re-sending all notes for this track
+      // (simpler than tracking individual changes)
+      this.commitNotes();
+      this.drag = null;
+    }
+  }
+
+  private onDoubleClick(e: MouseEvent): void {
+    if (!this.track || !this.trackId) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (mx < PIANO_KEY_WIDTH) return;
+
+    const hit = this.hitTestNote(mx, my);
+    if (hit) {
+      // Double-click on a note: delete it
+      this.selectedNotes.clear();
+      this.selectedNotes.add(hit.index);
+      this.deleteSelectedNotes();
+    } else {
+      // Double-click on empty space: add a note
+      const beat = this.snapBeat(this.xToBeat(mx));
+      const pitch = this.yToPitch(my);
+      if (pitch < PITCH_MIN || pitch > PITCH_MAX) return;
+      if (beat < 1) return;
+
+      this.send({
+        type: 'add_notes',
+        trackId: this.trackId,
+        notes: [{
+          pitch,
+          startBeat: beat,
+          duration: this.defaultDuration,
+          velocity: this.defaultVelocity,
+        }],
+      });
+    }
+  }
+
+  private onWheel(e: WheelEvent): void {
+    e.preventDefault();
+
+    if (e.ctrlKey || e.metaKey) {
+      // Zoom
+      const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
+      this.zoomX = Math.max(0.3, Math.min(4, this.zoomX * zoomDelta));
+    } else if (e.shiftKey) {
+      // Horizontal scroll
+      this.scrollX += e.deltaY / this.beatWidth;
+      this.scrollX = Math.max(0, this.scrollX);
+    } else {
+      // Vertical scroll
+      this.scrollY -= e.deltaY / KEY_HEIGHT;
+      this.scrollY = Math.max(-(PITCH_MAX - PITCH_MIN), Math.min(0, this.scrollY));
+    }
+
+    this.draw();
+  }
+
+  private deleteSelectedNotes(): void {
+    if (!this.track || !this.trackId || this.selectedNotes.size === 0) return;
+
+    // Get beats of selected notes to determine delete range
+    const indices = Array.from(this.selectedNotes).sort((a, b) => b - a);
+    const notes = this.track.notes;
+
+    // Remove selected notes locally
+    for (const idx of indices) {
+      if (idx >= 0 && idx < notes.length) {
+        notes.splice(idx, 1);
+      }
+    }
+
+    this.selectedNotes.clear();
+    this.commitNotes();
+    this.draw();
+  }
+
+  private commitNotes(): void {
+    if (!this.track || !this.trackId) return;
+
+    // Clear the track and re-add all notes
+    this.send({ type: 'clear_track', trackId: this.trackId });
+    if (this.track.notes.length > 0) {
+      this.send({
+        type: 'add_notes',
+        trackId: this.trackId,
+        notes: this.track.notes.map(n => ({
+          pitch: n.pitch,
+          startBeat: n.startBeat,
+          duration: n.duration,
+          velocity: n.velocity,
+          articulation: n.articulation,
+        })),
+      });
+    }
+  }
+}

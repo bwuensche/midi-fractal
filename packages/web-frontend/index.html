@@ -17,6 +17,19 @@
       background: #050810;
     }
 
+    /* ===== Page Containers ===== */
+    #viewer-page {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #editor-page {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
     /* ===== Fractal Canvas ===== */
     #fractal-canvas {
       display: block;
@@ -380,29 +393,36 @@
   </style>
 </head>
 <body>
-  <canvas id="fractal-canvas"></canvas>
+  <!-- Viewer Page (default) -->
+  <div id="viewer-page">
+    <canvas id="fractal-canvas"></canvas>
 
-  <!-- Atmospheric layers -->
-  <div id="starfield"><span></span></div>
-  <div id="vignette-overlay"></div>
-  <div id="ambient-glow"></div>
+    <!-- Atmospheric layers -->
+    <div id="starfield"><span></span></div>
+    <div id="vignette-overlay"></div>
+    <div id="ambient-glow"></div>
 
-  <!-- Title watermark -->
-  <div id="title-watermark">Yoga Vashishtha</div>
+    <!-- Title watermark -->
+    <div id="title-watermark">Yoga Vashishtha</div>
 
-  <!-- Sanskrit cosmic inscriptions -->
-  <div id="sanskrit-overlay">
-    <span class="sanskrit-text">ॐ</span>
-    <span class="sanskrit-text">योगवासिष्ठ:</span>
-    <span class="sanskrit-text">अद्वैत</span>
-    <span class="sanskrit-text">माया</span>
-    <span class="sanskrit-text">अहम् ब्रह्मास्मि</span>
-    <span class="sanskrit-text">मोक्ष</span>
-    <span class="sanskrit-text">ब्रह्मण</span>
+    <!-- Sanskrit cosmic inscriptions -->
+    <div id="sanskrit-overlay">
+      <span class="sanskrit-text">ॐ</span>
+      <span class="sanskrit-text">योगवासिष्ठ:</span>
+      <span class="sanskrit-text">अद्वैत</span>
+      <span class="sanskrit-text">माया</span>
+      <span class="sanskrit-text">अहम् ब्रह्मास्मि</span>
+      <span class="sanskrit-text">मोक्ष</span>
+      <span class="sanskrit-text">ब्रह्मण</span>
+    </div>
+
+    <div id="now-playing"></div>
+    <div id="controls"></div>
   </div>
 
-  <div id="now-playing"></div>
-  <div id="controls"></div>
+  <!-- Editor Page (hidden by default) -->
+  <div id="editor-page" style="display: none;"></div>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -11,6 +11,11 @@ export declare class CompositionState extends EventEmitter {
     private emitChange;
     private emitVisualsChange;
     getComposition(): Composition;
+    resetComposition(): void;
+    setTitle(title: string): void;
+    renameTrack(trackId: string, name: string): void;
+    changeInstrument(trackId: string, instrument: InstrumentType): void;
+    deleteNotesInRange(trackId: string, startBeat: number, endBeat: number): void;
     getHistory(): HistoryEntry[];
     createTrack(name: string, instrument: InstrumentType): Track;
     deleteTrack(trackId: string): void;

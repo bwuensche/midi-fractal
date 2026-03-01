@@ -210,7 +210,7 @@ export class FractalRenderer {
     this.vertexBuffer = buffer;
   }
 
-  private resize() {
+  resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = this.canvas.clientWidth * dpr;
     this.canvas.height = this.canvas.clientHeight * dpr;
