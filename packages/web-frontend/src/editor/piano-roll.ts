@@ -806,6 +806,14 @@ export class PianoRoll {
     this.draw();
   }
 
+  getPlayheadBeat(): number {
+    return this.playheadBeat;
+  }
+
+  getContainer(): HTMLElement {
+    return this.container;
+  }
+
   setPlaying(playing: boolean): void {
     this.isPlaying = playing;
     if (playing) {

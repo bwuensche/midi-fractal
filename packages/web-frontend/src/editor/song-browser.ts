@@ -4,6 +4,7 @@ export interface SongBrowserCallbacks {
   onLoad: (name: string) => void;
   onDelete: (name: string) => void;
   onNew: () => void;
+  onQuickStart?: () => void;
 }
 
 export class SongBrowser {
@@ -87,6 +88,15 @@ export class SongBrowser {
     newCard.textContent = '+ New Composition';
     newCard.addEventListener('click', () => this.callbacks.onNew());
     this.gridEl.appendChild(newCard);
+
+    // Surprise Me card
+    if (this.callbacks.onQuickStart) {
+      const qsCard = document.createElement('div');
+      qsCard.className = 'browser-card new-card qs-card';
+      qsCard.innerHTML = '<span class="qs-card-icon">\u2728</span> Surprise Me';
+      qsCard.addEventListener('click', () => this.callbacks.onQuickStart!());
+      this.gridEl.appendChild(qsCard);
+    }
 
     // Filter by search
     const filtered = this.list.filter(c =>

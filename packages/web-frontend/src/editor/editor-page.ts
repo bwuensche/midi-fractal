@@ -8,6 +8,9 @@ import { VisualEditor } from './visual-editor';
 import type { VisualEditorDeps } from './visual-editor';
 import { RightPanel } from './right-panel';
 import { exportMidi, importMidi } from './midi-io';
+import { ChordHelper } from './chord-helper';
+import { GenerationToolbar } from './generation-toolbar';
+import { QuickStart } from './quick-start';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
 import type { Router } from '../router';
@@ -37,6 +40,9 @@ export class EditorPage {
   private trackEditor!: TrackEditor;
   private pianoRoll!: PianoRoll;
   private sectionEditor!: SectionEditor;
+  private chordHelper!: ChordHelper;
+  private generationToolbar!: GenerationToolbar;
+  private quickStart!: QuickStart;
   private visualEditor: VisualEditor | null = null;
 
   private statusDot!: HTMLElement;
@@ -181,6 +187,12 @@ export class EditorPage {
     this.leftPanel = document.createElement('div');
     this.leftPanel.className = 'editor-left';
 
+    // Quick Start modal
+    this.quickStart = new QuickStart(send, this.state, () => {
+      this.songBrowser.collapse();
+    });
+    this.container.appendChild(this.quickStart.getElement());
+
     // Song browser
     const browserContainer = document.createElement('div');
     this.songBrowser = new SongBrowser(browserContainer, {
@@ -197,6 +209,9 @@ export class EditorPage {
         this.state.send({ type: 'new_composition' });
         // Collapse browser so the user can focus on editing
         this.songBrowser.collapse();
+      },
+      onQuickStart: () => {
+        this.quickStart.open();
       },
     });
     this.leftPanel.appendChild(browserContainer);
@@ -216,6 +231,11 @@ export class EditorPage {
     this.sectionEditor = new SectionEditor(sectionContainer, send);
     this.leftPanel.appendChild(sectionContainer);
 
+    // Chord helper
+    const chordContainer = document.createElement('div');
+    this.chordHelper = new ChordHelper(chordContainer, send);
+    this.leftPanel.appendChild(chordContainer);
+
     body.appendChild(this.leftPanel);
 
     // Right panel with tabs (Preview + Piano Roll)
@@ -229,8 +249,10 @@ export class EditorPage {
     this.previewContent.style.cssText = 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;';
     this.rightPanelTabs.addTab('preview', 'Preview', '\u25C9', this.previewContent);
 
-    // Piano Roll tab
+    // Piano Roll tab (with generation toolbar)
     const pianoContainer = document.createElement('div');
+    this.generationToolbar = new GenerationToolbar(send);
+    pianoContainer.appendChild(this.generationToolbar.getElement());
     this.pianoRoll = new PianoRoll(pianoContainer, send);
     this.rightPanelTabs.addTab('piano-roll', 'Piano Roll', '\u266B', pianoContainer);
 
@@ -243,10 +265,12 @@ export class EditorPage {
 
     this.container.appendChild(body);
 
-    // Wire track selection to piano roll + auto-switch tab
+    // Wire track selection to piano roll, generation toolbar, chord helper + auto-switch tab
     this.trackEditor.onTrackSelect((trackId) => {
       if (!trackId) {
         this.pianoRoll.setTrack(null);
+        this.generationToolbar.setTrack(null);
+        this.chordHelper.setSelectedTrack(null);
         return;
       }
       const comp = this.state.getComposition();
@@ -254,6 +278,8 @@ export class EditorPage {
         const track = comp.tracks.find(t => t.id === trackId);
         if (track) {
           this.pianoRoll.setTrack(track);
+          this.generationToolbar.setTrack(track);
+          this.chordHelper.setSelectedTrack(trackId);
           this.rightPanelTabs.switchTab('piano-roll');
         }
       }
@@ -289,6 +315,12 @@ export class EditorPage {
     this.sectionEditor.updateSections(comp.sections ?? []);
     this.pianoRoll.setSections(comp.sections ?? []);
     this.pianoRoll.setComposition(comp);
+    this.generationToolbar.setComposition(comp);
+
+    // Update key for chord helper
+    if (comp.metadata?.key) {
+      this.chordHelper.setKey(comp.metadata.key);
+    }
 
     // Update piano roll if the selected track still exists
     const selectedId = this.trackEditor.getSelectedTrackId();
@@ -296,8 +328,10 @@ export class EditorPage {
       const track = comp.tracks.find(t => t.id === selectedId);
       if (track) {
         this.pianoRoll.updateTrack(track);
+        this.generationToolbar.setTrack(track);
       } else {
         this.pianoRoll.setTrack(null);
+        this.generationToolbar.setTrack(null);
       }
     }
   }
@@ -324,6 +358,7 @@ export class EditorPage {
 
   updatePlayhead(beat: number): void {
     this.pianoRoll?.setPlayheadBeat(beat);
+    this.chordHelper?.setPlayheadBeat(beat);
   }
 
   getRightPanel(): HTMLElement {

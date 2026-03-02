@@ -27,8 +27,32 @@ Browse, load, and manage saved compositions.
 | Load | Restore a saved composition |
 | Delete | Remove a composition (with confirmation) |
 | New Composition | Start with a blank slate |
+| **Surprise Me** | Generate a full composition with one click (see below) |
 
 The browser collapses automatically after loading a composition to focus on editing.
+
+#### Quick Start ("Surprise Me")
+
+Click the **Surprise Me** card in the Song Browser to open a modal that generates a complete playable composition. No musical knowledge required.
+
+**Options:**
+
+| Setting | Choices |
+|---------|---------|
+| Genre | Jazz, Electronic, Ambient, Rock, Classical, Hip-Hop, World |
+| Mood | Calm, Neutral, Energetic |
+| Duration | Short (32 beats), Medium (64), Long (128), Epic (192) |
+
+**What it generates:**
+- A new composition with title, tempo, key, visual theme, and visualization mode matched to the genre
+- Song sections (intro, verse, chorus, etc.) with appropriate energy levels
+- Multiple tracks with instrument-appropriate notes:
+  - **Drums** — genre-matched drum pattern with fills
+  - **Bass** — root+fifth bass line following the harmonic rhythm
+  - **Pads/Strings** — sustained chords as textural backdrop
+  - **Melodic instruments** — arch-contour melody with chord-tone emphasis
+
+Click **Create** and the composition builds progressively — you'll see tracks and notes populate in real-time. The modal closes automatically when complete.
 
 ### Metadata Editor
 
@@ -82,6 +106,32 @@ Define the song's structural sections. Sections drive visual transitions and ene
 
 A colored timeline shows all sections at a glance. Each section type has a distinct color.
 
+### Chord Palette
+
+A collapsible panel showing the 7 diatonic chords for the current key. Click any chord button to insert it into the selected track at the specified beat position.
+
+**Chord grid** — 7 buttons in a row, each displaying:
+- **Chord name** (e.g. "C", "Dm", "Bdim")
+- **Roman numeral** (e.g. "I", "ii", "vii°")
+
+The chords update automatically when you change the composition's key or mode in the metadata editor.
+
+**Controls:**
+
+| Control | Description |
+|---------|-------------|
+| At Beat | Beat position for chord insertion (auto-updates to playhead during playback) |
+| Duration | Chord length: 1, 2, or 4 beats (default: 4) |
+| Octave | Voicing register: 3, 4, or 5 (default: 4) |
+
+**How it works:**
+1. Select a track in the track editor
+2. Set the beat position, duration, and octave
+3. Click a chord button — a close-voiced chord (3 notes) is inserted as notes
+4. The beat input auto-advances by the duration, so you can click chords sequentially to build a progression
+
+The panel is grayed out with "Select a track to insert chords" when no track is selected.
+
 ---
 
 ## Right Panel
@@ -97,6 +147,8 @@ The main note editing canvas. Pitch rows run vertically (higher pitches at top),
 **Layout:**
 ```
 ┌────────────────────────────────────────┐
+│  Generation Toolbar (when track sel.)  │
+├────────────────────────────────────────┤
 │  Toolbar                               │
 ├────────────────────────────────────────┤
 │  Mini-map (optional, toggle with M)    │
@@ -109,6 +161,45 @@ The main note editing canvas. Pitch rows run vertically (higher pitches at top),
 │      │  Velocity Lane (optional)       │
 └──────┴─────────────────────────────────┘
 ```
+
+#### Generation Toolbar
+
+When a track is selected, a contextual toolbar appears above the piano roll with instrument-appropriate controls for generating notes. The toolbar adapts based on the selected track's instrument type:
+
+| Instrument Category | Instruments | Controls |
+|---|---|---|
+| **Drums** | drums | Genre dropdown (9 presets), Energy slider, Swing slider |
+| **Bass** | bass, subbass | Style pills: Walking, Root+Fifth, Arpeggio, Pedal, Octave |
+| **Melodic** | piano, synth, lead, flute, bells, pluck, brass, woodwind, marimba, harp, guitar, sitar, kalimba, cello, wobble | Contour pills (Arch, Ascending, Descending, Wave, Plateau, Valley, Random) + Density pills (Sparse, Moderate, Dense, Very Dense) |
+| **Texture** | pad, strings, organ, choir | Type pills: Pad Sustain, Drone, Shimmer, Evolving Chord, Granular |
+
+**Shared controls (all categories):**
+
+| Control | Description |
+|---------|-------------|
+| Beat range | Start and end beat inputs (default: 1 to full composition length) |
+| **Generate** | Generate notes with the current settings and add them to the track |
+| **Re-roll** (dice) | Generate with a different random seed for variety |
+
+**How it works:**
+1. Select a track — the toolbar appears with controls matching the instrument type
+2. Adjust the generation parameters (e.g., select "funk" genre for drums, or "wave" contour for melody)
+3. Set the beat range for where notes should be generated
+4. Click **Generate** — notes are added to the track and appear in the piano roll
+5. Click the dice button to re-roll for a different variation
+
+Generation uses the composition's current key and, if a blueprint exists, its harmonic rhythm. If no blueprint is set, a default I-IV-V-I chord progression is used.
+
+**Drum genres:** Rock, Jazz, Funk, Latin, Electronic, Hip-Hop, Reggae, Bossa-Nova, Halftime
+
+**Melody contour shapes:**
+- **Arch** — rises to a peak then falls (good for phrases)
+- **Ascending** — gradually rises in pitch
+- **Descending** — gradually falls in pitch
+- **Wave** — oscillates up and down
+- **Plateau** — rises, sustains a range, then falls
+- **Valley** — descends to a low point then rises
+- **Random** — unpredictable motion
 
 ---
 
@@ -530,7 +621,11 @@ When a track is loaded, the view auto-centers on the note range with 4 semitones
 
 ## Tips
 
+- **New to the app? Use "Surprise Me"** — click it in the Song Browser to generate a full composition instantly, then explore and modify the result
 - **Start by setting the key** in the metadata editor, then enable snap-to-scale (S) in the piano roll for scale-aware editing
+- **Use the Chord Palette** to quickly lay down a chord progression — click chords sequentially and the beat advances automatically
+- **Generate, then refine** — use the Generation Toolbar to create a baseline for a track (e.g., a drum pattern or bass line), then hand-edit individual notes in the piano roll
+- **Re-roll for variety** — click the dice button in the Generation Toolbar to get a different variation with the same settings
 - **Use ghost notes** (G) to see other tracks' notes while editing for harmonic context
 - **Adjust the grid** with the Duration dropdown to match your desired note resolution before drawing or quantizing
 - **Loop a section** by dragging on the ruler, then edit notes while they loop for immediate feedback
