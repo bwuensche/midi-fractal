@@ -1,9 +1,13 @@
 import { EventEmitter } from 'events';
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync } from 'fs';
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { getEnergyAtBeat, getScalePitches, calculateTension } from '@midi-fractal/shared';
-const STATE_FILE = join(process.cwd(), '.midi-fractal-state.json');
-const COMPOSITIONS_DIR = join(process.cwd(), 'compositions');
+// Resolve paths relative to project root (3 levels up from dist/src/state.js)
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = join(__dirname, '..', '..', '..');
+const STATE_FILE = join(PROJECT_ROOT, '.midi-fractal-state.json');
+const COMPOSITIONS_DIR = join(PROJECT_ROOT, 'compositions');
 function defaultComposition() {
     return {
         metadata: {

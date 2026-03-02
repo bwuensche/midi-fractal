@@ -35,7 +35,7 @@ export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
 
 export class TrackEditor {
   private container: HTMLElement;
-  private send: (msg: ClientMessage) => void;
+  private send: (msg: ClientMessage) => boolean;
   private listEl: HTMLElement;
   private panelEl: HTMLElement;
   private selectedTrackId: string | null = null;
@@ -43,8 +43,9 @@ export class TrackEditor {
   private soloChangeListeners: ((soloIds: Set<string>) => void)[] = [];
   private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
+  private pendingSelectNew = false;
 
-  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
 
@@ -106,7 +107,19 @@ export class TrackEditor {
   }
 
   updateFromComposition(comp: Composition): void {
+    const oldIds = new Set(this.tracks.map(t => t.id));
     this.tracks = comp.tracks;
+
+    // Auto-select newly created track
+    if (this.pendingSelectNew) {
+      const newTrack = comp.tracks.find(t => !oldIds.has(t.id));
+      if (newTrack) {
+        this.pendingSelectNew = false;
+        this.selectedTrackId = newTrack.id;
+        this.trackSelectListeners.forEach(cb => cb(newTrack.id));
+      }
+    }
+
     // Prune stale solo IDs for deleted tracks
     const trackIds = new Set(comp.tracks.map(t => t.id));
     let prunedSolo = false;
@@ -313,8 +326,20 @@ export class TrackEditor {
     createBtn.textContent = 'Create';
     createBtn.addEventListener('click', () => {
       const name = nameInput.value.trim() || `Track ${this.tracks.length + 1}`;
-      this.send({ type: 'create_track', name, instrument: instSelect.value as InstrumentType });
-      form.remove();
+      const sent = this.send({ type: 'create_track', name, instrument: instSelect.value as InstrumentType });
+      if (sent) {
+        this.pendingSelectNew = true;
+        form.remove();
+      } else {
+        let errEl = form.querySelector('.add-track-error') as HTMLElement;
+        if (!errEl) {
+          errEl = document.createElement('div');
+          errEl.className = 'add-track-error';
+          errEl.style.cssText = 'color: #ef4444; font-size: 11px; text-align: center; margin-top: 4px;';
+          form.appendChild(errEl);
+        }
+        errEl.textContent = 'Not connected to server. Check that the MCP server is running.';
+      }
     });
     btnRow.appendChild(createBtn);
 

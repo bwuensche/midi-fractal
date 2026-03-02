@@ -14,14 +14,14 @@ const SECTION_COLORS: Record<SectionType, string> = {
 
 export class SectionEditor {
   private container: HTMLElement;
-  private send: (msg: ClientMessage) => void;
+  private send: (msg: ClientMessage) => boolean;
   private sections: Section[] = [];
   private totalBeats = 64;
   private timelineEl: HTMLElement;
   private listEl: HTMLElement;
   private panelEl: HTMLElement;
 
-  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
 
@@ -217,11 +217,22 @@ export class SectionEditor {
       const startBeat = parseInt(startInput.value) || 1;
       const endBeat = parseInt(endInput.value) || startBeat + 16;
 
-      this.send({
+      const sent = this.send({
         type: 'add_section',
         section: { name, type, startBeat, endBeat, energyLevel: 0.5 },
       });
-      form.remove();
+      if (sent) {
+        form.remove();
+      } else {
+        let errEl = form.querySelector('.add-section-error') as HTMLElement;
+        if (!errEl) {
+          errEl = document.createElement('div');
+          errEl.className = 'add-section-error';
+          errEl.style.cssText = 'color: #ef4444; font-size: 11px; text-align: center; margin-top: 4px;';
+          form.appendChild(errEl);
+        }
+        errEl.textContent = 'Not connected to server. Check that the MCP server is running.';
+      }
     });
     row2.appendChild(addBtn);
 

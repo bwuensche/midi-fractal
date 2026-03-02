@@ -35,9 +35,11 @@ export class StateManager {
 
   private connect() {
     try {
+      console.log('[state] Connecting to', this.url);
       this.ws = new WebSocket(this.url);
 
       this.ws.onopen = () => {
+        console.log('[state] WebSocket connected');
         this.notifyConnection(true);
         this.send({ type: 'list_compositions' });
         if (this.reconnectTimer) {
@@ -49,18 +51,21 @@ export class StateManager {
       this.ws.onmessage = (event) => {
         try {
           const msg: WSMessage = JSON.parse(event.data);
+          console.log('[state] Received:', msg.type);
           this.handleMessage(msg);
         } catch (err) {
           console.error('[state] Error handling message:', err);
         }
       };
 
-      this.ws.onclose = () => {
+      this.ws.onclose = (event) => {
+        console.log('[state] WebSocket closed, code:', event.code, 'reason:', event.reason);
         this.notifyConnection(false);
         this.scheduleReconnect();
       };
 
-      this.ws.onerror = () => {
+      this.ws.onerror = (event) => {
+        console.error('[state] WebSocket error:', event);
         this.ws?.close();
       };
     } catch {
@@ -176,8 +181,13 @@ export class StateManager {
     this.transitionTriggerListeners.push(cb);
   }
 
-  send(msg: object) {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  send(msg: object): boolean {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(msg));
+      return true;
+    }
+    console.warn('[state] Message dropped (WebSocket not connected):', msg);
+    return false;
   }
 
   destroy() {

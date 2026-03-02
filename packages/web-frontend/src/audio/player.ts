@@ -28,6 +28,7 @@ export class AudioPlayer {
   private automationEvent: number | null = null;
   private loopStartBeat: number | null = null;
   private loopEndBeat: number | null = null;
+  private pendingSeekOffset: string | null = null;
 
   constructor() {
     this.effects = new EffectsManager();
@@ -225,7 +226,10 @@ export class AudioPlayer {
     const zeroBased = Math.max(0, beat - 1);
     const bars = Math.floor(zeroBased / 4);
     const remainder = zeroBased - bars * 4;
-    Tone.getTransport().position = `${bars}:${remainder}:0`;
+    const pos = `${bars}:${remainder}:0`;
+    Tone.getTransport().position = pos;
+    // Store offset so play() can use it (Transport.start() ignores position when stopped)
+    this.pendingSeekOffset = pos;
   }
 
   getCurrentBeat(): number {
@@ -243,7 +247,13 @@ export class AudioPlayer {
         this.seekToBeat(this.loopStartBeat);
       }
     }
-    Tone.getTransport().start();
+    // Pass offset explicitly — Transport.start() ignores .position when in stopped state
+    if (this.pendingSeekOffset !== null) {
+      Tone.getTransport().start(undefined, this.pendingSeekOffset);
+      this.pendingSeekOffset = null;
+    } else {
+      Tone.getTransport().start();
+    }
   }
 
   pause() {
@@ -253,6 +263,7 @@ export class AudioPlayer {
   stop() {
     Tone.getTransport().stop();
     Tone.getTransport().position = 0;
+    this.pendingSeekOffset = null;
   }
 
   onBeat(cb: BeatCallback) {

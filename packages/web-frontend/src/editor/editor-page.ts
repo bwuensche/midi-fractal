@@ -57,7 +57,7 @@ export class EditorPage {
 
     injectEditorStyles();
 
-    const send = (msg: ClientMessage) => this.state.send(msg);
+    const send = (msg: ClientMessage): boolean => this.state.send(msg);
 
     // Header
     this.headerEl = document.createElement('div');
@@ -270,6 +270,11 @@ export class EditorPage {
     this.state.onStateUpdate((comp) => this.onCompositionUpdate(comp));
     this.state.onCompositionList((list) => this.songBrowser.updateList(list));
     this.state.onConnectionChange((connected) => this.setConnected(connected));
+
+    // Sync current state (editor is built lazily, so events may have already fired)
+    this.setConnected(this.state.isConnected());
+    const comp = this.state.getComposition();
+    if (comp) this.onCompositionUpdate(comp);
 
     // Fetch initial data
     this.state.send({ type: 'list_compositions' });

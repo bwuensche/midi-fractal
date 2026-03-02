@@ -4,7 +4,7 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 
 
 export class MetadataEditor {
   private container: HTMLElement;
-  private send: (msg: ClientMessage) => void;
+  private send: (msg: ClientMessage) => boolean;
 
   private titleInput!: HTMLInputElement;
   private tempoInput!: HTMLInputElement;
@@ -13,7 +13,7 @@ export class MetadataEditor {
   private tsNumInput!: HTMLInputElement;
   private tsDenInput!: HTMLInputElement;
 
-  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
     this.build();

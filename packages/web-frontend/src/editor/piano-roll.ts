@@ -83,7 +83,7 @@ interface Clipboard {
 
 export class PianoRoll {
   private container: HTMLElement;
-  private send: (msg: ClientMessage) => void;
+  private send: (msg: ClientMessage) => boolean;
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private track: Track | null = null;
@@ -190,7 +190,7 @@ export class PianoRoll {
   private tooltipEl!: HTMLElement;
   private emptyStateEl: HTMLElement;
 
-  constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
+  constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
 
