@@ -14,6 +14,11 @@ const MAX_UNDO = 100;
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#
 
+const SCALE_INTERVALS: Record<string, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+};
+
 const SECTION_COLORS_CANVAS: Record<SectionType, [number, number, number]> = {
   intro:     [100, 160, 255],
   verse:     [100, 200, 120],
@@ -135,6 +140,10 @@ export class PianoRoll {
   private sections: Section[] = [];
   private showSections = true;
 
+  // Snap-to-scale
+  private snapToScale = false;
+  private scalePitchClasses: Set<number> = new Set();
+
   // Note defaults
   private defaultVelocity = 80;
   private defaultDuration = 1;
@@ -147,7 +156,9 @@ export class PianoRoll {
   private modeSelectBtn!: HTMLElement;
   private modeSectionsBtn!: HTMLElement;
   private modeGhostBtn!: HTMLElement;
+  private modeScaleBtn!: HTMLElement;
   private modeVelBtn!: HTMLElement;
+  private tooltipEl!: HTMLElement;
   private emptyStateEl: HTMLElement;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
@@ -202,6 +213,15 @@ export class PianoRoll {
     this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
     this.modeGhostBtn.addEventListener('click', () => this.toggleGhostNotes());
     this.toolbarEl.appendChild(this.modeGhostBtn);
+
+    // Snap-to-scale toggle
+    this.modeScaleBtn = document.createElement('button');
+    this.modeScaleBtn.className = 'editor-btn small';
+    this.modeScaleBtn.textContent = 'S';
+    this.modeScaleBtn.title = 'Snap to scale: constrain notes to scale tones';
+    this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 0.4;';
+    this.modeScaleBtn.addEventListener('click', () => this.toggleSnapToScale());
+    this.toolbarEl.appendChild(this.modeScaleBtn);
 
     // Velocity lane toggle
     this.modeVelBtn = document.createElement('button');
@@ -281,6 +301,12 @@ export class PianoRoll {
     this.canvas.className = 'piano-roll-canvas';
     canvasContainer.appendChild(this.canvas);
     canvasContainer.appendChild(this.emptyStateEl);
+
+    // Tooltip
+    this.tooltipEl = document.createElement('div');
+    this.tooltipEl.style.cssText = 'position: absolute; pointer-events: none; z-index: 10; display: none; background: rgba(10, 14, 28, 0.9); color: rgba(196, 164, 65, 0.8); padding: 2px 6px; border-radius: 3px; font: 9px "Cormorant Garamond", serif; white-space: nowrap;';
+    canvasContainer.appendChild(this.tooltipEl);
+
     this.container.appendChild(canvasContainer);
 
     this.ctx = this.canvas.getContext('2d')!;
@@ -291,6 +317,7 @@ export class PianoRoll {
     this.canvas.addEventListener('mouseup', (e) => this.onMouseUp(e));
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
+    this.canvas.addEventListener('mouseleave', () => { this.tooltipEl.style.display = 'none'; });
 
     // Document-level mouseup to finalize loop drag even if released outside canvas
     document.addEventListener('mouseup', (e) => {
@@ -358,6 +385,25 @@ export class PianoRoll {
         this.duplicateSelectedNotes();
         return;
       }
+
+      // Quantize
+      if (mod && e.key === 'q') {
+        e.preventDefault();
+        this.quantizeSelected();
+        return;
+      }
+
+      // Transpose
+      if (e.key === 'ArrowUp' && this.selectedNotes.size > 0) {
+        e.preventDefault();
+        this.transposeSelected(e.shiftKey ? 12 : 1);
+        return;
+      }
+      if (e.key === 'ArrowDown' && this.selectedNotes.size > 0) {
+        e.preventDefault();
+        this.transposeSelected(e.shiftKey ? -12 : -1);
+        return;
+      }
     });
 
     // Resize observer
@@ -376,12 +422,12 @@ export class PianoRoll {
     if (mode === 'draw') {
       this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
       this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
-      this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318C/V/D: copy/paste/dup';
+      this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 \u2191\u2193: transpose';
       this.canvas.style.cursor = 'crosshair';
     } else {
       this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
       this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
-      this.hintEl.textContent = 'dbl-click: add \u00b7 dbl-click note: delete \u00b7 marquee: drag-select \u00b7 \u2318Z: undo';
+      this.hintEl.textContent = 'dbl-click: add \u00b7 dbl-click note: delete \u00b7 marquee: drag-select \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 \u2191\u2193: transpose';
       this.canvas.style.cursor = 'default';
     }
   }
@@ -394,6 +440,7 @@ export class PianoRoll {
 
   setComposition(comp: Composition): void {
     this.composition = comp;
+    this.updateScalePitchClasses();
     this.draw();
   }
 
@@ -417,6 +464,16 @@ export class PianoRoll {
     this.draw();
   }
 
+  private toggleSnapToScale(): void {
+    this.snapToScale = !this.snapToScale;
+    if (this.snapToScale) {
+      this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    } else {
+      this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 0.4;';
+    }
+    this.draw();
+  }
+
   private toggleVelocityLane(): void {
     this.showVelocityLane = !this.showVelocityLane;
     if (this.showVelocityLane) {
@@ -424,6 +481,100 @@ export class PianoRoll {
     } else {
       this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 0.4;';
     }
+    this.draw();
+  }
+
+  private updateScalePitchClasses(): void {
+    this.scalePitchClasses.clear();
+    if (!this.composition?.metadata?.key) return;
+    const key = this.composition.metadata.key;
+    const intervals = SCALE_INTERVALS[key.mode] ?? SCALE_INTERVALS.major;
+    const rootIdx = NOTE_NAMES.indexOf(key.root);
+    if (rootIdx < 0) return;
+    for (const interval of intervals) {
+      this.scalePitchClasses.add((rootIdx + interval) % 12);
+    }
+  }
+
+  private snapPitch(pitch: number): number {
+    if (!this.snapToScale || this.scalePitchClasses.size === 0) return pitch;
+    if (this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) return pitch;
+    for (let d = 1; d <= 6; d++) {
+      const up = pitch + d;
+      if (up <= PITCH_MAX && this.scalePitchClasses.has(up % 12)) return up;
+      const down = pitch - d;
+      if (down >= PITCH_MIN && this.scalePitchClasses.has(((down % 12) + 12) % 12)) return down;
+    }
+    return pitch;
+  }
+
+  private nextScalePitch(pitch: number, direction: 1 | -1): number {
+    for (let step = 1; step <= 12; step++) {
+      const candidate = pitch + step * direction;
+      if (candidate < PITCH_MIN || candidate > PITCH_MAX) return pitch;
+      if (this.scalePitchClasses.has(((candidate % 12) + 12) % 12)) return candidate;
+    }
+    return pitch;
+  }
+
+  private quantizeSelected(): void {
+    if (!this.track || !this.trackId || this.selectedNotes.size === 0) return;
+    const beforeSnapshots: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) {
+        beforeSnapshots.push(this.snapshotNote(this.track.notes[idx]));
+      }
+    }
+    for (const idx of this.selectedNotes) {
+      const n = this.track.notes[idx];
+      if (n) n.startBeat = this.snapBeat(n.startBeat);
+    }
+    const afterSnapshots: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) {
+        afterSnapshots.push(this.snapshotNote(this.track.notes[idx]));
+      }
+    }
+    const changed = beforeSnapshots.some((s, i) =>
+      i < afterSnapshots.length && Math.abs(s.startBeat - afterSnapshots[i].startBeat) > 0.001
+    );
+    if (changed) {
+      this.pushUndo({ type: 'move', before: beforeSnapshots, after: afterSnapshots });
+    }
+    this.commitNotes();
+    this.draw();
+  }
+
+  private transposeSelected(semitones: number): void {
+    if (!this.track || !this.trackId || this.selectedNotes.size === 0) return;
+    const beforeSnapshots: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) {
+        beforeSnapshots.push(this.snapshotNote(this.track.notes[idx]));
+      }
+    }
+    for (const idx of this.selectedNotes) {
+      const n = this.track.notes[idx];
+      if (!n) continue;
+      if (this.snapToScale && this.scalePitchClasses.size > 0 && Math.abs(semitones) === 1) {
+        n.pitch = this.nextScalePitch(n.pitch, semitones > 0 ? 1 : -1);
+      } else {
+        n.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, n.pitch + semitones));
+      }
+    }
+    const afterSnapshots: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) {
+        afterSnapshots.push(this.snapshotNote(this.track.notes[idx]));
+      }
+    }
+    const changed = beforeSnapshots.some((s, i) =>
+      i < afterSnapshots.length && s.pitch !== afterSnapshots[i].pitch
+    );
+    if (changed) {
+      this.pushUndo({ type: 'move', before: beforeSnapshots, after: afterSnapshots });
+    }
+    this.commitNotes();
     this.draw();
   }
 
@@ -948,6 +1099,12 @@ export class PianoRoll {
       ctx.fillStyle = isBlack ? 'rgba(5, 8, 16, 0.6)' : 'rgba(10, 14, 28, 0.4)';
       ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, KEY_HEIGHT);
 
+      // Dim non-scale rows when snap-to-scale is on
+      if (this.snapToScale && this.scalePitchClasses.size > 0 && !this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) {
+        ctx.fillStyle = 'rgba(5, 8, 16, 0.3)';
+        ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, KEY_HEIGHT);
+      }
+
       // Subtle line
       ctx.strokeStyle = 'rgba(196, 164, 65, 0.04)';
       ctx.lineWidth = 0.5;
@@ -1046,6 +1203,14 @@ export class PianoRoll {
         ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
         ctx.font = '9px "Cormorant Garamond", serif';
         ctx.fillText(pitchLabel(pitch), 2, y + KEY_HEIGHT - 1);
+      }
+
+      // Scale tone indicator
+      if (this.snapToScale && this.scalePitchClasses.size > 0 && this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) {
+        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.beginPath();
+        ctx.arc(PIANO_KEY_WIDTH - 5, y + KEY_HEIGHT / 2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
@@ -1556,7 +1721,7 @@ export class PianoRoll {
         }
         if (this.trackId) {
           const beat = this.snapBeat(this.xToBeat(mx));
-          const pitch = this.yToPitch(my);
+          const pitch = this.snapPitch(this.yToPitch(my));
           if (pitch >= PITCH_MIN && pitch <= PITCH_MAX && beat >= 1) {
             const newNote = {
               pitch,
@@ -1580,10 +1745,15 @@ export class PianoRoll {
   }
 
   private onMouseMove(e: MouseEvent): void {
-    if (!this.track) return;
+    if (!this.track) { this.tooltipEl.style.display = 'none'; return; }
     const rect = this.canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
+
+    // Hide tooltip during any drag
+    if (this.isSettingLoop || this.velocityDrag || this.drag) {
+      this.tooltipEl.style.display = 'none';
+    }
 
     // Loop drag in progress
     if (this.isSettingLoop) {
@@ -1638,7 +1808,7 @@ export class PianoRoll {
           const n = this.track.notes[idx];
           if (n && i < this.preDragSnapshots.length) {
             n.startBeat = Math.max(1, this.preDragSnapshots[i].startBeat + primaryBeatDelta);
-            n.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, this.preDragSnapshots[i].pitch + pitchDelta));
+            n.pitch = this.snapPitch(Math.max(PITCH_MIN, Math.min(PITCH_MAX, this.preDragSnapshots[i].pitch + pitchDelta)));
           }
           i++;
         }
@@ -1663,6 +1833,7 @@ export class PianoRoll {
       // Ruler hover cursor
       if (my < RULER_HEIGHT && mx >= PIANO_KEY_WIDTH) {
         this.canvas.style.cursor = 'col-resize';
+        this.tooltipEl.style.display = 'none';
         if (this.hoverNoteIndex !== -1) {
           this.hoverNoteIndex = -1;
           this.draw();
@@ -1674,6 +1845,7 @@ export class PianoRoll {
       if (my >= this.gridBottom && this.showVelocityLane) {
         const velIdx = this.hitTestVelocityBar(mx, my);
         this.canvas.style.cursor = velIdx >= 0 ? 'ns-resize' : 'default';
+        this.tooltipEl.style.display = 'none';
         if (this.hoverNoteIndex !== -1) {
           this.hoverNoteIndex = -1;
           this.draw();
@@ -1695,6 +1867,28 @@ export class PianoRoll {
           this.canvas.style.cursor = this.mode === 'draw' ? 'crosshair' : 'default';
         }
         this.draw();
+      }
+
+      // Tooltip
+      if (hit && this.track) {
+        const note = this.track.notes[hit.index];
+        this.tooltipEl.textContent = `${pitchLabel(note.pitch)}  beat ${parseFloat(note.startBeat.toFixed(2))}`;
+        this.tooltipEl.style.display = 'block';
+        this.tooltipEl.style.left = `${Math.min(mx + 10, this.canvasW - 80)}px`;
+        this.tooltipEl.style.top = `${Math.max(my - 20, 0)}px`;
+      } else if (my > RULER_HEIGHT && my < this.gridBottom && mx >= PIANO_KEY_WIDTH) {
+        const pitch = this.yToPitch(my);
+        const beat = this.snapBeat(this.xToBeat(mx));
+        if (pitch >= PITCH_MIN && pitch <= PITCH_MAX) {
+          this.tooltipEl.textContent = `${pitchLabel(pitch)}  beat ${parseFloat(beat.toFixed(2))}`;
+          this.tooltipEl.style.display = 'block';
+          this.tooltipEl.style.left = `${Math.min(mx + 10, this.canvasW - 80)}px`;
+          this.tooltipEl.style.top = `${Math.max(my - 20, 0)}px`;
+        } else {
+          this.tooltipEl.style.display = 'none';
+        }
+      } else {
+        this.tooltipEl.style.display = 'none';
       }
     }
   }
@@ -1825,7 +2019,7 @@ export class PianoRoll {
     } else if (this.mode === 'select') {
       // Double-click on empty space: add a note (select mode only — draw mode uses single-click)
       const beat = this.snapBeat(this.xToBeat(mx));
-      const pitch = this.yToPitch(my);
+      const pitch = this.snapPitch(this.yToPitch(my));
       if (pitch < PITCH_MIN || pitch > PITCH_MAX) return;
       if (beat < 1) return;
 
