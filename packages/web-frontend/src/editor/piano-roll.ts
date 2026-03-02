@@ -1,4 +1,4 @@
-import type { Note, Track, ClientMessage } from '../types';
+import type { Note, Track, ClientMessage, Section, SectionType } from '../types';
 
 const PITCH_MIN = 24;   // C1
 const PITCH_MAX = 96;   // C7
@@ -10,6 +10,18 @@ const RULER_HEIGHT = 20;
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#
+
+const SECTION_COLORS_CANVAS: Record<SectionType, [number, number, number]> = {
+  intro:     [100, 160, 255],
+  verse:     [100, 200, 120],
+  chorus:    [255, 175, 50],
+  bridge:    [175, 100, 255],
+  outro:     [100, 140, 200],
+  drop:      [255, 70, 70],
+  breakdown: [70, 90, 220],
+  buildup:   [255, 200, 70],
+  solo:      [255, 100, 180],
+};
 
 function pitchLabel(pitch: number): string {
   const name = NOTE_NAMES[pitch % 12];
@@ -60,6 +72,10 @@ export class PianoRoll {
   private hoverNoteIndex = -1;
   private mode: 'select' | 'draw' = 'draw';
 
+  // Sections overlay
+  private sections: Section[] = [];
+  private showSections = true;
+
   // Note defaults
   private defaultVelocity = 80;
   private defaultDuration = 1;
@@ -70,6 +86,7 @@ export class PianoRoll {
   private toolbarEl: HTMLElement;
   private modeDrawBtn!: HTMLElement;
   private modeSelectBtn!: HTMLElement;
+  private modeSectionsBtn!: HTMLElement;
   private emptyStateEl: HTMLElement;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => void) {
@@ -107,6 +124,14 @@ export class PianoRoll {
     modeGroup.appendChild(this.modeSelectBtn);
 
     this.toolbarEl.appendChild(modeGroup);
+
+    this.modeSectionsBtn = document.createElement('button');
+    this.modeSectionsBtn.className = 'editor-btn small';
+    this.modeSectionsBtn.textContent = '\u00A7';
+    this.modeSectionsBtn.title = 'Toggle section overlay';
+    this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 8px; display: none; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeSectionsBtn.addEventListener('click', () => this.toggleSections());
+    this.toolbarEl.appendChild(this.modeSectionsBtn);
 
     const velLabel = document.createElement('span');
     velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
@@ -229,6 +254,22 @@ export class PianoRoll {
       this.hintEl.textContent = 'dbl-click: add \u00b7 dbl-click note: delete';
       this.canvas.style.cursor = 'default';
     }
+  }
+
+  setSections(sections: Section[]): void {
+    this.sections = sections;
+    this.modeSectionsBtn.style.display = sections.length > 0 ? '' : 'none';
+    this.draw();
+  }
+
+  private toggleSections(): void {
+    this.showSections = !this.showSections;
+    if (this.showSections) {
+      this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 8px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    } else {
+      this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 8px; opacity: 0.4;';
+    }
+    this.draw();
   }
 
   setTrack(track: Track | null): void {
@@ -425,15 +466,19 @@ export class PianoRoll {
     ctx.fillStyle = 'rgba(5, 8, 16, 0.9)';
     ctx.fillRect(0, 0, w, h);
 
-    // Draw order: ruler -> grid -> loop overlay -> notes -> playhead -> piano keys
+    // Draw order: section bands -> ruler -> grid -> sections -> loop -> notes -> labels -> playhead -> keys
+    this.drawSectionBands();
     this.drawRuler();
+    this.drawRulerSectionStrips();
     this.drawGrid();
+    this.drawSectionBoundaries();
     this.drawLoopOverlay();
 
     if (this.track) {
       this.drawNotes();
     }
 
+    this.drawSectionLabels();
     this.drawPlayhead();
     this.drawPianoKeys();
   }
@@ -656,6 +701,121 @@ export class PianoRoll {
         ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
         ctx.fillRect(x + w - 4, y + 2, 3, KEY_HEIGHT - 4);
       }
+    }
+  }
+
+  private drawSectionBands(): void {
+    if (!this.showSections || this.sections.length === 0) return;
+    const ctx = this.ctx;
+
+    for (const sec of this.sections) {
+      const [r, g, b] = SECTION_COLORS_CANVAS[sec.type] ?? [150, 150, 150];
+      const x1 = Math.max(PIANO_KEY_WIDTH, this.beatToX(sec.startBeat));
+      const x2 = Math.min(this.canvasW, this.beatToX(sec.endBeat));
+      if (x2 <= x1) continue;
+
+      // Subtle colored wash
+      ctx.fillStyle = `rgba(${r},${g},${b},0.045)`;
+      ctx.fillRect(x1, RULER_HEIGHT, x2 - x1, this.canvasH - RULER_HEIGHT);
+
+      // Top gradient glow
+      const grad = ctx.createLinearGradient(0, RULER_HEIGHT, 0, RULER_HEIGHT + 20);
+      grad.addColorStop(0, `rgba(${r},${g},${b},0.06)`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x1, RULER_HEIGHT, x2 - x1, 20);
+    }
+  }
+
+  private drawRulerSectionStrips(): void {
+    if (!this.showSections || this.sections.length === 0) return;
+    const ctx = this.ctx;
+
+    for (const sec of this.sections) {
+      const [r, g, b] = SECTION_COLORS_CANVAS[sec.type] ?? [150, 150, 150];
+      const x1 = Math.max(PIANO_KEY_WIDTH, this.beatToX(sec.startBeat));
+      const x2 = Math.min(this.canvasW, this.beatToX(sec.endBeat));
+      if (x2 <= x1) continue;
+
+      ctx.fillStyle = `rgba(${r},${g},${b},0.35)`;
+      ctx.fillRect(x1, RULER_HEIGHT - 2, x2 - x1, 2);
+    }
+  }
+
+  private drawSectionBoundaries(): void {
+    if (!this.showSections || this.sections.length === 0) return;
+    const ctx = this.ctx;
+
+    // Collect unique boundary beats with their section colors
+    const boundaries = new Map<number, [number, number, number]>();
+    for (const sec of this.sections) {
+      const [r, g, b] = SECTION_COLORS_CANVAS[sec.type] ?? [150, 150, 150];
+      if (!boundaries.has(sec.startBeat)) boundaries.set(sec.startBeat, [r, g, b]);
+      if (!boundaries.has(sec.endBeat)) boundaries.set(sec.endBeat, [r, g, b]);
+    }
+
+    for (const [beat, [r, g, b]] of boundaries) {
+      const x = this.beatToX(beat);
+      if (x <= PIANO_KEY_WIDTH || x >= this.canvasW) continue;
+
+      // Vertical boundary line
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.3)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, RULER_HEIGHT);
+      ctx.lineTo(x, this.canvasH);
+      ctx.stroke();
+
+      // Small triangle notch at ruler bottom
+      ctx.fillStyle = `rgba(${r},${g},${b},0.4)`;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, RULER_HEIGHT);
+      ctx.lineTo(x + 3, RULER_HEIGHT);
+      ctx.lineTo(x, RULER_HEIGHT - 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  private drawSectionLabels(): void {
+    if (!this.showSections || this.sections.length === 0) return;
+    const ctx = this.ctx;
+
+    ctx.font = '8px "Cormorant Garamond", serif';
+
+    for (const sec of this.sections) {
+      const [r, g, b] = SECTION_COLORS_CANVAS[sec.type] ?? [150, 150, 150];
+      const x1 = Math.max(PIANO_KEY_WIDTH, this.beatToX(sec.startBeat));
+      const x2 = Math.min(this.canvasW, this.beatToX(sec.endBeat));
+      const bandW = x2 - x1;
+      if (bandW < 24) continue;
+
+      const label = (sec.name || sec.type).toUpperCase();
+      const textW = ctx.measureText(label).width;
+      const pillW = Math.min(textW + 10, bandW - 4);
+      const pillH = 14;
+      const px = x1 + 3;
+      const py = RULER_HEIGHT + 3;
+
+      // Frosted dark pill background
+      ctx.fillStyle = 'rgba(5,8,16,0.7)';
+      this.roundRect(ctx, px, py, pillW, pillH, 3);
+      ctx.fill();
+
+      // Colored border
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.4)`;
+      ctx.lineWidth = 0.5;
+      this.roundRect(ctx, px, py, pillW, pillH, 3);
+      ctx.stroke();
+
+      // Label text clipped to pill
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px + 1, py, pillW - 2, pillH);
+      ctx.clip();
+      ctx.fillStyle = `rgba(${r},${g},${b},0.8)`;
+      ctx.fillText(label, px + 5, py + 10);
+      ctx.restore();
     }
   }
 
