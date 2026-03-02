@@ -98,6 +98,8 @@ The main note editing canvas. Pitch rows run vertically (higher pitches at top),
 ```
 ┌────────────────────────────────────────┐
 │  Toolbar                               │
+├────────────────────────────────────────┤
+│  Mini-map (optional, toggle with M)    │
 ├──────┬─────────────────────────────────┤
 │      │  Ruler (beat numbers, measures) │
 │Piano │                                 │
@@ -118,10 +120,15 @@ The toolbar runs across the top of the piano roll.
 |---------|-------------|
 | **Draw** (✎) | Draw mode — click to add notes |
 | **Select** (⟣) | Select mode — marquee drag to select notes |
+| **Step** (⌨) | Step input mode — enter notes via keyboard like a piano |
+| **M** | Toggle mini-map overview above the grid |
 | **§** | Toggle section overlay (colored bands showing song structure). Only visible when sections exist |
 | **G** | Toggle ghost notes — show notes from other (non-muted) tracks in dim colors for context |
 | **S** | Toggle snap-to-scale — constrain note pitches to the composition's key/scale |
 | **V** | Toggle velocity lane — show/hide the velocity editing strip at the bottom |
+| **~** / **⌒** | Cycle velocity curve draw mode: off → linear → arc → off |
+| Select... | Dropdown with advanced selection tools (Same Pitch, Same Octave, Loop Region, etc.) |
+| Art: | Articulation dropdown — default for new notes + applies to selection |
 | Velocity | Numeric input (1–127) — default velocity for new notes |
 | Duration | Dropdown — default duration for new notes and grid snap resolution |
 | Hint text | Context-sensitive shortcut reminders (updates per mode) |
@@ -160,6 +167,44 @@ Optimized for selecting and manipulating groups of notes.
 | Double-click on empty space | Add a note |
 | Double-click on a note | Delete it |
 
+### Step Input Mode (⌨)
+
+Fast note entry without the mouse. Toggle with the ⌨ button or press Escape to exit. A teal cursor shows the current beat position and base octave.
+
+**Piano-style keyboard mapping:**
+
+| Key | Note |
+|-----|------|
+| A | C |
+| W | C# |
+| S | D |
+| E | D# |
+| D | E |
+| F | F |
+| T | F# |
+| G | G |
+| Y | G# |
+| H | A |
+| U | A# |
+| J | B |
+| K | C (next octave) |
+
+**Step input controls:**
+
+| Key | Action |
+|-----|--------|
+| **Z** | Shift base octave down |
+| **X** | Shift base octave up |
+| **Space** | Rest — advance cursor without adding a note |
+| **Backspace** | Undo last note and move cursor back |
+| **Left Arrow** | Move cursor back by one duration step |
+| **Right Arrow** | Move cursor forward by one duration step |
+| **Escape** | Exit step input mode |
+
+**Chord entry:** Press multiple note keys within ~80ms to enter a chord (all notes at the same beat position). The cursor advances after the chord is committed.
+
+Notes use the current default velocity, duration, and articulation settings from the toolbar.
+
 ---
 
 ## Keyboard Shortcuts
@@ -177,6 +222,8 @@ All shortcuts work when the piano roll is the active tab.
 | **Cmd+V** | Paste at playhead position |
 | **Cmd+D** | Duplicate selection (placed immediately after the original) |
 | **Delete** or **Backspace** | Delete selected notes |
+| **Cmd+B** | Split selected notes at the playhead position |
+| **Cmd+J** | Join adjacent same-pitch selected notes into one |
 
 ### Quantize & Transpose
 
@@ -208,6 +255,7 @@ When **snap-to-scale** (S) is enabled, single-semitone arrow keys step through s
 | Shift+wheel | Scroll horizontally (beats) |
 | Trackpad two-finger scroll | Scroll both axes (deltaX = horizontal, deltaY = vertical) |
 | Cmd/Ctrl+wheel | Zoom horizontally (0.3x to 4.0x) |
+| Alt+wheel | Zoom vertically (0.5x to 3.0x) — changes pitch row height |
 
 ### Ruler (Top Timeline Bar)
 
@@ -225,6 +273,21 @@ Loop bounds snap to the nearest beat when released. The loop is cleared if the r
 | Drag a velocity bar up/down | Adjust that note's velocity |
 
 If the dragged note is part of a selection, all selected notes' velocities adjust together by the same amount. Velocity is clamped to 1–127.
+
+#### Velocity Curve Drawing
+
+When velocity curve mode is active (~ button, cycles off → linear → arc):
+
+| Interaction | Action |
+|-------------|--------|
+| Click+drag in velocity lane | Draw a velocity curve across a beat range |
+
+All notes whose start beat falls within the drawn range get their velocity interpolated from the curve:
+
+- **Linear mode (~)** — straight ramp between start and end velocity
+- **Arc mode (⌒)** — parabolic curve peaking above the endpoints (good for swells)
+
+A gold preview line is drawn in the velocity lane while dragging. The entire operation is a single undo action.
 
 ### Hover Tooltip
 
@@ -260,6 +323,23 @@ The tooltip is hidden during drag operations, when hovering over the ruler, velo
 - **Selected notes** — gold with bright border
 - **Hovered notes** — blue glow border
 - **Resize handle** — small gold bar on the right edge (visible on hover/selection)
+
+### Articulation Indicators
+
+Notes with non-normal articulation display visual indicators:
+
+- **Left edge stripe** — 2px color-coded bar on the note's left side
+- **Letter** — small character in the top-left corner (visible when the note is wide enough)
+
+| Articulation | Color | Letter |
+|-------------|-------|--------|
+| Staccato | Orange | S |
+| Legato | Green | L |
+| Accent | Red | A |
+| Tenuto | Blue | T |
+| Ghost | Gray | G |
+
+Set articulation via **right-click** context menu on a note, or use the **Art:** toolbar dropdown (applies to selection + sets default for new notes).
 
 ### Ghost Notes
 
@@ -315,6 +395,18 @@ When enabled (V button), a strip appears below the grid:
 - Brighter highlight in the ruler
 - Vertical edge lines with triangle markers
 
+### Mini-map Overview
+
+When enabled (M button), a 50px overview canvas appears above the main grid:
+
+- **Section bands** — colored backgrounds matching section types
+- **Ghost notes** — dim instrument-colored rectangles from other tracks
+- **Current track notes** — bright blue (or gold if selected)
+- **Viewport rectangle** — shows the currently visible region of the main grid
+- **Playhead** — gold vertical line
+
+Click anywhere on the mini-map to jump the viewport to that position. Click+drag to pan continuously.
+
 ---
 
 ## Auto-Follow
@@ -327,12 +419,14 @@ During playback, the view automatically scrolls to keep the playhead visible (at
 
 The piano roll maintains an undo stack of up to 100 actions. Supported undo-able operations:
 
-- Adding notes
+- Adding notes (draw, double-click, step input)
 - Deleting notes
 - Moving notes (drag or transpose)
 - Resizing notes
 - Pasting / duplicating notes
-- Velocity changes
+- Velocity changes (bar drag or curve drawing)
+- Articulation changes
+- Note split (Cmd+B) and join (Cmd+J)
 
 The redo stack is cleared whenever a new action is performed. Undo/redo clears the current selection.
 
@@ -348,6 +442,68 @@ Paste and duplicate do **not** apply snap-to-scale, preserving the original rela
 
 ---
 
+## Note Split & Join
+
+### Split (Cmd+B)
+
+Splits selected notes at the playhead position. Each selected note that spans the playhead becomes two notes:
+- The first half runs from the original start to the playhead
+- The second half runs from the playhead to the original end
+
+Both halves preserve the original note's velocity and articulation. Notes where the playhead is at the very start or end (or would create a fragment shorter than 1/16 beat) are skipped.
+
+### Join (Cmd+J)
+
+Joins adjacent same-pitch notes in the selection into single longer notes. Two notes are considered adjacent if the gap between the end of one and the start of the next is less than 0.01 beats.
+
+The merged note spans the full range and keeps the first note's velocity and articulation.
+
+---
+
+## Advanced Selection
+
+The **Select...** toolbar dropdown provides filter-based selection:
+
+| Option | Description |
+|--------|-------------|
+| Same Pitch | Select all notes matching the pitch of the first selected note |
+| Same Octave | Select all notes in the same octave as the first selected note |
+| Loop Region | Select all notes overlapping the current loop region |
+| High Velocity (>80) | Select all notes with velocity 80–127 |
+| Low Velocity (<50) | Select all notes with velocity 1–50 |
+| Similar Notes | From the current selection, find all notes with matching pitch and similar duration (±25%) |
+
+Selection changes are view-state only — no undo needed. The dropdown resets to the placeholder after each action.
+
+---
+
+## MIDI Import/Export
+
+The editor header includes **Import MIDI** and **Export MIDI** buttons.
+
+### Export
+
+Exports the current composition as a Standard MIDI File (.mid):
+- Creates one MIDI track per composition track
+- Maps each instrument to its closest General MIDI program number
+- Drum tracks use MIDI channel 10
+- Includes tempo and time signature
+- Triggers a browser download
+
+### Import
+
+Opens a file picker for .mid/.midi files. The import process:
+1. Sets the composition's tempo and time signature from the MIDI file
+2. Creates a new track for each MIDI track that contains notes
+3. Maps General MIDI program numbers to the closest InstrumentType
+4. Converts note timing from seconds to beats
+5. Pitches are clamped to the piano roll range (C1–C7)
+6. Large note sets are batched for performance
+
+Drum channel (10) is automatically mapped to the `drums` instrument.
+
+---
+
 ## Transport Controls
 
 The editor header includes transport buttons:
@@ -357,6 +513,8 @@ The editor header includes transport buttons:
 | Play / Pause | Toggle playback |
 | Stop | Stop playback and reset position |
 | Save | Save the current composition |
+| Export MIDI | Download the composition as a .mid file |
+| Import MIDI | Load a Standard MIDI File into the composition |
 
 A connection status indicator shows whether the WebSocket link to the MCP server is active.
 
@@ -379,3 +537,10 @@ When a track is loaded, the view auto-centers on the note range with 4 semitones
 - **Solo a track** in the track editor to hear just that instrument while editing
 - **Use Cmd+D** to quickly build repetitive patterns — duplicate a phrase and transpose it
 - **Quantize after recording** — if notes are slightly off-grid, select them and press Cmd+Q
+- **Step input** for fast melodic entry — toggle with ⌨, play piano keys on your QWERTY keyboard
+- **Velocity curves** for dynamics — enable ~ mode, then draw a crescendo/decrescendo across a phrase
+- **Split and rejoin notes** — Cmd+B to split at playhead, Cmd+J to merge adjacent same-pitch notes
+- **Mini-map for navigation** — toggle with M for an overview of long compositions; click to jump anywhere
+- **Right-click for articulation** — set staccato, legato, accent, etc. directly on notes
+- **Alt+scroll to zoom vertically** — zoom in on a pitch range or zoom out for a full overview
+- **Import a MIDI file** to bring in existing work from other DAWs

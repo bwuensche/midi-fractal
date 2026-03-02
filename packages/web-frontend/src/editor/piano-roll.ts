@@ -57,12 +57,14 @@ interface NoteSnapshot {
 }
 
 type UndoAction =
-  | { type: 'add';      added: NoteSnapshot[] }
-  | { type: 'delete';   deleted: NoteSnapshot[] }
-  | { type: 'move';     before: NoteSnapshot[]; after: NoteSnapshot[] }
-  | { type: 'resize';   before: NoteSnapshot[]; after: NoteSnapshot[] }
-  | { type: 'paste';    added: NoteSnapshot[] }
-  | { type: 'velocity'; before: NoteSnapshot[]; after: NoteSnapshot[] };
+  | { type: 'add';          added: NoteSnapshot[] }
+  | { type: 'delete';       deleted: NoteSnapshot[] }
+  | { type: 'move';         before: NoteSnapshot[]; after: NoteSnapshot[] }
+  | { type: 'resize';       before: NoteSnapshot[]; after: NoteSnapshot[] }
+  | { type: 'paste';        added: NoteSnapshot[] }
+  | { type: 'velocity';     before: NoteSnapshot[]; after: NoteSnapshot[] }
+  | { type: 'articulation'; before: NoteSnapshot[]; after: NoteSnapshot[] }
+  | { type: 'compound';     deleted: NoteSnapshot[]; added: NoteSnapshot[] };
 
 interface DragState {
   type: 'move' | 'resize-end' | 'select-box';
@@ -91,6 +93,7 @@ export class PianoRoll {
   private scrollX = 0;    // in beats
   private scrollY = 0;    // in pitch rows from top
   private zoomX = 1;      // horizontal zoom
+  private zoomY = 1;      // vertical zoom (0.5–3.0)
   private selectedNotes = new Set<number>(); // note indices
   private playheadBeat = 1;
   private totalBeats = 64;
@@ -132,6 +135,12 @@ export class PianoRoll {
     origVelocities: Map<number, number>;
   } | null = null;
 
+  // Velocity curve drawing
+  private velocityDrawMode: 'off' | 'linear' | 'arc' = 'off';
+  private velocityCurveStart: { beat: number; velocity: number } | null = null;
+  private velocityCurveEnd: { beat: number; velocity: number } | null = null;
+  private velocityCurvePreDrag: NoteSnapshot[] = [];
+
   // Ghost notes
   private showGhostNotes = true;
   private composition: Composition | null = null;
@@ -147,6 +156,26 @@ export class PianoRoll {
   // Note defaults
   private defaultVelocity = 80;
   private defaultDuration = 1;
+  private defaultArticulation: Articulation = 'normal';
+
+  // Context menu
+  private contextMenuEl: HTMLElement | null = null;
+
+  // Step input
+  private stepInputMode = false;
+  private stepCursor = 1; // current beat position
+  private stepBaseOctave = 4; // base octave for key mapping
+  private stepInputKeys = new Set<string>();
+  private stepInputTimer: ReturnType<typeof setTimeout> | null = null;
+  private modeStepBtn!: HTMLElement;
+
+  // Minimap
+  private showMinimap = false;
+  private minimapCanvas!: HTMLCanvasElement;
+  private minimapCtx!: CanvasRenderingContext2D;
+  private minimapH = 50;
+  private minimapDrag = false;
+  private modeMinimapBtn!: HTMLElement;
 
   // Toolbar elements
   private infoEl: HTMLElement;
@@ -195,6 +224,22 @@ export class PianoRoll {
     this.modeSelectBtn.addEventListener('click', () => this.setMode('select'));
     modeGroup.appendChild(this.modeSelectBtn);
 
+    this.modeStepBtn = document.createElement('button');
+    this.modeStepBtn.className = 'editor-btn small';
+    this.modeStepBtn.textContent = '⌨';
+    this.modeStepBtn.title = 'Step input: enter notes via keyboard';
+    this.modeStepBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
+    this.modeStepBtn.addEventListener('click', () => this.toggleStepInput());
+    modeGroup.appendChild(this.modeStepBtn);
+
+    this.modeMinimapBtn = document.createElement('button');
+    this.modeMinimapBtn.className = 'editor-btn small';
+    this.modeMinimapBtn.textContent = 'M';
+    this.modeMinimapBtn.title = 'Toggle mini-map overview';
+    this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 0.4;';
+    this.modeMinimapBtn.addEventListener('click', () => this.toggleMinimap());
+    modeGroup.appendChild(this.modeMinimapBtn);
+
     this.toolbarEl.appendChild(modeGroup);
 
     this.modeSectionsBtn = document.createElement('button');
@@ -232,8 +277,113 @@ export class PianoRoll {
     this.modeVelBtn.addEventListener('click', () => this.toggleVelocityLane());
     this.toolbarEl.appendChild(this.modeVelBtn);
 
+    // Velocity curve draw toggle
+    const velCurveBtn = document.createElement('button');
+    velCurveBtn.className = 'editor-btn small';
+    velCurveBtn.textContent = '~';
+    velCurveBtn.title = 'Velocity curve draw: off → linear → arc → off';
+    velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 0.4; font-weight: bold;';
+    velCurveBtn.addEventListener('click', () => {
+      const modes: Array<'off' | 'linear' | 'arc'> = ['off', 'linear', 'arc'];
+      const idx = modes.indexOf(this.velocityDrawMode);
+      this.velocityDrawMode = modes[(idx + 1) % modes.length];
+      if (this.velocityDrawMode === 'off') {
+        velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 0.4; font-weight: bold;';
+        velCurveBtn.title = 'Velocity curve draw: off → linear → arc → off';
+      } else {
+        velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15); font-weight: bold;';
+        velCurveBtn.title = `Velocity curve: ${this.velocityDrawMode} (click to cycle)`;
+      }
+      velCurveBtn.textContent = this.velocityDrawMode === 'arc' ? '⌒' : '~';
+    });
+    this.toolbarEl.appendChild(velCurveBtn);
+
+    // Select dropdown
+    const selectDropdown = document.createElement('select');
+    selectDropdown.className = 'editor-select';
+    selectDropdown.style.fontSize = '10px';
+    selectDropdown.title = 'Advanced selection tools';
+    const selectOptions: [string, string][] = [
+      ['Select...', ''],
+      ['Same Pitch', 'pitch'],
+      ['Same Octave', 'octave'],
+      ['Loop Region', 'loop'],
+      ['High Velocity (>80)', 'vel-high'],
+      ['Low Velocity (<50)', 'vel-low'],
+      ['Similar Notes', 'similar'],
+    ];
+    for (const [label, val] of selectOptions) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      selectDropdown.appendChild(opt);
+    }
+    selectDropdown.addEventListener('change', () => {
+      const val = selectDropdown.value;
+      if (val === 'pitch' && this.track && this.selectedNotes.size > 0) {
+        const firstIdx = this.selectedNotes.values().next().value;
+        if (firstIdx !== undefined) this.selectByPitch(this.track.notes[firstIdx]?.pitch);
+      } else if (val === 'octave' && this.track && this.selectedNotes.size > 0) {
+        const firstIdx = this.selectedNotes.values().next().value;
+        if (firstIdx !== undefined) this.selectByOctave(Math.floor(this.track.notes[firstIdx]?.pitch / 12));
+      } else if (val === 'loop') {
+        this.selectInLoopRegion();
+      } else if (val === 'vel-high') {
+        this.selectByVelocityRange(80, 127);
+      } else if (val === 'vel-low') {
+        this.selectByVelocityRange(1, 50);
+      } else if (val === 'similar') {
+        this.selectSimilar();
+      }
+      selectDropdown.value = ''; // Reset to placeholder
+    });
+    this.toolbarEl.appendChild(selectDropdown);
+
+    // Articulation dropdown
+    const artLabel = document.createElement('span');
+    artLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
+    artLabel.textContent = 'Art:';
+    this.toolbarEl.appendChild(artLabel);
+
+    const artSelect = document.createElement('select');
+    artSelect.className = 'editor-select';
+    artSelect.style.fontSize = '10px';
+    artSelect.title = 'Default articulation for new notes (right-click note to change)';
+    const artOptions: [string, Articulation][] = [
+      ['Normal', 'normal'], ['Staccato', 'staccato'], ['Legato', 'legato'],
+      ['Accent', 'accent'], ['Tenuto', 'tenuto'], ['Ghost', 'ghost'],
+    ];
+    for (const [label, val] of artOptions) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      artSelect.appendChild(opt);
+    }
+    artSelect.addEventListener('change', () => {
+      this.defaultArticulation = artSelect.value as Articulation;
+      // Apply to selected notes
+      if (this.track && this.selectedNotes.size > 0) {
+        const before: NoteSnapshot[] = [];
+        for (const idx of this.selectedNotes) {
+          if (idx < this.track.notes.length) before.push(this.snapshotNote(this.track.notes[idx]));
+        }
+        for (const idx of this.selectedNotes) {
+          const n = this.track.notes[idx];
+          if (n) n.articulation = this.defaultArticulation === 'normal' ? undefined : this.defaultArticulation;
+        }
+        const after: NoteSnapshot[] = [];
+        for (const idx of this.selectedNotes) {
+          if (idx < this.track.notes.length) after.push(this.snapshotNote(this.track.notes[idx]));
+        }
+        this.pushUndo({ type: 'articulation', before, after });
+        this.commitNotes();
+        this.draw();
+      }
+    });
+    this.toolbarEl.appendChild(artSelect);
+
     const velLabel = document.createElement('span');
-    velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
+    velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
     velLabel.textContent = 'Velocity:';
     this.toolbarEl.appendChild(velLabel);
 
@@ -282,10 +432,20 @@ export class PianoRoll {
     // Hint text
     this.hintEl = document.createElement('div');
     this.hintEl.style.cssText = 'font-size: 9px; color: rgba(196,164,65,0.25); margin-left: auto; white-space: nowrap;';
-    this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318C/V/D: copy/paste/dup';
+    this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 Alt+scroll: V-zoom';
     this.toolbarEl.appendChild(this.hintEl);
 
     this.container.appendChild(this.toolbarEl);
+
+    // Minimap canvas (hidden by default)
+    this.minimapCanvas = document.createElement('canvas');
+    this.minimapCanvas.style.cssText = `display: none; width: 100%; height: ${this.minimapH}px; flex-shrink: 0; cursor: pointer; border-bottom: 1px solid rgba(196,164,65,0.08);`;
+    this.minimapCanvas.addEventListener('mousedown', (e) => this.onMinimapMouseDown(e));
+    this.minimapCanvas.addEventListener('mousemove', (e) => this.onMinimapMouseMove(e));
+    this.minimapCanvas.addEventListener('mouseup', () => { this.minimapDrag = false; });
+    this.minimapCanvas.addEventListener('mouseleave', () => { this.minimapDrag = false; });
+    this.container.appendChild(this.minimapCanvas);
+    this.minimapCtx = this.minimapCanvas.getContext('2d')!;
 
     // Empty state overlay
     this.emptyStateEl = document.createElement('div');
@@ -318,6 +478,7 @@ export class PianoRoll {
     this.canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
     this.canvas.addEventListener('mouseleave', () => { this.tooltipEl.style.display = 'none'; });
+    this.canvas.addEventListener('contextmenu', (e) => this.onContextMenu(e));
 
     // Document-level mouseup to finalize loop drag even if released outside canvas
     document.addEventListener('mouseup', (e) => {
@@ -330,6 +491,9 @@ export class PianoRoll {
     document.addEventListener('keydown', (e) => {
       if (this.container.offsetParent === null) return; // hidden tab
       if (document.activeElement !== this.canvas && document.activeElement !== document.body) return;
+
+      // Step input mode gets first dibs on key events
+      if (this.stepInputMode && this.handleStepInput(e)) return;
 
       const mod = e.metaKey || e.ctrlKey;
 
@@ -393,6 +557,20 @@ export class PianoRoll {
         return;
       }
 
+      // Split at playhead
+      if (mod && e.key === 'b') {
+        e.preventDefault();
+        this.splitSelectedAtPlayhead();
+        return;
+      }
+
+      // Join adjacent notes
+      if (mod && e.key === 'j') {
+        e.preventDefault();
+        this.joinSelectedNotes();
+        return;
+      }
+
       // Transpose
       if (e.key === 'ArrowUp' && this.selectedNotes.size > 0) {
         e.preventDefault();
@@ -407,7 +585,10 @@ export class PianoRoll {
     });
 
     // Resize observer
-    const ro = new ResizeObserver(() => this.resizeCanvas());
+    const ro = new ResizeObserver(() => {
+      this.resizeCanvas();
+      if (this.showMinimap) this.resizeMinimap();
+    });
     ro.observe(canvasContainer);
 
     // Initial draw
@@ -422,12 +603,12 @@ export class PianoRoll {
     if (mode === 'draw') {
       this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
       this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
-      this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 \u2191\u2193: transpose';
+      this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 Alt+scroll: V-zoom';
       this.canvas.style.cursor = 'crosshair';
     } else {
       this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
       this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
-      this.hintEl.textContent = 'dbl-click: add \u00b7 dbl-click note: delete \u00b7 marquee: drag-select \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 \u2191\u2193: transpose';
+      this.hintEl.textContent = 'dbl-click: add \u00b7 marquee: drag-select \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 Alt+scroll: V-zoom';
       this.canvas.style.cursor = 'default';
     }
   }
@@ -684,21 +865,22 @@ export class PianoRoll {
 
   private get canvasW(): number { return this.canvas.width / (window.devicePixelRatio || 1); }
   private get canvasH(): number { return this.canvas.height / (window.devicePixelRatio || 1); }
+  private get keyHeight(): number { return KEY_HEIGHT * this.zoomY; }
   private get beatWidth(): number { return BEAT_WIDTH * this.zoomX; }
   private get gridW(): number { return this.canvasW - PIANO_KEY_WIDTH; }
   private get velocityLaneHeight(): number { return this.showVelocityLane ? VELOCITY_LANE_H : 0; }
   private get gridBottom(): number { return this.canvasH - this.velocityLaneHeight; }
   private get gridH(): number { return this.canvasH - RULER_HEIGHT - this.velocityLaneHeight; }
-  private get visiblePitchRows(): number { return Math.floor(this.gridH / KEY_HEIGHT); }
+  private get visiblePitchRows(): number { return Math.floor(this.gridH / this.keyHeight); }
 
   // Convert pitch to Y position (higher pitches at top)
   private pitchToY(pitch: number): number {
-    return RULER_HEIGHT + (PITCH_MAX - pitch - this.scrollY) * KEY_HEIGHT;
+    return RULER_HEIGHT + (PITCH_MAX - pitch - this.scrollY) * this.keyHeight;
   }
 
   // Convert Y position to pitch
   private yToPitch(y: number): number {
-    return Math.floor(PITCH_MAX - ((y - RULER_HEIGHT) / KEY_HEIGHT) - this.scrollY);
+    return Math.floor(PITCH_MAX - ((y - RULER_HEIGHT) / this.keyHeight) - this.scrollY);
   }
 
   // Convert beat to X position
@@ -784,7 +966,8 @@ export class PianoRoll {
       n.pitch === snap.pitch &&
       Math.abs(n.startBeat - snap.startBeat) < eps &&
       Math.abs(n.duration - snap.duration) < eps &&
-      Math.abs(n.velocity - snap.velocity) < eps
+      Math.abs(n.velocity - snap.velocity) < eps &&
+      (n.articulation ?? 'normal') === (snap.articulation ?? 'normal')
     );
   }
 
@@ -835,8 +1018,18 @@ export class PianoRoll {
       case 'move':
       case 'resize':
       case 'velocity':
+      case 'articulation':
         if (reverse) doReplace(action.after, action.before);
         else doReplace(action.before, action.after);
+        break;
+      case 'compound':
+        if (reverse) {
+          doRemove(action.added);
+          doAdd(action.deleted);
+        } else {
+          doRemove(action.deleted);
+          doAdd(action.added);
+        }
         break;
     }
   }
@@ -870,6 +1063,321 @@ export class PianoRoll {
       this.selectedNotes.add(i);
     }
     this.draw();
+  }
+
+  private selectByPredicate(pred: (note: Note, idx: number) => boolean): void {
+    if (!this.track) return;
+    this.selectedNotes.clear();
+    for (let i = 0; i < this.track.notes.length; i++) {
+      if (pred(this.track.notes[i], i)) this.selectedNotes.add(i);
+    }
+    this.draw();
+  }
+
+  private selectByPitch(pitch: number): void {
+    this.selectByPredicate(n => n.pitch === pitch);
+  }
+
+  private selectByOctave(octave: number): void {
+    this.selectByPredicate(n => Math.floor(n.pitch / 12) === octave);
+  }
+
+  private selectByVelocityRange(min: number, max: number): void {
+    this.selectByPredicate(n => n.velocity >= min && n.velocity <= max);
+  }
+
+  private selectByBeatRange(start: number, end: number): void {
+    this.selectByPredicate(n => n.startBeat + n.duration > start && n.startBeat < end);
+  }
+
+  private selectInLoopRegion(): void {
+    if (this.loopStartBeat !== null && this.loopEndBeat !== null) {
+      this.selectByBeatRange(this.loopStartBeat, this.loopEndBeat);
+    }
+  }
+
+  private selectSimilar(): void {
+    if (!this.track || this.selectedNotes.size === 0) return;
+    const refNotes = Array.from(this.selectedNotes).map(i => this.track!.notes[i]).filter(Boolean);
+    if (refNotes.length === 0) return;
+    const refPitches = new Set(refNotes.map(n => n.pitch));
+    const refDurs = refNotes.map(n => n.duration);
+    const avgDur = refDurs.reduce((a, b) => a + b, 0) / refDurs.length;
+    this.selectByPredicate(n => refPitches.has(n.pitch) && Math.abs(n.duration - avgDur) <= avgDur * 0.25);
+  }
+
+  // ── Step Input ──
+
+  private toggleStepInput(): void {
+    this.stepInputMode = !this.stepInputMode;
+    if (this.stepInputMode) {
+      this.modeStepBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(100,200,200,0.9); background: rgba(100,200,200,0.15);';
+      this.stepCursor = this.playheadBeat;
+      this.stepInputKeys.clear();
+    } else {
+      this.modeStepBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
+    }
+    this.draw();
+  }
+
+  private static STEP_KEY_MAP: Record<string, number> = {
+    // White keys: A=C, S=D, D=E, F=F, G=G, H=A, J=B, K=C+
+    'a': 0, 's': 2, 'd': 4, 'f': 5, 'g': 7, 'h': 9, 'j': 11, 'k': 12,
+    // Black keys: W=C#, E=D#, T=F#, Y=G#, U=A#
+    'w': 1, 'e': 3, 't': 6, 'y': 8, 'u': 10,
+  };
+
+  private handleStepInput(e: KeyboardEvent): boolean {
+    if (!this.stepInputMode || !this.track || !this.trackId) return false;
+    const mod = e.metaKey || e.ctrlKey;
+
+    // Let Cmd/Ctrl combos pass through
+    if (mod) return false;
+
+    // Octave shift
+    if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault();
+      this.stepBaseOctave = Math.max(1, this.stepBaseOctave - 1);
+      return true;
+    }
+    if (e.key === 'x' || e.key === 'X') {
+      e.preventDefault();
+      this.stepBaseOctave = Math.min(7, this.stepBaseOctave + 1);
+      return true;
+    }
+
+    // Space = rest (advance cursor)
+    if (e.key === ' ') {
+      e.preventDefault();
+      this.stepCursor += this.defaultDuration;
+      this.draw();
+      return true;
+    }
+
+    // Backspace = undo last note + move cursor back
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      this.undo();
+      this.stepCursor = Math.max(1, this.stepCursor - this.defaultDuration);
+      this.draw();
+      return true;
+    }
+
+    // Arrow keys for cursor movement
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      this.stepCursor = Math.max(1, this.stepCursor - this.defaultDuration);
+      this.draw();
+      return true;
+    }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      this.stepCursor += this.defaultDuration;
+      this.draw();
+      return true;
+    }
+
+    // Escape exits step input
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.toggleStepInput();
+      return true;
+    }
+
+    // Note entry
+    const semitone = PianoRoll.STEP_KEY_MAP[e.key.toLowerCase()];
+    if (semitone !== undefined) {
+      e.preventDefault();
+      this.stepInputKeys.add(e.key.toLowerCase());
+      // Chord accumulation: wait ~80ms for more keys
+      if (this.stepInputTimer) clearTimeout(this.stepInputTimer);
+      this.stepInputTimer = setTimeout(() => this.commitStepChord(), 80);
+      return true;
+    }
+
+    return false;
+  }
+
+  private commitStepChord(): void {
+    if (!this.track || !this.trackId || this.stepInputKeys.size === 0) return;
+    this.stepInputTimer = null;
+    const artVal = this.defaultArticulation === 'normal' ? undefined : this.defaultArticulation;
+    const added: NoteSnapshot[] = [];
+
+    for (const key of this.stepInputKeys) {
+      const semitone = PianoRoll.STEP_KEY_MAP[key];
+      if (semitone === undefined) continue;
+      const pitch = this.stepBaseOctave * 12 + 12 + semitone; // +12 because MIDI octave -1 starts at 0
+      if (pitch < PITCH_MIN || pitch > PITCH_MAX) continue;
+
+      const snap = this.snapPitch(pitch);
+      const newNote = {
+        pitch: snap,
+        startBeat: this.stepCursor,
+        duration: this.defaultDuration,
+        velocity: this.defaultVelocity,
+        articulation: artVal,
+        trackId: this.trackId!,
+      };
+      this.track.notes.push(newNote);
+      added.push(this.snapshotNote(newNote));
+    }
+
+    if (added.length > 0) {
+      this.pushUndo({ type: 'add', added });
+      this.stepCursor += this.defaultDuration;
+      this.commitNotes();
+    }
+
+    this.stepInputKeys.clear();
+    this.draw();
+  }
+
+  // ── Minimap ──
+
+  private toggleMinimap(): void {
+    this.showMinimap = !this.showMinimap;
+    this.minimapCanvas.style.display = this.showMinimap ? 'block' : 'none';
+    if (this.showMinimap) {
+      this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.resizeMinimap();
+    } else {
+      this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 0.4;';
+    }
+  }
+
+  private resizeMinimap(): void {
+    const parent = this.minimapCanvas.parentElement;
+    if (!parent) return;
+    const rect = parent.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    this.minimapCanvas.width = rect.width * dpr;
+    this.minimapCanvas.height = this.minimapH * dpr;
+    this.minimapCanvas.style.width = rect.width + 'px';
+    this.minimapCanvas.style.height = this.minimapH + 'px';
+    this.minimapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawMinimap();
+  }
+
+  private drawMinimap(): void {
+    if (!this.showMinimap) return;
+    const ctx = this.minimapCtx;
+    const w = this.minimapCanvas.width / (window.devicePixelRatio || 1);
+    const h = this.minimapH;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(5, 8, 16, 0.95)';
+    ctx.fillRect(0, 0, w, h);
+
+    const totalBeats = this.totalBeats;
+    const xScale = w / totalBeats;
+    const yScale = h / PITCH_RANGE;
+
+    // Section color bands
+    if (this.showSections && this.sections.length > 0) {
+      for (const sec of this.sections) {
+        const [r, g, b] = SECTION_COLORS_CANVAS[sec.type] ?? [150, 150, 150];
+        const x1 = (sec.startBeat - 1) * xScale;
+        const x2 = (sec.endBeat - 1) * xScale;
+        ctx.fillStyle = `rgba(${r},${g},${b},0.12)`;
+        ctx.fillRect(x1, 0, x2 - x1, h);
+      }
+    }
+
+    // Ghost notes from other tracks
+    if (this.showGhostNotes && this.composition) {
+      for (const track of this.composition.tracks) {
+        if (track.id === this.trackId) continue;
+        if (track.muted) continue;
+        const colorHex = INSTRUMENT_COLORS[track.instrument] || '#666666';
+        const [r, g, b] = hexToRgb(colorHex);
+        ctx.fillStyle = `rgba(${r},${g},${b},0.2)`;
+        for (const note of track.notes) {
+          const nx = (note.startBeat - 1) * xScale;
+          const ny = (PITCH_MAX - note.pitch) * yScale;
+          const nw = Math.max(1, note.duration * xScale);
+          ctx.fillRect(nx, ny, nw, Math.max(1, yScale));
+        }
+      }
+    }
+
+    // Current track notes
+    if (this.track) {
+      for (let i = 0; i < this.track.notes.length; i++) {
+        const note = this.track.notes[i];
+        const nx = (note.startBeat - 1) * xScale;
+        const ny = (PITCH_MAX - note.pitch) * yScale;
+        const nw = Math.max(1, note.duration * xScale);
+        const isSelected = this.selectedNotes.has(i);
+        ctx.fillStyle = isSelected ? 'rgba(196, 164, 65, 0.8)' : 'rgba(65, 130, 225, 0.7)';
+        ctx.fillRect(nx, ny, nw, Math.max(1, yScale));
+      }
+    }
+
+    // Viewport rectangle
+    const vpLeft = this.scrollX * xScale;
+    const visBeatCount = this.gridW / this.beatWidth;
+    const vpWidth = visBeatCount * xScale;
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(vpLeft, 0, vpWidth, h);
+    ctx.fillStyle = 'rgba(196, 164, 65, 0.04)';
+    ctx.fillRect(vpLeft, 0, vpWidth, h);
+
+    // Playhead
+    const phX = (this.playheadBeat - 1) * xScale;
+    ctx.strokeStyle = 'rgba(196, 164, 65, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(phX, 0);
+    ctx.lineTo(phX, h);
+    ctx.stroke();
+  }
+
+  private onMinimapMouseDown(e: MouseEvent): void {
+    this.minimapDrag = true;
+    this.minimapJumpTo(e);
+  }
+
+  private onMinimapMouseMove(e: MouseEvent): void {
+    if (!this.minimapDrag) return;
+    this.minimapJumpTo(e);
+  }
+
+  private minimapJumpTo(e: MouseEvent): void {
+    const rect = this.minimapCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const w = rect.width;
+    const visBeatCount = this.gridW / this.beatWidth;
+    const beat = (mx / w) * this.totalBeats;
+    this.scrollX = beat - visBeatCount / 2;
+    this.clampScroll();
+    this.draw();
+  }
+
+  private drawStepCursor(): void {
+    if (!this.stepInputMode) return;
+    const ctx = this.ctx;
+    const x = this.beatToX(this.stepCursor);
+    const xEnd = this.beatToX(this.stepCursor + this.defaultDuration);
+    if (xEnd < PIANO_KEY_WIDTH || x > this.canvasW) return;
+
+    // Teal/cyan vertical band
+    ctx.fillStyle = 'rgba(100, 200, 200, 0.08)';
+    ctx.fillRect(x, RULER_HEIGHT, xEnd - x, this.gridBottom - RULER_HEIGHT);
+
+    // Left edge line
+    ctx.strokeStyle = 'rgba(100, 200, 200, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, RULER_HEIGHT);
+    ctx.lineTo(x, this.gridBottom);
+    ctx.stroke();
+
+    // Octave indicator text
+    ctx.fillStyle = 'rgba(100, 200, 200, 0.6)';
+    ctx.font = '9px "Cormorant Garamond", serif';
+    ctx.fillText(`Oct ${this.stepBaseOctave}`, x + 3, RULER_HEIGHT + 12);
   }
 
   private copySelectedNotes(): void {
@@ -971,10 +1479,12 @@ export class PianoRoll {
     }
 
     this.drawMarquee();
+    this.drawStepCursor();
     this.drawVelocityLane();
     this.drawSectionLabels();
     this.drawPlayhead();
     this.drawPianoKeys();
+    this.drawMinimap();
   }
 
   private drawRuler(): void {
@@ -1097,12 +1607,12 @@ export class PianoRoll {
       // Alternate row colors for black vs white keys
       const isBlack = BLACK_KEYS.has(pitch % 12);
       ctx.fillStyle = isBlack ? 'rgba(5, 8, 16, 0.6)' : 'rgba(10, 14, 28, 0.4)';
-      ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, KEY_HEIGHT);
+      ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, this.keyHeight);
 
       // Dim non-scale rows when snap-to-scale is on
       if (this.snapToScale && this.scalePitchClasses.size > 0 && !this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) {
         ctx.fillStyle = 'rgba(5, 8, 16, 0.3)';
-        ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, KEY_HEIGHT);
+        ctx.fillRect(PIANO_KEY_WIDTH, y, w - PIANO_KEY_WIDTH, this.keyHeight);
       }
 
       // Subtle line
@@ -1118,8 +1628,8 @@ export class PianoRoll {
         ctx.strokeStyle = 'rgba(196, 164, 65, 0.12)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(PIANO_KEY_WIDTH, y + KEY_HEIGHT);
-        ctx.lineTo(w, y + KEY_HEIGHT);
+        ctx.moveTo(PIANO_KEY_WIDTH, y + this.keyHeight);
+        ctx.lineTo(w, y + this.keyHeight);
         ctx.stroke();
       }
     }
@@ -1189,27 +1699,27 @@ export class PianoRoll {
 
     for (let pitch = PITCH_MIN; pitch <= PITCH_MAX; pitch++) {
       const y = this.pitchToY(pitch);
-      if (y < -KEY_HEIGHT || y > gb) continue;
+      if (y < -this.keyHeight || y > gb) continue;
 
       const isBlack = BLACK_KEYS.has(pitch % 12);
 
       if (isBlack) {
         ctx.fillStyle = 'rgba(20, 24, 40, 0.8)';
-        ctx.fillRect(0, y, PIANO_KEY_WIDTH * 0.65, KEY_HEIGHT);
+        ctx.fillRect(0, y, PIANO_KEY_WIDTH * 0.65, this.keyHeight);
       }
 
-      // Label C notes
-      if (pitch % 12 === 0) {
+      // Label C notes (hide when too small to read)
+      if (pitch % 12 === 0 && this.keyHeight >= 8) {
         ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
-        ctx.font = '9px "Cormorant Garamond", serif';
-        ctx.fillText(pitchLabel(pitch), 2, y + KEY_HEIGHT - 1);
+        ctx.font = `${Math.min(9, this.keyHeight - 1)}px "Cormorant Garamond", serif`;
+        ctx.fillText(pitchLabel(pitch), 2, y + this.keyHeight - 1);
       }
 
       // Scale tone indicator
       if (this.snapToScale && this.scalePitchClasses.size > 0 && this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) {
         ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
         ctx.beginPath();
-        ctx.arc(PIANO_KEY_WIDTH - 5, y + KEY_HEIGHT / 2, 1.5, 0, Math.PI * 2);
+        ctx.arc(PIANO_KEY_WIDTH - 5, y + this.keyHeight / 2, 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1233,11 +1743,11 @@ export class PianoRoll {
         const w = note.duration * this.beatWidth;
 
         if (x + w < PIANO_KEY_WIDTH || x > this.canvasW) continue;
-        if (y + KEY_HEIGHT < RULER_HEIGHT || y > gb) continue;
+        if (y + this.keyHeight < RULER_HEIGHT || y > gb) continue;
 
         ctx.fillStyle = `rgba(${r},${g},${b},0.15)`;
         const radius = 2;
-        this.roundRect(ctx, x, y + 1, w - 1, KEY_HEIGHT - 2, radius);
+        this.roundRect(ctx, x, y + 1, w - 1, this.keyHeight - 2, radius);
         ctx.fill();
       }
     }
@@ -1255,7 +1765,7 @@ export class PianoRoll {
       const w = note.duration * this.beatWidth;
 
       if (x + w < PIANO_KEY_WIDTH || x > this.canvasW) continue;
-      if (y + KEY_HEIGHT < 0 || y > gb) continue;
+      if (y + this.keyHeight < 0 || y > gb) continue;
 
       const isSelected = this.selectedNotes.has(i);
       const isHover = i === this.hoverNoteIndex;
@@ -1266,7 +1776,7 @@ export class PianoRoll {
         ? `rgba(196, 164, 65, ${alpha + 0.2})`
         : `rgba(65, 130, 225, ${alpha})`;
       const radius = 2;
-      this.roundRect(ctx, x, y + 1, w - 1, KEY_HEIGHT - 2, radius);
+      this.roundRect(ctx, x, y + 1, w - 1, this.keyHeight - 2, radius);
       ctx.fill();
 
       // Border
@@ -1276,13 +1786,36 @@ export class PianoRoll {
           ? 'rgba(100, 160, 255, 0.6)'
           : 'rgba(65, 130, 225, 0.3)';
       ctx.lineWidth = isSelected ? 1.5 : 0.5;
-      this.roundRect(ctx, x, y + 1, w - 1, KEY_HEIGHT - 2, radius);
+      this.roundRect(ctx, x, y + 1, w - 1, this.keyHeight - 2, radius);
       ctx.stroke();
 
       // Resize handle (right edge)
       if (isHover || isSelected) {
         ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
-        ctx.fillRect(x + w - 4, y + 2, 3, KEY_HEIGHT - 4);
+        ctx.fillRect(x + w - 4, y + 2, 3, this.keyHeight - 4);
+      }
+
+      // Articulation indicator
+      const art = note.articulation;
+      if (art && art !== 'normal') {
+        const artColors: Record<string, string> = {
+          staccato: 'rgba(255,165,0,0.8)',
+          legato: 'rgba(80,200,80,0.8)',
+          accent: 'rgba(255,70,70,0.8)',
+          tenuto: 'rgba(80,140,255,0.8)',
+          ghost: 'rgba(150,150,150,0.6)',
+        };
+        const artLetters: Record<string, string> = {
+          staccato: 'S', legato: 'L', accent: 'A', tenuto: 'T', ghost: 'G',
+        };
+        // Left edge stripe
+        ctx.fillStyle = artColors[art] || 'rgba(150,150,150,0.6)';
+        ctx.fillRect(x, y + 1, 2, this.keyHeight - 2);
+        // Letter indicator (only if note is wide enough and tall enough)
+        if (w > 12 && this.keyHeight >= 8) {
+          ctx.font = `${Math.min(8, this.keyHeight - 3)}px "Cormorant Garamond", serif`;
+          ctx.fillText(artLetters[art] || '', x + 4, y + this.keyHeight - 2);
+        }
       }
     }
   }
@@ -1377,6 +1910,38 @@ export class PianoRoll {
         ? 'rgba(196, 164, 65, 1)'
         : 'rgba(100, 160, 255, 0.8)';
       ctx.fillRect(barX - 1, barY - 1, barW + 2, 2);
+    }
+
+    // Velocity curve preview
+    if (this.velocityCurveStart && this.velocityCurveEnd) {
+      const cs = this.velocityCurveStart;
+      const ce = this.velocityCurveEnd;
+      const x1 = this.beatToX(cs.beat);
+      const x2 = this.beatToX(ce.beat);
+      const velToLaneY = (v: number) => laneTop + laneH - 2 - ((v / 127) * barMaxH);
+
+      ctx.strokeStyle = 'rgba(196, 164, 65, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      if (this.velocityDrawMode === 'arc') {
+        const steps = 40;
+        const startVel = cs.velocity;
+        const endVel = ce.velocity;
+        const peak = Math.max(startVel, endVel) + Math.abs(endVel - startVel) * 0.3;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const px = x1 + (x2 - x1) * t;
+          const vel = startVel * (1 - t) * (1 - t) + 2 * peak * t * (1 - t) + endVel * t * t;
+          const py = velToLaneY(Math.max(1, Math.min(127, vel)));
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+      } else {
+        ctx.moveTo(x1, velToLaneY(cs.velocity));
+        ctx.lineTo(x2, velToLaneY(ce.velocity));
+      }
+      ctx.stroke();
     }
   }
 
@@ -1563,7 +2128,7 @@ export class PianoRoll {
       const y = this.pitchToY(note.pitch);
       const w = note.duration * this.beatWidth;
 
-      if (mx >= x && mx <= x + w && my >= y && my <= y + KEY_HEIGHT) {
+      if (mx >= x && mx <= x + w && my >= y && my <= y + this.keyHeight) {
         // Right edge for resize
         if (mx >= x + w - 6) {
           return { index: i, edge: 'end' };
@@ -1617,6 +2182,18 @@ export class PianoRoll {
 
     // Velocity lane interaction
     if (my >= this.gridBottom && this.showVelocityLane) {
+      // Velocity curve draw mode
+      if (this.velocityDrawMode !== 'off') {
+        const beat = this.xToBeat(mx);
+        const vel = this.yToVelocity(my);
+        this.velocityCurveStart = { beat, velocity: vel };
+        this.velocityCurveEnd = { beat, velocity: vel };
+        // Snapshot all notes for undo
+        this.velocityCurvePreDrag = this.track.notes.map(n => this.snapshotNote(n));
+        this.draw();
+        return;
+      }
+
       const velIdx = this.hitTestVelocityBar(mx, my);
       if (velIdx >= 0) {
         const origVelocities = new Map<number, number>();
@@ -1723,11 +2300,13 @@ export class PianoRoll {
           const beat = this.snapBeat(this.xToBeat(mx));
           const pitch = this.snapPitch(this.yToPitch(my));
           if (pitch >= PITCH_MIN && pitch <= PITCH_MAX && beat >= 1) {
+            const artVal = this.defaultArticulation === 'normal' ? undefined : this.defaultArticulation;
             const newNote = {
               pitch,
               startBeat: beat,
               duration: this.defaultDuration,
               velocity: this.defaultVelocity,
+              articulation: artVal,
               trackId: this.trackId,
             };
             this.track!.notes.push(newNote);
@@ -1735,7 +2314,7 @@ export class PianoRoll {
             this.send({
               type: 'add_notes',
               trackId: this.trackId,
-              notes: [{ pitch, startBeat: beat, duration: this.defaultDuration, velocity: this.defaultVelocity }],
+              notes: [{ pitch, startBeat: beat, duration: this.defaultDuration, velocity: this.defaultVelocity, articulation: artVal }],
             });
           }
         }
@@ -1751,7 +2330,7 @@ export class PianoRoll {
     const my = e.clientY - rect.top;
 
     // Hide tooltip during any drag
-    if (this.isSettingLoop || this.velocityDrag || this.drag) {
+    if (this.isSettingLoop || this.velocityDrag || this.drag || this.velocityCurveStart) {
       this.tooltipEl.style.display = 'none';
     }
 
@@ -1765,6 +2344,15 @@ export class PianoRoll {
         this.loopStartBeat = this.loopDragStartBeat;
         this.loopEndBeat = currentBeat;
       }
+      this.draw();
+      return;
+    }
+
+    // Velocity curve draw in progress
+    if (this.velocityCurveStart && this.velocityCurveEnd !== null) {
+      const beat = this.xToBeat(mx);
+      const vel = this.yToVelocity(my);
+      this.velocityCurveEnd = { beat, velocity: vel };
       this.draw();
       return;
     }
@@ -1798,7 +2386,7 @@ export class PianoRoll {
 
       if (this.drag.type === 'move') {
         const beatDelta = dx / this.beatWidth;
-        const pitchDelta = -Math.round(dy / KEY_HEIGHT);
+        const pitchDelta = -Math.round(dy / this.keyHeight);
         const newBeat = this.snapBeat(this.drag.origBeat + beatDelta);
         const primaryBeatDelta = Math.max(1, newBeat) - this.drag.origBeat;
 
@@ -1911,6 +2499,45 @@ export class PianoRoll {
       return;
     }
 
+    // Velocity curve draw end
+    if (this.velocityCurveStart && this.velocityCurveEnd && this.track && this.trackId) {
+      const startBeat = Math.min(this.velocityCurveStart.beat, this.velocityCurveEnd.beat);
+      const endBeat = Math.max(this.velocityCurveStart.beat, this.velocityCurveEnd.beat);
+      const startVel = this.velocityCurveStart.beat <= this.velocityCurveEnd.beat
+        ? this.velocityCurveStart.velocity : this.velocityCurveEnd.velocity;
+      const endVel = this.velocityCurveStart.beat <= this.velocityCurveEnd.beat
+        ? this.velocityCurveEnd.velocity : this.velocityCurveStart.velocity;
+
+      const before = this.velocityCurvePreDrag;
+      // Apply curve to notes in beat range
+      for (const note of this.track.notes) {
+        if (note.startBeat >= startBeat && note.startBeat <= endBeat && endBeat > startBeat) {
+          const t = (note.startBeat - startBeat) / (endBeat - startBeat);
+          let vel: number;
+          if (this.velocityDrawMode === 'arc') {
+            // Parabolic arc: peak at midpoint
+            const peak = Math.max(startVel, endVel) + Math.abs(endVel - startVel) * 0.3;
+            vel = startVel * (1 - t) * (1 - t) + 2 * peak * t * (1 - t) + endVel * t * t;
+          } else {
+            // Linear interpolation
+            vel = startVel + (endVel - startVel) * t;
+          }
+          note.velocity = Math.max(1, Math.min(127, Math.round(vel)));
+        }
+      }
+      const after = this.track.notes.map(n => this.snapshotNote(n));
+      const changed = before.some((s, i) => i < after.length && s.velocity !== after[i].velocity);
+      if (changed) {
+        this.pushUndo({ type: 'velocity', before, after });
+      }
+      this.velocityCurveStart = null;
+      this.velocityCurveEnd = null;
+      this.velocityCurvePreDrag = [];
+      this.commitNotes();
+      this.draw();
+      return;
+    }
+
     // Velocity drag end
     if (this.velocityDrag && this.track && this.trackId) {
       // Push undo
@@ -1951,7 +2578,7 @@ export class PianoRoll {
           const nx = this.beatToX(note.startBeat);
           const ny = this.pitchToY(note.pitch);
           const nw = note.duration * this.beatWidth;
-          const nh = KEY_HEIGHT;
+          const nh = this.keyHeight;
 
           // Check intersection
           if (nx + nw > rx && nx < rx + rw && ny + nh > ry && ny < ry + rh) {
@@ -2023,11 +2650,13 @@ export class PianoRoll {
       if (pitch < PITCH_MIN || pitch > PITCH_MAX) return;
       if (beat < 1) return;
 
+      const artVal = this.defaultArticulation === 'normal' ? undefined : this.defaultArticulation;
       const newNote = {
         pitch,
         startBeat: beat,
         duration: this.defaultDuration,
         velocity: this.defaultVelocity,
+        articulation: artVal,
         trackId: this.trackId,
       };
       this.track.notes.push(newNote);
@@ -2041,6 +2670,7 @@ export class PianoRoll {
           startBeat: beat,
           duration: this.defaultDuration,
           velocity: this.defaultVelocity,
+          articulation: artVal,
         }],
       });
     }
@@ -2054,8 +2684,12 @@ export class PianoRoll {
       this.autoFollow = false;
     }
 
-    if (e.ctrlKey || e.metaKey) {
-      // Zoom
+    if (e.altKey) {
+      // Vertical zoom
+      const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
+      this.zoomY = Math.max(0.5, Math.min(3.0, this.zoomY * zoomDelta));
+    } else if (e.ctrlKey || e.metaKey) {
+      // Horizontal zoom
       const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
       this.zoomX = Math.max(0.3, Math.min(4, this.zoomX * zoomDelta));
     } else if (e.shiftKey) {
@@ -2063,7 +2697,7 @@ export class PianoRoll {
       this.scrollX += (e.deltaX || e.deltaY) / this.beatWidth;
     } else {
       // Vertical scroll
-      this.scrollY += e.deltaY / KEY_HEIGHT;
+      this.scrollY += e.deltaY / this.keyHeight;
       // Horizontal scroll from trackpad deltaX
       if (e.deltaX !== 0) {
         this.scrollX += e.deltaX / this.beatWidth;
@@ -2095,6 +2729,213 @@ export class PianoRoll {
 
     this.pushUndo({ type: 'delete', deleted: deletedSnapshots });
     this.selectedNotes.clear();
+    this.commitNotes();
+    this.draw();
+  }
+
+  private onContextMenu(e: MouseEvent): void {
+    e.preventDefault();
+    if (!this.track) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    const hit = this.hitTestNote(mx, my);
+    if (!hit) {
+      this.closeContextMenu();
+      return;
+    }
+
+    // Ensure the right-clicked note is selected
+    if (!this.selectedNotes.has(hit.index)) {
+      this.selectedNotes.clear();
+      this.selectedNotes.add(hit.index);
+      this.draw();
+    }
+
+    this.closeContextMenu();
+    const menu = document.createElement('div');
+    menu.style.cssText = `
+      position: fixed; z-index: 1000;
+      left: ${e.clientX}px; top: ${e.clientY}px;
+      background: rgba(10, 14, 28, 0.95);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      border-radius: 6px; padding: 4px 0;
+      backdrop-filter: blur(12px);
+      font: 11px "Cormorant Garamond", serif;
+      min-width: 120px;
+    `;
+
+    const items: [string, Articulation, string][] = [
+      ['Normal', 'normal', ''],
+      ['Staccato', 'staccato', 'S'],
+      ['Legato', 'legato', 'L'],
+      ['Accent', 'accent', 'A'],
+      ['Tenuto', 'tenuto', 'T'],
+      ['Ghost', 'ghost', 'G'],
+    ];
+
+    for (const [label, art, shortcut] of items) {
+      const item = document.createElement('div');
+      item.style.cssText = `
+        padding: 4px 12px; cursor: pointer; display: flex;
+        justify-content: space-between; align-items: center;
+        color: rgba(196, 164, 65, 0.7);
+      `;
+      item.innerHTML = `<span>${label}</span>${shortcut ? `<span style="color: rgba(196,164,65,0.35); font-size: 10px; margin-left: 16px;">${shortcut}</span>` : ''}`;
+      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(196, 164, 65, 0.08)'; });
+      item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
+      item.addEventListener('click', () => {
+        this.setArticulationOnSelected(art);
+        this.closeContextMenu();
+      });
+      menu.appendChild(item);
+    }
+
+    document.body.appendChild(menu);
+    this.contextMenuEl = menu;
+
+    // Close on click outside or Escape
+    const closeHandler = (ev: MouseEvent) => {
+      if (!menu.contains(ev.target as Node)) {
+        this.closeContextMenu();
+        document.removeEventListener('mousedown', closeHandler);
+      }
+    };
+    const escHandler = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        this.closeContextMenu();
+        document.removeEventListener('keydown', escHandler);
+      }
+    };
+    setTimeout(() => {
+      document.addEventListener('mousedown', closeHandler);
+      document.addEventListener('keydown', escHandler);
+    }, 0);
+  }
+
+  private closeContextMenu(): void {
+    if (this.contextMenuEl) {
+      this.contextMenuEl.remove();
+      this.contextMenuEl = null;
+    }
+  }
+
+  private yToVelocity(y: number): number {
+    const gb = this.gridBottom;
+    const laneH = VELOCITY_LANE_H;
+    const frac = 1 - (y - gb - 2) / (laneH - 4);
+    return Math.max(1, Math.min(127, Math.round(frac * 127)));
+  }
+
+  private splitSelectedAtPlayhead(): void {
+    if (!this.track || !this.trackId || this.selectedNotes.size === 0) return;
+    const pb = this.playheadBeat;
+    const deleted: NoteSnapshot[] = [];
+    const added: NoteSnapshot[] = [];
+    const minDur = 0.0625; // 1/16 beat
+
+    const indices = Array.from(this.selectedNotes).sort((a, b) => b - a);
+    for (const idx of indices) {
+      const note = this.track.notes[idx];
+      if (!note) continue;
+      const noteEnd = note.startBeat + note.duration;
+      // Skip if playhead not inside note (or at edges)
+      if (pb <= note.startBeat + minDur || pb >= noteEnd - minDur) continue;
+
+      deleted.push(this.snapshotNote(note));
+      const dur1 = pb - note.startBeat;
+      const dur2 = noteEnd - pb;
+      const n1: NoteSnapshot = { pitch: note.pitch, startBeat: note.startBeat, duration: dur1, velocity: note.velocity, articulation: note.articulation };
+      const n2: NoteSnapshot = { pitch: note.pitch, startBeat: pb, duration: dur2, velocity: note.velocity, articulation: note.articulation };
+      added.push(n1, n2);
+      // Remove original and add two halves
+      this.track.notes.splice(idx, 1);
+      this.track.notes.push({ ...n1, trackId: this.trackId! }, { ...n2, trackId: this.trackId! });
+    }
+    if (deleted.length > 0) {
+      this.pushUndo({ type: 'compound', deleted, added });
+      this.selectedNotes.clear();
+      this.commitNotes();
+      this.draw();
+    }
+  }
+
+  private joinSelectedNotes(): void {
+    if (!this.track || !this.trackId || this.selectedNotes.size < 2) return;
+    const tolerance = 0.01;
+    // Group selected notes by pitch
+    const byPitch = new Map<number, number[]>();
+    for (const idx of this.selectedNotes) {
+      const n = this.track.notes[idx];
+      if (!n) continue;
+      let arr = byPitch.get(n.pitch);
+      if (!arr) { arr = []; byPitch.set(n.pitch, arr); }
+      arr.push(idx);
+    }
+
+    const deleted: NoteSnapshot[] = [];
+    const added: NoteSnapshot[] = [];
+
+    for (const [, indices] of byPitch) {
+      if (indices.length < 2) continue;
+      // Sort by startBeat
+      indices.sort((a, b) => this.track!.notes[a].startBeat - this.track!.notes[b].startBeat);
+      // Find adjacent groups
+      const groups: number[][] = [[indices[0]]];
+      for (let i = 1; i < indices.length; i++) {
+        const prev = this.track.notes[indices[i - 1]];
+        const curr = this.track.notes[indices[i]];
+        if (Math.abs((prev.startBeat + prev.duration) - curr.startBeat) <= tolerance) {
+          groups[groups.length - 1].push(indices[i]);
+        } else {
+          groups.push([indices[i]]);
+        }
+      }
+      // Merge each group of 2+ adjacent notes
+      for (const group of groups) {
+        if (group.length < 2) continue;
+        for (const idx of group) deleted.push(this.snapshotNote(this.track.notes[idx]));
+        const first = this.track.notes[group[0]];
+        const last = this.track.notes[group[group.length - 1]];
+        const merged: NoteSnapshot = {
+          pitch: first.pitch,
+          startBeat: first.startBeat,
+          duration: (last.startBeat + last.duration) - first.startBeat,
+          velocity: first.velocity,
+          articulation: first.articulation,
+        };
+        added.push(merged);
+      }
+    }
+
+    if (deleted.length > 0) {
+      // Remove old notes (in reverse order) and add merged
+      const delIndices = deleted.map(s => this.findNoteIndex(s)).filter(i => i >= 0).sort((a, b) => b - a);
+      for (const idx of delIndices) this.track.notes.splice(idx, 1);
+      for (const s of added) this.track.notes.push({ ...s, trackId: this.trackId! });
+      this.pushUndo({ type: 'compound', deleted, added });
+      this.selectedNotes.clear();
+      this.commitNotes();
+      this.draw();
+    }
+  }
+
+  private setArticulationOnSelected(art: Articulation): void {
+    if (!this.track || this.selectedNotes.size === 0) return;
+    const before: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) before.push(this.snapshotNote(this.track.notes[idx]));
+    }
+    for (const idx of this.selectedNotes) {
+      const n = this.track.notes[idx];
+      if (n) n.articulation = art === 'normal' ? undefined : art;
+    }
+    const after: NoteSnapshot[] = [];
+    for (const idx of this.selectedNotes) {
+      if (idx < this.track.notes.length) after.push(this.snapshotNote(this.track.notes[idx]));
+    }
+    this.pushUndo({ type: 'articulation', before, after });
     this.commitNotes();
     this.draw();
   }

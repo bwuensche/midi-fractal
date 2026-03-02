@@ -131,6 +131,11 @@ export class StateManager {
     this.stateListeners.push(cb);
   }
 
+  removeStateListener(cb: StateUpdateCallback) {
+    const idx = this.stateListeners.indexOf(cb);
+    if (idx >= 0) this.stateListeners.splice(idx, 1);
+  }
+
   onPlaybackCommand(cb: PlaybackCommandCallback) {
     this.playbackListeners.push(cb);
   }

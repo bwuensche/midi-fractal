@@ -1,83 +1,29 @@
 # Piano Roll — Future Features
 
-Features to implement in later sessions, roughly ordered by value.
+All originally planned features have been implemented.
 
-## 5. Articulation Editing
+## Implemented Features
 
-Notes already store `articulation: 'normal' | 'staccato' | 'legato' | 'accent' | 'tenuto' | 'ghost'` and the `ExpressionEngine` processes them. But there's no UI to set articulation.
+### 5. Articulation Editing ✓
+Right-click context menu on notes with 6 articulation options (Normal, Staccato, Legato, Accent, Tenuto, Ghost). Toolbar dropdown sets default + applies to selection. Visual: 2px color-coded left edge stripe + letter indicator. Full undo/redo support.
 
-**Approach**: Right-click context menu on selected note(s) with articulation options. Or a toolbar dropdown that sets the default articulation for new notes + applies to selection. Visual: small icon/letter overlay on note body (S, L, A, T, G) or color-coded left edge.
+### 6. Velocity Curve Drawing ✓
+Velocity draw mode cycles off → linear → arc. Click+drag in velocity lane draws a curve; all notes in range get interpolated velocity. Linear ramp and parabolic arc modes. Gold preview line while dragging.
 
-**Files**: `piano-roll.ts` (context menu, drawing, state), types already exist.
+### 7. Step Input Mode ✓
+Toggle with ⌨ button. Piano-style keyboard mapping (A-K white keys, W/E/T/Y/U black keys). Z/X shift octave. Space = rest. Backspace = undo. Chord entry via ~80ms accumulation window. Teal step cursor shows position + octave.
 
----
+### 8. Vertical Zoom ✓
+Alt+scroll zooms vertically (0.5x–3.0x). All coordinate math, drawing, and hit-testing uses dynamic `keyHeight`. Note labels and piano key labels hide when zoomed too small.
 
-## 6. Velocity Curve Drawing
+### 9. Note Split / Join ✓
+Cmd+B splits selected notes at playhead. Cmd+J joins adjacent same-pitch notes. Both use compound undo (deleted + added snapshots). Minimum split duration: 1/16 beat. Adjacency tolerance: 0.01 beats.
 
-Instead of per-note velocity bar dragging, draw a velocity curve across a beat range (ramp up, ramp down, arc). Common DAW feature for crescendo/decrescendo.
+### 10. Advanced Selection Tools ✓
+Toolbar "Select..." dropdown with: Same Pitch, Same Octave, Loop Region, High Velocity (>80), Low Velocity (<50), Similar Notes (same pitch, ±25% duration). Generic `selectByPredicate` helper.
 
-**Approach**: Add a "velocity draw" mode in the velocity lane. Click+drag draws a line; all notes whose startBeat falls within the line range get velocity interpolated from the line. Could support linear ramp (click start → drag to end) and arc (parabolic). Undo should capture all affected notes.
+### 11. MIDI Import/Export ✓
+Uses `@tonejs/midi`. Export: downloads .mid file with GM program numbers, proper tempo/time signature, drum channel 10. Import: parses MIDI, creates tracks via WebSocket, maps GM programs to InstrumentType, converts seconds↔beats. Buttons in editor header.
 
-**Files**: `piano-roll.ts` (new interaction mode in velocity lane).
-
----
-
-## 7. Step Input Mode
-
-Advance the cursor by the selected duration and enter notes via keyboard (pitch keys like a piano keyboard). Fast note entry without mouse.
-
-**Approach**: Toggle step-input mode (button or key). Show a cursor at the current beat position. Map keyboard keys to pitches (e.g., A-L for white keys, W-P for black keys, or use MIDI note letters). On key press: insert note at cursor position with current duration/velocity, advance cursor by duration. Support chord entry (hold multiple keys).
-
-**Files**: `piano-roll.ts` (new mode, key mapping, cursor management).
-
----
-
-## 8. Vertical Zoom
-
-Currently only horizontal zoom exists (Ctrl/Cmd+scroll). Vertical zoom would change KEY_HEIGHT dynamically.
-
-**Approach**: Add `zoomY` state (0.5x to 3x). Alt+scroll or pinch gesture changes it. Multiply KEY_HEIGHT by zoomY in all coordinate conversions (pitchToY, yToPitch) and drawing. Recalculate scroll bounds on change.
-
-**Files**: `piano-roll.ts` (all pitch-related coordinate math, drawing).
-
----
-
-## 9. Note Split / Join
-
-Split a note at the playhead position into two notes. Join adjacent same-pitch notes into one.
-
-**Approach**:
-- **Split** (`Cmd+B`): For each selected note that spans the playhead, create two notes at the split point preserving velocity and articulation.
-- **Join**: Select adjacent same-pitch notes, `Cmd+J` merges them into one note spanning the full range, keeping the first note's velocity.
-
-**Files**: `piano-roll.ts` (new methods, keyboard bindings).
-
----
-
-## 10. Advanced Selection Tools
-
-Select by pitch range, beat range, or velocity threshold. Power-user editing.
-
-**Approach**: Toolbar dropdown or keyboard shortcuts. "Select all in octave", "Select all above/below velocity N", "Select all in beat range N-M". Could also add "Select similar" (same pitch, same duration).
-
-**Files**: `piano-roll.ts` (selection filter methods).
-
----
-
-## 11. MIDI Import/Export
-
-Load/save standard MIDI files (.mid). Natural bridge to external DAWs and tools.
-
-**Approach**: Use a lightweight MIDI parser library (e.g., `midi-file` or `@tonejs/midi`). Import: parse MIDI tracks → create Track objects with notes. Export: serialize current track(s) to MIDI format. Add import/export buttons to the editor toolbar or song browser.
-
-**Files**: New `midi-io.ts` utility, `editor-page.ts` or `song-browser.ts` (UI), `package.json` (dependency).
-
----
-
-## 12. Mini-map / Overview
-
-A small zoomed-out view showing the full track for quick navigation (useful for long compositions).
-
-**Approach**: Small canvas (e.g., 100px tall) above or below the main piano roll. Renders all notes as tiny colored dots/lines. Shows a viewport rectangle indicating the current scroll position. Click/drag on mini-map to navigate. Could overlay section colors.
-
-**Files**: `piano-roll.ts` or new `mini-map.ts` component, `editor-page.ts` (layout).
+### 12. Mini-map / Overview ✓
+Toggleable 50px canvas above main canvas. Shows section color bands, ghost notes, current track notes, viewport rectangle, and playhead. Click/drag to jump/pan. Shares ResizeObserver with main canvas.

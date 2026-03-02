@@ -5,6 +5,7 @@ import { TrackEditor } from './track-editor';
 import { PianoRoll } from './piano-roll';
 import { SectionEditor } from './section-editor';
 import { RightPanel } from './right-panel';
+import { exportMidi, importMidi } from './midi-io';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo } from '../types';
 import type { Router } from '../router';
@@ -113,6 +114,46 @@ export class EditorPage {
       if (name) this.callbacks.onSave(name);
     });
     controls.appendChild(saveBtn);
+
+    // MIDI Export
+    const exportBtn = document.createElement('button');
+    exportBtn.className = 'editor-btn small';
+    exportBtn.title = 'Export as MIDI file';
+    exportBtn.textContent = 'Export MIDI';
+    exportBtn.addEventListener('click', () => {
+      const comp = this.state.getComposition();
+      if (comp && comp.tracks.length > 0) {
+        exportMidi(comp);
+      }
+    });
+    controls.appendChild(exportBtn);
+
+    // MIDI Import
+    const importBtn = document.createElement('button');
+    importBtn.className = 'editor-btn small';
+    importBtn.title = 'Import a MIDI file';
+    importBtn.textContent = 'Import MIDI';
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.mid,.midi';
+    fileInput.style.display = 'none';
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (file) {
+        importBtn.textContent = 'Importing...';
+        importBtn.style.opacity = '0.5';
+        try {
+          await importMidi(file, send, this.state);
+        } finally {
+          importBtn.textContent = 'Import MIDI';
+          importBtn.style.opacity = '1';
+          fileInput.value = '';
+        }
+      }
+    });
+    importBtn.addEventListener('click', () => fileInput.click());
+    controls.appendChild(importBtn);
+    controls.appendChild(fileInput);
 
     this.headerEl.appendChild(controls);
 
