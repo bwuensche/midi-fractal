@@ -594,6 +594,16 @@ export interface SetTitleCommand {
   title: string;
 }
 
+export interface SetThemeCommand {
+  type: 'set_theme';
+  themeId: string;
+}
+
+export interface SetVisualizationModeCommand {
+  type: 'set_visualization_mode';
+  mode: VisualizationType;
+}
+
 export type ClientMessage =
   | SaveCompositionCommand
   | LoadCompositionCommand
@@ -614,7 +624,9 @@ export type ClientMessage =
   | AddSectionCommand
   | RemoveSectionCommand
   | NewCompositionCommand
-  | SetTitleCommand;
+  | SetTitleCommand
+  | SetThemeCommand
+  | SetVisualizationModeCommand;
 
 // ── Composition List Message (Server → Client) ─────────────
 

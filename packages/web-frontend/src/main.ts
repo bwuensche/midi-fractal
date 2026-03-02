@@ -10,6 +10,7 @@ import { MixerPanel } from './ui/mixer-panel';
 import { ParticleSystem } from './particles/particle-system';
 import { NoteEmitter } from './particles/note-emitter';
 import { NowPlayingBar } from './ui/now-playing';
+import { VisualPanel } from './ui/visual-panel';
 import { Router } from './router';
 import { EditorPage } from './editor/editor-page';
 import type { VisualizationType } from './types';
@@ -47,6 +48,9 @@ function main() {
   const nowPlayingEl = document.getElementById('now-playing')!;
   const nowPlaying = new NowPlayingBar(nowPlayingEl);
 
+  // 4g. Create visual controls panel (viewer slide-out)
+  const visualPanel = new VisualPanel();
+
   // 4f. Create GPU particle system and note emitter
   const particleSystem = new ParticleSystem(renderer.getGL());
   const noteEmitter = new NoteEmitter();
@@ -55,6 +59,28 @@ function main() {
   } catch (err) {
     console.warn('[main] Particle system init failed (will continue without particles):', err);
   }
+
+  // Wire visual panel callbacks
+  visualPanel.onThemeChange((themeId) => {
+    mapper.setTheme(themeId);
+    sanskritLayer.setTheme(themeId);
+    state.send({ type: 'set_theme', themeId });
+    if (!playing) renderIdleFrame();
+  });
+  visualPanel.onModeChange((mode) => {
+    renderer.setMode(mode);
+    mapper.setVisualizationMode(mode);
+    controls.updateMode(mode);
+    state.send({ type: 'set_visualization_mode', mode });
+    if (!playing) renderIdleFrame();
+  });
+  visualPanel.onMoodPresetChange((preset) => {
+    mapper.setMoodPreset(preset);
+    if (!playing) renderIdleFrame();
+  });
+  visualPanel.onReactivityChange((value) => {
+    mapper.setAudioReactivityScale(value);
+  });
 
   // ── Router & Editor ──────────────────────────────────────
   const router = new Router();
@@ -114,6 +140,13 @@ function main() {
           },
         });
       }
+
+      // Set visual deps after build
+      editorPage.setVisualDeps({
+        mapper,
+        particleSystem,
+        onRenderIdle: () => { if (!playing) renderIdleFrame(); },
+      });
 
       viewerPage.style.display = 'none';
       editorPageEl.style.display = 'flex';
@@ -215,6 +248,8 @@ function main() {
   state.onThemeUpdate((themeId) => {
     mapper.setTheme(themeId);
     sanskritLayer.setTheme(themeId);
+    visualPanel.updateTheme(themeId);
+    editorPage?.updateTheme(themeId);
     if (!playing) {
       renderIdleFrame();
     }
@@ -224,6 +259,8 @@ function main() {
     renderer.setMode(mode);
     mapper.setVisualizationMode(mode);
     controls.updateMode(mode);
+    visualPanel.updateMode(mode);
+    editorPage?.updateMode(mode);
     if (!playing) {
       renderIdleFrame();
     }
@@ -272,6 +309,8 @@ function main() {
   mapper.onSectionModeChange((mode) => {
     renderer.setMode(mode);
     controls.updateMode(mode);
+    visualPanel.updateMode(mode);
+    editorPage?.updateMode(mode);
     if (!playing) {
       renderIdleFrame();
     }
@@ -463,6 +502,7 @@ function main() {
       const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
       renderer.setMode(next);
       mapper.setVisualizationMode(next);
+      visualPanel.updateMode(next);
       if (!playing) {
         renderIdleFrame();
       }

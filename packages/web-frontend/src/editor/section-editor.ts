@@ -1,4 +1,20 @@
-import type { Section, SectionType, ClientMessage } from '../types';
+import type { Section, SectionType, VisualizationType, VisualTransitionType, ClientMessage } from '../types';
+
+const VIZ_MODES: VisualizationType[] = [
+  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
+  'flow-field', 'kaleidoscope', 'reaction-diffusion',
+];
+
+const TRANSITION_TYPES: VisualTransitionType[] = [
+  'crossfade', 'hard-cut', 'zoom-punch', 'pull-back',
+  'flash-white', 'flash-black', 'bloom-burst', 'ripple',
+];
+
+const THEME_IDS = [
+  'cosmic', 'warm-jazz', 'neon-electric', 'earth-ambient', 'ocean-deep',
+  'fire-forge', 'aurora', 'midnight', 'sunrise', 'crystal',
+  'hip-hop-gold', 'world-spice', 'punk-raw', 'gospel-light', 'vapor-wave', 'forest-night',
+];
 
 const SECTION_COLORS: Record<SectionType, string> = {
   intro: 'rgba(100, 160, 255, 0.5)',
@@ -129,6 +145,39 @@ export class SectionEditor {
       beats.textContent = `${section.startBeat}-${section.endBeat}`;
       item.appendChild(beats);
 
+      // Energy mini-bar
+      const energyBar = document.createElement('div');
+      energyBar.className = 'section-energy-bar';
+      const energyFill = document.createElement('div');
+      energyFill.className = 'section-energy-fill';
+      energyFill.style.width = `${Math.round(section.energyLevel * 100)}%`;
+      energyBar.appendChild(energyFill);
+      energyBar.title = `Energy: ${Math.round(section.energyLevel * 100)}%`;
+      item.appendChild(energyBar);
+
+      // Visual override badges
+      if (section.visualMode) {
+        const badge = document.createElement('span');
+        badge.className = 'section-override-badge mode';
+        badge.textContent = section.visualMode.slice(0, 4);
+        badge.title = `Mode: ${section.visualMode}`;
+        item.appendChild(badge);
+      }
+      if (section.visualTheme) {
+        const badge = document.createElement('span');
+        badge.className = 'section-override-badge theme';
+        badge.textContent = section.visualTheme.slice(0, 5);
+        badge.title = `Theme: ${section.visualTheme}`;
+        item.appendChild(badge);
+      }
+      if (section.transitionIn) {
+        const badge = document.createElement('span');
+        badge.className = 'section-override-badge transition';
+        badge.textContent = section.transitionIn.slice(0, 5);
+        badge.title = `Transition: ${section.transitionIn}`;
+        item.appendChild(badge);
+      }
+
       const delBtn = document.createElement('button');
       delBtn.className = 'editor-btn small danger';
       delBtn.textContent = 'Del';
@@ -201,12 +250,100 @@ export class SectionEditor {
     endInput.value = '17';
     endInput.style.width = '50px';
     row2.appendChild(endInput);
+    form.appendChild(row2);
+
+    // Row 3: Energy + visual overrides
+    const row3 = document.createElement('div');
+    row3.style.display = 'flex';
+    row3.style.gap = '6px';
+    row3.style.alignItems = 'center';
+    row3.style.flexWrap = 'wrap';
+
+    const energyLabel = document.createElement('span');
+    energyLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4);';
+    energyLabel.textContent = 'Energy:';
+    row3.appendChild(energyLabel);
+
+    const energySlider = document.createElement('input');
+    energySlider.type = 'range';
+    energySlider.min = '0';
+    energySlider.max = '100';
+    energySlider.value = '50';
+    energySlider.style.cssText = 'width: 60px; height: 4px; -webkit-appearance: none; appearance: none; background: rgba(255,255,255,0.1); border-radius: 2px; outline: none; cursor: pointer;';
+    row3.appendChild(energySlider);
+
+    const energyValue = document.createElement('span');
+    energyValue.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.5); min-width: 24px;';
+    energyValue.textContent = '50%';
+    energySlider.addEventListener('input', () => {
+      energyValue.textContent = energySlider.value + '%';
+    });
+    row3.appendChild(energyValue);
+    form.appendChild(row3);
+
+    // Row 4: Visual overrides (mode, theme, transition)
+    const row4 = document.createElement('div');
+    row4.style.display = 'flex';
+    row4.style.gap = '4px';
+    row4.style.alignItems = 'center';
+
+    const modeSelect = document.createElement('select');
+    modeSelect.className = 'editor-select';
+    modeSelect.style.fontSize = '10px';
+    const modeDefault = document.createElement('option');
+    modeDefault.value = '';
+    modeDefault.textContent = 'Mode: auto';
+    modeSelect.appendChild(modeDefault);
+    for (const m of VIZ_MODES) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      modeSelect.appendChild(opt);
+    }
+    row4.appendChild(modeSelect);
+
+    const themeSelect = document.createElement('select');
+    themeSelect.className = 'editor-select';
+    themeSelect.style.fontSize = '10px';
+    const themeDefault = document.createElement('option');
+    themeDefault.value = '';
+    themeDefault.textContent = 'Theme: auto';
+    themeSelect.appendChild(themeDefault);
+    for (const t of THEME_IDS) {
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = t;
+      themeSelect.appendChild(opt);
+    }
+    row4.appendChild(themeSelect);
+
+    const transitionSelect = document.createElement('select');
+    transitionSelect.className = 'editor-select';
+    transitionSelect.style.fontSize = '10px';
+    const transDefault = document.createElement('option');
+    transDefault.value = '';
+    transDefault.textContent = 'Transition: none';
+    transitionSelect.appendChild(transDefault);
+    for (const tr of TRANSITION_TYPES) {
+      const opt = document.createElement('option');
+      opt.value = tr;
+      opt.textContent = tr;
+      transitionSelect.appendChild(opt);
+    }
+    row4.appendChild(transitionSelect);
+    form.appendChild(row4);
+
+    // Row 5: Buttons
+    const row5 = document.createElement('div');
+    row5.style.display = 'flex';
+    row5.style.gap = '6px';
+    row5.style.justifyContent = 'flex-end';
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'editor-btn small';
     cancelBtn.textContent = 'Cancel';
     cancelBtn.addEventListener('click', () => form.remove());
-    row2.appendChild(cancelBtn);
+    row5.appendChild(cancelBtn);
 
     const addBtn = document.createElement('button');
     addBtn.className = 'editor-btn small primary';
@@ -217,9 +354,17 @@ export class SectionEditor {
       const startBeat = parseInt(startInput.value) || 1;
       const endBeat = parseInt(endInput.value) || startBeat + 16;
 
+      const section: any = {
+        name, type, startBeat, endBeat,
+        energyLevel: parseInt(energySlider.value) / 100,
+      };
+      if (modeSelect.value) section.visualMode = modeSelect.value;
+      if (themeSelect.value) section.visualTheme = themeSelect.value;
+      if (transitionSelect.value) section.transitionIn = transitionSelect.value;
+
       const sent = this.send({
         type: 'add_section',
-        section: { name, type, startBeat, endBeat, energyLevel: 0.5 },
+        section,
       });
       if (sent) {
         form.remove();
@@ -234,9 +379,9 @@ export class SectionEditor {
         errEl.textContent = 'Not connected to server. Check that the MCP server is running.';
       }
     });
-    row2.appendChild(addBtn);
+    row5.appendChild(addBtn);
 
-    form.appendChild(row2);
+    form.appendChild(row5);
     this.listEl.insertBefore(form, this.listEl.firstChild);
     nameInput.focus();
   }

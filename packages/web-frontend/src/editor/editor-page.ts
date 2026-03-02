@@ -4,10 +4,12 @@ import { MetadataEditor } from './metadata-editor';
 import { TrackEditor } from './track-editor';
 import { PianoRoll } from './piano-roll';
 import { SectionEditor } from './section-editor';
+import { VisualEditor } from './visual-editor';
+import type { VisualEditorDeps } from './visual-editor';
 import { RightPanel } from './right-panel';
 import { exportMidi, importMidi } from './midi-io';
 import type { StateManager } from '../state';
-import type { Composition, ClientMessage, SavedCompositionInfo } from '../types';
+import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
 import type { Router } from '../router';
 
 export interface EditorCallbacks {
@@ -35,6 +37,7 @@ export class EditorPage {
   private trackEditor!: TrackEditor;
   private pianoRoll!: PianoRoll;
   private sectionEditor!: SectionEditor;
+  private visualEditor: VisualEditor | null = null;
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
@@ -329,5 +332,21 @@ export class EditorPage {
 
   onTabChange(cb: (tabId: string) => void): void {
     this.tabChangeCallbacks.push(cb);
+  }
+
+  setVisualDeps(deps: VisualEditorDeps): void {
+    if (this.visualEditor || !this.leftPanel) return;
+    const container = document.createElement('div');
+    const send = (msg: ClientMessage): boolean => this.state.send(msg);
+    this.visualEditor = new VisualEditor(container, send, deps);
+    this.leftPanel.appendChild(container);
+  }
+
+  updateTheme(themeId: string): void {
+    this.visualEditor?.updateTheme(themeId);
+  }
+
+  updateMode(mode: VisualizationType): void {
+    this.visualEditor?.updateMode(mode);
   }
 }

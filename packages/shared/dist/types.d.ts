@@ -435,7 +435,15 @@ export interface SetTitleCommand {
     type: 'set_title';
     title: string;
 }
-export type ClientMessage = SaveCompositionCommand | LoadCompositionCommand | DeleteCompositionCommand | ListCompositionsCommand | MuteTrackCommand | SetTrackVolumeCommand | CreateTrackCommand | DeleteTrackCommand | RenameTrackCommand | ChangeInstrumentCommand | SetTempoCommand | SetKeyCommand | SetTimeSignatureCommand | ClearTrackCommand | AddNotesCommand | DeleteNotesCommand | AddSectionCommand | RemoveSectionCommand | NewCompositionCommand | SetTitleCommand;
+export interface SetThemeCommand {
+    type: 'set_theme';
+    themeId: string;
+}
+export interface SetVisualizationModeCommand {
+    type: 'set_visualization_mode';
+    mode: VisualizationType;
+}
+export type ClientMessage = SaveCompositionCommand | LoadCompositionCommand | DeleteCompositionCommand | ListCompositionsCommand | MuteTrackCommand | SetTrackVolumeCommand | CreateTrackCommand | DeleteTrackCommand | RenameTrackCommand | ChangeInstrumentCommand | SetTempoCommand | SetKeyCommand | SetTimeSignatureCommand | ClearTrackCommand | AddNotesCommand | DeleteNotesCommand | AddSectionCommand | RemoveSectionCommand | NewCompositionCommand | SetTitleCommand | SetThemeCommand | SetVisualizationModeCommand;
 export interface CompositionListMessage {
     type: 'composition_list';
     compositions: SavedCompositionInfo[];

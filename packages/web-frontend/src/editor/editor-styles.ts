@@ -630,6 +630,52 @@ export function injectEditorStyles(): void {
       border-color: rgba(100, 200, 100, 0.5);
       color: rgba(100, 200, 100, 1);
     }
+
+    /* ===== Section Override Badges ===== */
+    .section-override-badge {
+      font-size: 8px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 1px 4px;
+      border-radius: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .section-override-badge.mode {
+      background: rgba(80, 140, 255, 0.15);
+      color: rgba(120, 170, 255, 0.8);
+      border: 1px solid rgba(80, 140, 255, 0.2);
+    }
+
+    .section-override-badge.theme {
+      background: rgba(196, 164, 65, 0.1);
+      color: rgba(196, 164, 65, 0.7);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+    }
+
+    .section-override-badge.transition {
+      background: rgba(160, 100, 255, 0.12);
+      color: rgba(180, 130, 255, 0.8);
+      border: 1px solid rgba(160, 100, 255, 0.2);
+    }
+
+    /* ===== Section Energy Bar ===== */
+    .section-energy-bar {
+      width: 30px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .section-energy-fill {
+      height: 100%;
+      background: rgba(196, 164, 65, 0.5);
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
   `;
   document.head.appendChild(style);
 }

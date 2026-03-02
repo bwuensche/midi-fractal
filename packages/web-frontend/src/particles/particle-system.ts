@@ -27,6 +27,8 @@ interface ProgramUniforms {
 export class ParticleSystem {
   private gl: WebGLRenderingContext;
   private initialized = false;
+  private enabled = true;
+  private intensityScale = 1.0;
 
   // FBO ping-pong for simulation
   private fbos: WebGLFramebuffer[] = [];
@@ -163,6 +165,11 @@ export class ParticleSystem {
     this.initialized = true;
   }
 
+  setEnabled(enabled: boolean): void { this.enabled = enabled; }
+  setIntensity(scale: number): void { this.intensityScale = Math.max(0, Math.min(2, scale)); }
+  isEnabled(): boolean { return this.enabled; }
+  getIntensity(): number { return this.intensityScale; }
+
   private createShader(type: number, src: string): WebGLShader {
     const gl = this.gl;
     const shader = gl.createShader(type)!;
@@ -201,7 +208,21 @@ export class ParticleSystem {
   }
 
   spawn(commands: SpawnCommand[]): void {
-    this.spawnQueue.push(...commands);
+    if (!this.enabled) return;
+    // Scale spawn count by intensity
+    if (this.intensityScale < 1.0 && commands.length > 1) {
+      const count = Math.max(1, Math.round(commands.length * this.intensityScale));
+      this.spawnQueue.push(...commands.slice(0, count));
+    } else if (this.intensityScale > 1.0) {
+      // Duplicate some commands for higher intensity
+      this.spawnQueue.push(...commands);
+      const extra = Math.round(commands.length * (this.intensityScale - 1.0));
+      for (let i = 0; i < extra && i < commands.length; i++) {
+        this.spawnQueue.push(commands[i]);
+      }
+    } else {
+      this.spawnQueue.push(...commands);
+    }
   }
 
   /**
@@ -339,7 +360,7 @@ export class ParticleSystem {
     time: number,
     baseColor: [number, number, number],
   ): void {
-    if (!this.initialized || !this.renderProg) return;
+    if (!this.initialized || !this.renderProg || !this.enabled) return;
 
     const gl = this.gl;
 

@@ -43,7 +43,7 @@ Vite-built SPA with four main subsystems:
 - **Audio** (`src/audio/`): Tone.js synthesis with 22 instrument types, per-instrument effect chains, transport-based note scheduling, note event callbacks for particle spawning, expression engine (phrase shaping, groove templates, articulation), and spectral audio analyzer (8 bark-scale bands, per-band onsets, spectral features).
 - **Fractal** (`src/fractal/`): WebGL renderer with 7 visualization modes, multi-layer compositing (dual-mode blending with 5 blend modes), camera journey evaluation, visual transition engine (8 transition types), and lazy-compiled shader programs. Multi-pass rendering pipeline: fractal(s) → optional composite → particles → multi-pass Kawase bloom → feedback (motion trails) → post-process (ACES tone mapping, chromatic aberration, vignette, film grain, flash/ripple transitions, anamorphic streak). `FractalMapper` translates composition state + camera paths + tension + transitions into shader uniforms. DPR capped at 1.5, shader iterations capped at 300.
 - **Particles** (`src/particles/`): GPU particle system (16K particles, FBO ping-pong simulation). Notes spawn instrument-specific particles (22 distinct styles). Audio-reactive forces (bass gravity, mid turbulence, beat bursts). Renders into postFBO with additive blending for free bloom.
-- **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, playback controls.
+- **UI** (`src/ui/`): Agent avatar layer (SVG mandalas with CSS animations), theme-aware text layer (10 genre text sets with auto-detection), mixer panel, visual panel (slide-out theme/mode/mood/reactivity controls), playback controls.
 
 `StateManager` is the WebSocket client that receives server broadcasts and dispatches to all subsystems.
 
@@ -578,6 +578,61 @@ The fractal renderer responds to actual audio output in real-time via `AudioAnal
 - Shader uniforms `u_audioBass` and `u_audioEnergy` drive per-pixel effects (glow + brightness)
 
 Architecture: `AudioAnalyzer` → `FractalMapper.applyAudioAnalysis()` + `AgentLayer.applyAudioAnalysis()` → shader uniforms. `ExpressionEngine` processes notes before scheduling for phrase-aware humanization.
+
+## Visual Controls
+
+Three UI surfaces expose visual parameters that were previously only accessible via MCP tools.
+
+### Viewer Visual Panel (`src/ui/visual-panel.ts`)
+
+Slide-out panel on the left edge (mirrors mixer panel on right). Toggle button: diamond icon at left: 0, top: 45%.
+
+| Section | Controls | Behavior |
+|---------|----------|----------|
+| **Theme** | Grid of 28px circular swatches (conic-gradient from palette colors) + "Auto" | Sends `set_theme` to server, mapper applies theme |
+| **Mode** | 7 pill buttons (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, RD) | Sends `set_visualization_mode` to server |
+| **Mood** | 5 presets: Clean, Cinematic, Dreamy, Intense, Reactive | Calls `mapper.setMoodPreset()` — overrides post-process params |
+| **Audio Reactivity** | Slider 0-100% | Calls `mapper.setAudioReactivityScale()` — scales all audio-reactive effects |
+
+### Editor Visual Panel (`src/editor/visual-editor.ts`)
+
+Collapsible panel in the editor left sidebar (below Sections). Follows `editor-panel` pattern.
+
+- **Theme/Mode dropdowns** — Send `SetThemeCommand` / `SetVisualizationModeCommand` via WebSocket
+- **Post-processing sliders** — Bloom, Motion Trails, Vignette, Chromatic, Anamorphic Streak — call `mapper.setPostProcessOverride()` directly (local, no persistence)
+- **Reset to Auto** — Calls `mapper.clearPostProcessOverrides()`
+- **Audio Reactivity** slider — `mapper.setAudioReactivityScale()`
+- **Particle toggle + intensity** — `particleSystem.setEnabled()` / `setIntensity()`
+
+### Section Editor Visual Overrides
+
+The section add form now includes energy slider, mode/theme/transition override dropdowns. Section list shows override badges (blue=mode, gold=theme, purple=transition) and energy mini-bars.
+
+### Mapper Override System
+
+`FractalMapper` exposes:
+- `setAudioReactivityScale(0-1)` — scales all audio-reactive effects (zoom pulse, julia speed, beat kick, shader uniforms)
+- `setMoodPreset(preset)` — applies predefined post-process parameter sets
+- `setPostProcessOverride(param, value)` — individual post-process param override
+- `clearPostProcessOverrides()` — return to energy-driven auto computation
+
+5 mood presets: `clean` (minimal effects), `cinematic` (bloom + vignette + chromatic + trails), `dreamy` (heavy trails + bloom), `intense` (high bloom + chromatic + anamorphic), `reactive` (energy-driven auto).
+
+### Particle Controls
+
+`ParticleSystem` exposes `setEnabled(bool)` and `setIntensity(0-2)`. When disabled, `render()` early-returns and `spawn()` drops commands. Intensity scales spawn count (< 1 reduces, > 1 duplicates).
+
+### Client → Server Visual Commands
+
+Two new `ClientMessage` types enable the frontend to change theme/mode on the server:
+- `SetThemeCommand { type: 'set_theme', themeId }` — handled in `ws-bridge.ts`, calls `state.setTheme()`
+- `SetVisualizationModeCommand { type: 'set_visualization_mode', mode }` — calls `state.setVisualizationMode()`
+
+Both trigger server events that broadcast back to all connected clients, keeping all UIs in sync.
+
+### Sync Flow
+
+All visual state changes (server push, viewer panel, editor panel, section transitions, cycle button) propagate to every UI surface: `mapper` + `renderer` + `controls` + `visualPanel` + `editorPage`.
 
 ## Key Patterns
 

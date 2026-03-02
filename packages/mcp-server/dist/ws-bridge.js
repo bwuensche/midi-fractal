@@ -122,6 +122,12 @@ export class WebSocketBridge {
                         case 'set_title':
                             this.state.setTitle(message.title);
                             break;
+                        case 'set_theme':
+                            this.state.setTheme(message.themeId);
+                            break;
+                        case 'set_visualization_mode':
+                            this.state.setVisualizationMode(message.mode);
+                            break;
                     }
                 }
                 catch (err) {

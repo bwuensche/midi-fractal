@@ -5,6 +5,19 @@ import type { AudioAnalysis } from '../audio/analyzer';
 import { VISUAL_THEMES, getThemeForComposition, evaluateCameraPath } from '@midi-fractal/shared';
 import { TransitionEngine } from './transition-engine';
 
+export type MoodPreset = 'clean' | 'cinematic' | 'dreamy' | 'intense' | 'reactive';
+
+const MOOD_PRESETS: Record<MoodPreset, Partial<{
+  bloomIntensity: number; vignetteStrength: number; chromaticAmount: number;
+  trailAmount: number; anamorphicStreak: number;
+}> | null> = {
+  clean:     { bloomIntensity: 0.05, vignetteStrength: 0.3, chromaticAmount: 0, trailAmount: 0, anamorphicStreak: 0 },
+  cinematic: { bloomIntensity: 0.25, vignetteStrength: 0.55, chromaticAmount: 0.003, trailAmount: 0.2, anamorphicStreak: 0.15 },
+  dreamy:    { bloomIntensity: 0.45, vignetteStrength: 0.35, chromaticAmount: 0.001, trailAmount: 0.6, anamorphicStreak: 0 },
+  intense:   { bloomIntensity: 0.55, vignetteStrength: 0.2, chromaticAmount: 0.006, trailAmount: 0, anamorphicStreak: 0.35 },
+  reactive:  null, // use energy-driven auto computation
+};
+
 // Circle of fifths mapping: note name -> hue position 0-1
 const CIRCLE_OF_FIFTHS: Record<string, number> = {
   'C': 0,
@@ -107,6 +120,16 @@ export class FractalMapper {
   private audioColorSpeed = 0;
   private audioJuliaSpeed = 1.0;
 
+  // UI-driven overrides
+  private audioReactivityScale = 1.0;
+  private postOverrides: Partial<{
+    bloomIntensity: number;
+    vignetteStrength: number;
+    chromaticAmount: number;
+    trailAmount: number;
+    anamorphicStreak: number;
+  }> = {};
+
   setTheme(themeId: string): void {
     if (themeId === 'auto') {
       this.manualTheme = null;
@@ -166,6 +189,30 @@ export class FractalMapper {
 
   setCameraPath(path: CameraPath | null): void {
     this.cameraPath = path;
+  }
+
+  setAudioReactivityScale(scale: number): void {
+    this.audioReactivityScale = Math.max(0, Math.min(1, scale));
+  }
+
+  getAudioReactivityScale(): number {
+    return this.audioReactivityScale;
+  }
+
+  setMoodPreset(preset: MoodPreset): void {
+    this.postOverrides = MOOD_PRESETS[preset] ?? {};
+  }
+
+  setPostProcessOverride(param: string, value: number | null): void {
+    if (value === null) {
+      delete (this.postOverrides as any)[param];
+    } else {
+      (this.postOverrides as any)[param] = value;
+    }
+  }
+
+  clearPostProcessOverrides(): void {
+    this.postOverrides = {};
   }
 
   private getEnergyFromCurve(beat: number): number {
@@ -350,19 +397,20 @@ export class FractalMapper {
 
   applyAudioAnalysis(analysis: AudioAnalysis): void {
     this.audioAnalysis = analysis;
+    const s = this.audioReactivityScale;
 
     // Bass → zoom pulse (fractal breathes with bass)
-    this.audioZoomPulse = 1.0 + analysis.bass * 0.15;
+    this.audioZoomPulse = 1.0 + analysis.bass * 0.15 * s;
 
     // Mid energy → Julia C oscillation speed
-    this.audioJuliaSpeed = 1.0 + analysis.mid * 2.0;
+    this.audioJuliaSpeed = 1.0 + analysis.mid * 2.0 * s;
 
     // High energy → color cycle speed (shimmer)
-    this.audioColorSpeed = analysis.high * 0.02;
+    this.audioColorSpeed = analysis.high * 0.02 * s;
 
     // Beat detection → sharp zoom kick (decays exponentially)
     if (analysis.isBeat) {
-      this.beatKick = Math.max(this.beatKick, 0.08 * analysis.beatStrength);
+      this.beatKick = Math.max(this.beatKick, 0.08 * analysis.beatStrength * s);
     }
   }
 
@@ -550,9 +598,9 @@ export class FractalMapper {
     this.currentParams.juliaC[0] *= tensionScale;
     this.currentParams.juliaC[1] *= tensionScale;
 
-    // Pass audio data to shader uniforms
-    this.currentParams.audioBass = this.audioAnalysis?.bass ?? 0;
-    this.currentParams.audioEnergy = this.audioAnalysis?.rms ?? 0;
+    // Pass audio data to shader uniforms (scaled by reactivity)
+    this.currentParams.audioBass = (this.audioAnalysis?.bass ?? 0) * this.audioReactivityScale;
+    this.currentParams.audioEnergy = (this.audioAnalysis?.rms ?? 0) * this.audioReactivityScale;
 
     // Compute post-processing params from energy curve (preferred) or section energy
     const curveEnergy = this.getEnergyFromCurve(this.beatPosition);
@@ -578,6 +626,18 @@ export class FractalMapper {
     this.postParams.trailAmount = energy < 0.3 ? lerp(0, 0.6, 1 - energy / 0.3) : 0;
     // Anamorphic streak scales with energy (cinematic light flares at high intensity)
     this.postParams.anamorphicStreak = energy > 0.5 ? lerp(0, 0.4, (energy - 0.5) * 2) : 0;
+
+    // Apply manual post-process overrides (mood presets or individual sliders)
+    if (this.postOverrides.bloomIntensity !== undefined)
+      this.postParams.bloomIntensity = this.postOverrides.bloomIntensity;
+    if (this.postOverrides.vignetteStrength !== undefined)
+      this.postParams.vignetteStrength = this.postOverrides.vignetteStrength;
+    if (this.postOverrides.chromaticAmount !== undefined)
+      this.postParams.chromaticAmount = this.postOverrides.chromaticAmount;
+    if (this.postOverrides.trailAmount !== undefined)
+      this.postParams.trailAmount = this.postOverrides.trailAmount;
+    if (this.postOverrides.anamorphicStreak !== undefined)
+      this.postParams.anamorphicStreak = this.postOverrides.anamorphicStreak;
 
     // Section energy also modulates fractal params (additive to avoid stacking with audio zoom)
     if (this.currentSection) {
