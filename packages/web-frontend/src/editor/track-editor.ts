@@ -8,7 +8,7 @@ const INSTRUMENTS: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
 ];
 
-const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
+export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
   piano: '#c4a441',
   strings: '#8b5cf6',
   bass: '#3b82f6',

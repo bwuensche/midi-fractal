@@ -239,6 +239,7 @@ export class EditorPage {
     this.trackEditor.updateFromComposition(comp);
     this.sectionEditor.updateSections(comp.sections ?? []);
     this.pianoRoll.setSections(comp.sections ?? []);
+    this.pianoRoll.setComposition(comp);
 
     // Update piano roll if the selected track still exists
     const selectedId = this.trackEditor.getSelectedTrackId();
