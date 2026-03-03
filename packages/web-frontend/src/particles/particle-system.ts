@@ -256,7 +256,7 @@ export class ParticleSystem {
         const metaData = new Float32Array([
           cmd.life,
           cmd.life,
-          cmd.instrumentIndex / 17.0,  // normalize to 0-1
+          cmd.instrumentIndex / 21.0,  // normalize to 0-1 (22 instruments, max index 21)
           cmd.size / 20.0,             // normalize to 0-1
         ]);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, metaData);
@@ -273,7 +273,7 @@ export class ParticleSystem {
         const metaData = new Uint8Array([
           Math.round(Math.min(1, cmd.life / 5.0) * 255),    // life normalized to 0-5s range
           Math.round(Math.min(1, cmd.life / 5.0) * 255),    // initial life
-          Math.round((cmd.instrumentIndex / 17.0) * 255),
+          Math.round((cmd.instrumentIndex / 21.0) * 255),
           Math.round(Math.min(1, cmd.size / 20.0) * 255),
         ]);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaData);
@@ -367,10 +367,12 @@ export class ParticleSystem {
 
     const gl = this.gl;
 
-    // Save blending state
+    // Save blending state (including alpha factors for blendFuncSeparate)
     const prevBlend = gl.getParameter(gl.BLEND);
     const prevBlendSrcRGB = gl.getParameter(gl.BLEND_SRC_RGB);
     const prevBlendDstRGB = gl.getParameter(gl.BLEND_DST_RGB);
+    const prevBlendSrcAlpha = gl.getParameter(gl.BLEND_SRC_ALPHA);
+    const prevBlendDstAlpha = gl.getParameter(gl.BLEND_DST_ALPHA);
 
     // Bind target FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
@@ -402,10 +404,10 @@ export class ParticleSystem {
     // Draw particles as points
     gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
 
-    // Restore blending state
+    // Restore blending state (including alpha factors)
     if (prevBlend) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(prevBlendSrcRGB, prevBlendDstRGB);
+      gl.blendFuncSeparate(prevBlendSrcRGB, prevBlendDstRGB, prevBlendSrcAlpha, prevBlendDstAlpha);
     } else {
       gl.disable(gl.BLEND);
     }

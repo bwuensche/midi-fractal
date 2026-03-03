@@ -3,6 +3,8 @@ precision mediump float;
 varying vec2 v_uv;
 
 uniform sampler2D u_scene;
+uniform sampler2D u_bloom;     // Pre-computed multi-pass Kawase bloom
+uniform sampler2D u_feedback;  // Previous frame for motion trails
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_bloomIntensity;
@@ -10,6 +12,8 @@ uniform float u_vignetteStrength;
 uniform float u_chromaticAmount;
 uniform float u_audioBass;
 uniform float u_audioEnergy;
+uniform float u_trailAmount;       // 0=crisp, >0=dreamy motion trails
+uniform float u_anamorphicStreak;  // 0=off, >0=horizontal bloom stretch
 
 // Visual transition uniforms
 uniform vec3 u_flashColor;
@@ -31,6 +35,17 @@ uniform float u_shatterAmount;  // 0-1, exponentially decaying on beats
 // Simple pseudo-random for film grain
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// ACES filmic tone mapping curve
+// Maps HDR values to displayable range with natural highlight rolloff
+vec3 acesToneMap(vec3 x) {
+  float a = 2.51;
+  float b = 0.03;
+  float c = 2.43;
+  float d = 0.59;
+  float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
 
 void main() {
@@ -85,11 +100,6 @@ void main() {
     vec2 shardDir = cellCenter - 0.5;
     float shardMag = u_shatterAmount * 0.03 * (0.5 + cellHash.x);
     uv += shardDir * shardMag;
-    // Thin edge lines between shards
-    vec2 cellFract = fract(uv * cellScale);
-    float edge = smoothstep(0.02, 0.05, min(cellFract.x, cellFract.y));
-    edge = min(edge, smoothstep(0.02, 0.05, min(1.0 - cellFract.x, 1.0 - cellFract.y)));
-    // Edge darkening is mixed in later after color sampling
   }
 
   // ── Ripple Distortion ─────────────────────────────────
@@ -117,27 +127,36 @@ void main() {
   float b = texture2D(u_scene, uv - offset).b;
   vec3 color = vec3(r, g, b);
 
-  // ── Bloom (9-tap bright pass blur) ────────────────────
+  // ── Motion Trails (Feedback Blending) ─────────────────
+  // Blend with previous frame for dreamy persistence at low energy
+  if (u_trailAmount > 0.001) {
+    vec3 prev = texture2D(u_feedback, v_uv).rgb;
+    color = mix(color, prev, u_trailAmount);
+  }
+
+  // ── Bloom (pre-computed multi-pass Kawase) ──────────────
+  // Use the pre-computed bloom texture from the multi-pass Kawase blur pipeline
   float bloom = u_bloomIntensity * (1.0 + u_audioEnergy * 0.3);
   if (bloom > 0.01) {
-    vec3 blurred = vec3(0.0);
-    float total = 0.0;
-    // Sample in a 3x3 grid with larger step for cheap blur
-    float step = 3.0;
-    for (float x = -1.0; x <= 1.0; x += 1.0) {
-      for (float y = -1.0; y <= 1.0; y += 1.0) {
-        vec2 sampleUV = uv + vec2(x, y) * texel * step;
-        vec3 s = texture2D(u_scene, sampleUV).rgb;
-        // Bright pass: bloom areas above luminance threshold
-        float lum = dot(s, vec3(0.299, 0.587, 0.114));
-        float brightPass = smoothstep(0.35, 0.85, lum);
-        float w = 1.0 - 0.3 * (abs(x) + abs(y)); // center-weighted
-        blurred += s * brightPass * w;
-        total += w;
-      }
+    vec3 bloomColor = texture2D(u_bloom, uv).rgb;
+    color += bloomColor * bloom;
+  }
+
+  // ── Anamorphic Streak ─────────────────────────────────
+  // Horizontal bloom stretch for cinematic light flares at high energy
+  if (u_anamorphicStreak > 0.001) {
+    vec3 streak = vec3(0.0);
+    float totalWeight = 0.0;
+    // Sample horizontally with exponential falloff
+    for (float i = -4.0; i <= 4.0; i += 1.0) {
+      float w = exp(-abs(i) * 0.5);
+      vec2 sampleUV = uv + vec2(i * texel.x * 8.0, 0.0);
+      vec3 s = texture2D(u_bloom, sampleUV).rgb;
+      streak += s * w;
+      totalWeight += w;
     }
-    blurred /= total;
-    color += blurred * bloom;
+    streak /= totalWeight;
+    color += streak * u_anamorphicStreak;
   }
 
   // ── Vignette ──────────────────────────────────────────
@@ -168,7 +187,9 @@ void main() {
     color = mix(color, u_flashColor, u_flashIntensity);
   }
 
-  color = clamp(color, 0.0, 1.0);
+  // ── ACES Tone Mapping ─────────────────────────────────
+  // Filmic response curve for natural HDR handling
+  color = acesToneMap(color);
 
   gl_FragColor = vec4(color, 1.0);
 }

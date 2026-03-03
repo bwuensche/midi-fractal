@@ -308,7 +308,8 @@ export class ExpressionEngine {
     const posInPhrase = (noteIdx - phrase.startIdx) / (phrase.noteCount - 1);
     // Sine wave push/pull: slightly rush at the beginning of phrases,
     // slightly drag in the middle, rush again at the end
-    const rubatoAmount = Math.sin(posInPhrase * Math.PI * 2) * 0.025;
+    // Rubato: sine wave push/pull biased to never go negative (avoids scheduling before previous notes)
+    const rubatoAmount = (Math.sin(posInPhrase * Math.PI * 2) + 1) * 0.0125;
     return time + rubatoAmount;
   }
 

@@ -740,9 +740,9 @@ export class FractalMapper {
     this.currentParams.juliaC[0] *= tensionScale;
     this.currentParams.juliaC[1] *= tensionScale;
 
-    // Pass audio data to shader uniforms (scaled by reactivity)
-    this.currentParams.audioBass = (this.audioAnalysis?.bass ?? 0) * this.audioReactivityScale;
-    this.currentParams.audioEnergy = (this.audioAnalysis?.rms ?? 0) * this.audioReactivityScale;
+    // Pass audio data to shader uniforms (scaled by reactivity, clamped to 0-1)
+    this.currentParams.audioBass = Math.min(1, (this.audioAnalysis?.bass ?? 0) * this.audioReactivityScale);
+    this.currentParams.audioEnergy = Math.min(1, (this.audioAnalysis?.rms ?? 0) * this.audioReactivityScale);
 
     // Compute post-processing params from energy curve (preferred) or section energy
     const curveEnergy = this.getEnergyFromCurve(this.beatPosition);
@@ -751,9 +751,9 @@ export class FractalMapper {
     this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
     this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);
 
-    // Tension tightens vignette and increases chromatic aberration
-    this.postParams.vignetteStrength += this.currentTension * 0.1;
-    this.postParams.chromaticAmount += this.currentTension * 0.002;
+    // Tension tightens vignette and increases chromatic aberration (clamped)
+    this.postParams.vignetteStrength = Math.min(1, this.postParams.vignetteStrength + this.currentTension * 0.1);
+    this.postParams.chromaticAmount = Math.min(0.01, this.postParams.chromaticAmount + this.currentTension * 0.002);
 
     // Apply transition state to post-params
     this.postParams.flashColor = transitionState.flashColor;

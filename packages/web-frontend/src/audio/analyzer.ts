@@ -162,7 +162,7 @@ export class AudioAnalyzer {
     const rms = this.smoothedRms;
 
     // ── Spectral centroid (normalized to 0-1 where 0=low, 1=high) ──
-    const centroidHz = totalEnergy > 0.0001 ? weightedFreqSum / totalEnergy : 1000;
+    const centroidHz = totalEnergy > 0.0001 ? weightedFreqSum / totalEnergy : 0;
     const spectralCentroid = Math.min(1, Math.max(0, (centroidHz - 100) / 8000));
 
     // ── Spectral flatness ──
@@ -182,7 +182,10 @@ export class AudioAnalyzer {
     if (validBins > 0 && linSum > 1e-12) {
       const geometricMean = Math.exp(logSum / validBins);
       const arithmeticMean = linSum / validBins;
-      spectralFlatness = Math.min(1, geometricMean / arithmeticMean);
+      // Guard against near-zero arithmetic mean producing Infinity
+      spectralFlatness = arithmeticMean > 1e-9
+        ? Math.min(1, geometricMean / arithmeticMean)
+        : 0;
     }
 
     // ── Spectral rolloff ──
@@ -214,7 +217,9 @@ export class AudioAnalyzer {
     this.fluxHistory.push(flux);
     if (this.fluxHistory.length > 30) this.fluxHistory.shift();
 
-    const avgFlux = this.fluxHistory.reduce((a, b) => a + b, 0) / this.fluxHistory.length;
+    const avgFlux = this.fluxHistory.length > 0
+      ? this.fluxHistory.reduce((a, b) => a + b, 0) / this.fluxHistory.length
+      : 0;
     this.fluxThreshold = avgFlux * 1.5 + 10;
 
     const isBeat = flux > this.fluxThreshold && flux > 20;

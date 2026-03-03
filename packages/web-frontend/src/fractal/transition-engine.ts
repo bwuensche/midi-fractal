@@ -100,7 +100,7 @@ export class TransitionEngine {
       return { ...DEFAULT_STATE };
     }
 
-    // Start from defaults
+    // Start from clean defaults each tick to avoid stale state
     let flashColor: [number, number, number] = [0, 0, 0];
     let flashIntensity = 0;
     let rippleCenter: [number, number] = [0.5, 0.5];
@@ -123,14 +123,8 @@ export class TransitionEngine {
 
       switch (t.type) {
         case 'crossfade':
-          // Lerp override decays from 0.08 toward normal (null) as transition completes
+          // Lerp override decays from 0.08 toward normal (null) smoothly over full duration
           lerpOverride = t.initialLerp! * (1.0 - progress);
-          // Keep lerp override active until the transition completes
-          if (lerpOverride > 0.02) {
-            // Override is still meaningful
-          } else {
-            lerpOverride = null;
-          }
           break;
 
         case 'hard-cut':
