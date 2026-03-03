@@ -33,8 +33,8 @@ export class MixerPanel {
   private toggleBtn: HTMLButtonElement;
   private trackList: HTMLDivElement;
   private isOpen = false;
-  private muteCallbacks: MuteCallback[] = [];
-  private volumeCallbacks: VolumeCallback[] = [];
+  private muteCallback: MuteCallback | null = null;
+  private volumeCallback: VolumeCallback | null = null;
   private composition: Composition | null = null;
 
   constructor() {
@@ -293,7 +293,7 @@ export class MixerPanel {
       muteBtn.setAttribute('aria-label', `${track.muted ? 'Unmute' : 'Mute'} ${track.name}`);
       muteBtn.addEventListener('click', () => {
         const newMuted = !track.muted;
-        this.muteCallbacks.forEach(cb => cb(track.id, newMuted));
+        this.muteCallback?.(track.id, newMuted);
       });
       controls.appendChild(muteBtn);
 
@@ -310,7 +310,7 @@ export class MixerPanel {
       vol.addEventListener('input', () => {
         const newVol = parseFloat(vol.value);
         vol.title = `Volume: ${Math.round(newVol * 100)}%`;
-        this.volumeCallbacks.forEach(cb => cb(track.id, newVol));
+        this.volumeCallback?.(track.id, newVol);
       });
       controls.appendChild(vol);
 
@@ -320,10 +320,10 @@ export class MixerPanel {
   }
 
   onMuteChange(cb: MuteCallback) {
-    this.muteCallbacks.push(cb);
+    this.muteCallback = cb;
   }
 
   onVolumeChange(cb: VolumeCallback) {
-    this.volumeCallbacks.push(cb);
+    this.volumeCallback = cb;
   }
 }

@@ -34,7 +34,7 @@ export class PaletteEditor {
   private container: HTMLDivElement;
   private gradientBar: HTMLDivElement;
   private stops: PaletteStop[];
-  private callbacks: PaletteCallback[] = [];
+  private callback: PaletteCallback | null = null;
   private enabled = false;
   private toggleBtn: HTMLButtonElement;
 
@@ -54,7 +54,7 @@ export class PaletteEditor {
       this.gradientBar.style.display = this.enabled ? 'block' : 'none';
       this.handleRow.style.display = this.enabled ? 'flex' : 'none';
       if (this.enabled) {
-        this.callbacks.forEach(cb => cb(this.stops));
+        this.callback?.(this.stops);
       }
     });
     this.container.appendChild(this.toggleBtn);
@@ -93,7 +93,7 @@ export class PaletteEditor {
         this.stops[i].color = hexToRgb(picker.value);
         this.updateGradient();
         if (this.enabled) {
-          this.callbacks.forEach(cb => cb(this.stops));
+          this.callback?.(this.stops);
         }
       });
 
@@ -117,7 +117,7 @@ export class PaletteEditor {
   }
 
   onChange(cb: PaletteCallback): void {
-    this.callbacks.push(cb);
+    this.callback = cb;
   }
 
   isEnabled(): boolean {

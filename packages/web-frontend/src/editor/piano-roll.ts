@@ -108,7 +108,7 @@ export class PianoRoll {
   private loopEndBeat: number | null = null;
   private isSettingLoop = false;
   private loopDragStartBeat = 0;
-  private loopChangeCallbacks: ((start: number | null, end: number | null) => void)[] = [];
+  private loopChangeCallback: ((start: number | null, end: number | null) => void) | null = null;
 
   // Interaction
   private drag: DragState | null = null;
@@ -822,13 +822,11 @@ export class PianoRoll {
   }
 
   onLoopChange(cb: (start: number | null, end: number | null) => void): void {
-    this.loopChangeCallbacks.push(cb);
+    this.loopChangeCallback = cb;
   }
 
   private emitLoopChange(): void {
-    for (const cb of this.loopChangeCallbacks) {
-      cb(this.loopStartBeat, this.loopEndBeat);
-    }
+    this.loopChangeCallback?.(this.loopStartBeat, this.loopEndBeat);
   }
 
   clearLoop(): void {

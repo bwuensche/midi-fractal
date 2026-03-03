@@ -24,7 +24,7 @@ export class Theremin {
   private synth: Instrument | null = null;
   private instrumentType: InstrumentType = 'synth';
   private scalePitches: number[] = [];
-  private noteCallbacks: NoteEmitCallback[] = [];
+  private noteCallback: NoteEmitCallback | null = null;
 
   private toggleBtn: HTMLButtonElement;
   private labelEl: HTMLDivElement;
@@ -102,7 +102,7 @@ export class Theremin {
 
   /** Register a callback that receives synthetic Note objects for particle spawning. */
   onNoteEmit(cb: NoteEmitCallback): void {
-    this.noteCallbacks.push(cb);
+    this.noteCallback = cb;
   }
 
   /** Whether the theremin is currently active/listening. */
@@ -209,7 +209,7 @@ export class Theremin {
       velocity,
       trackId: this.trackId,
     };
-    this.noteCallbacks.forEach(cb => cb(note));
+    this.noteCallback?.(note);
 
     // Update label
     this.updateLabel(e.clientX, e.clientY, pitch);

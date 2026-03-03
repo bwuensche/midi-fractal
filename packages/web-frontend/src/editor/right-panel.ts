@@ -13,7 +13,7 @@ export class RightPanel {
   private contentArea: HTMLElement;
   private tabs = new Map<string, { button: HTMLElement; pane: HTMLElement }>();
   private activeTabId = '';
-  private changeCallbacks: TabChangeCallback[] = [];
+  private changeCallback: TabChangeCallback | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -68,9 +68,7 @@ export class RightPanel {
     entry.pane.style.display = 'flex';
     this.activeTabId = id;
 
-    for (const cb of this.changeCallbacks) {
-      cb(id);
-    }
+    this.changeCallback?.(id);
   }
 
   getActiveTabId(): string {
@@ -83,6 +81,6 @@ export class RightPanel {
   }
 
   onTabChange(cb: TabChangeCallback): void {
-    this.changeCallbacks.push(cb);
+    this.changeCallback = cb;
   }
 }

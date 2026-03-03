@@ -15,7 +15,7 @@ export class NowPlayingBar {
   private totalBeats = 0;
   private totalSeconds = 0;
   private tempo = 120;
-  private seekCallbacks: SeekCallback[] = [];
+  private seekCallback: SeekCallback | null = null;
   private dragging = false;
   private activePointerId: number | null = null;
 
@@ -194,7 +194,7 @@ export class NowPlayingBar {
     const rect = this.trackEl.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const targetBeat = ratio * this.totalBeats + 1;
-    this.seekCallbacks.forEach(cb => cb(targetBeat));
+    this.seekCallback?.(targetBeat);
     // Immediately update visuals for responsiveness
     this.updateProgress(targetBeat);
   }
@@ -253,7 +253,7 @@ export class NowPlayingBar {
   }
 
   onSeek(cb: SeekCallback) {
-    this.seekCallbacks.push(cb);
+    this.seekCallback = cb;
   }
 
   destroy() {
@@ -261,7 +261,7 @@ export class NowPlayingBar {
     this.progressWrapper.removeEventListener('pointermove', this.onPointerMove);
     this.progressWrapper.removeEventListener('pointerup', this.onPointerEnd);
     this.progressWrapper.removeEventListener('pointercancel', this.onPointerEnd);
-    this.seekCallbacks = [];
+    this.seekCallback = null;
     this.dragging = false;
     this.activePointerId = null;
   }

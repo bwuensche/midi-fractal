@@ -12,7 +12,7 @@ type NoteEmitCallback = (note: Note) => void;
 export class BeatStomp {
   private active = false;
   private toggleBtn: HTMLButtonElement;
-  private noteCallbacks: NoteEmitCallback[] = [];
+  private noteCallback: NoteEmitCallback | null = null;
   private transitionCallback: (() => void) | null = null;
   private kickSynth: Tone.MembraneSynth | null = null;
   private trackId = '__beat-stomp__';
@@ -44,7 +44,7 @@ export class BeatStomp {
   }
 
   onNoteEmit(cb: NoteEmitCallback): void {
-    this.noteCallbacks.push(cb);
+    this.noteCallback = cb;
   }
 
   onTransition(cb: () => void): void {
@@ -120,7 +120,7 @@ export class BeatStomp {
       velocity: 120,
       trackId: this.trackId,
     };
-    this.noteCallbacks.forEach(cb => cb(note));
+    this.noteCallback?.(note);
 
     // Trigger zoom-punch transition
     this.transitionCallback?.();

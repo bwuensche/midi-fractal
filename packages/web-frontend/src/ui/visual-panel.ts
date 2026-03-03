@@ -71,13 +71,13 @@ export class VisualPanel {
   private toggleBtn: HTMLButtonElement;
   private isOpen = false;
 
-  private themeCallbacks: ThemeCallback[] = [];
-  private modeCallbacks: ModeCallback[] = [];
-  private moodCallbacks: MoodCallback[] = [];
-  private reactivityCallbacks: ReactivityCallback[] = [];
-  private vibeCallbacks: VibeCallback[] = [];
-  private paletteCallbacks: PaletteChangeCallback[] = [];
-  private symmetryCallbacks: SymmetryCallback[] = [];
+  private themeCallback: ThemeCallback | null = null;
+  private modeCallback: ModeCallback | null = null;
+  private moodCallback: MoodCallback | null = null;
+  private reactivityCallback: ReactivityCallback | null = null;
+  private vibeCallback: VibeCallback | null = null;
+  private paletteCallback: PaletteChangeCallback | null = null;
+  private symmetryCallback: SymmetryCallback | null = null;
   private paletteEditor!: PaletteEditor;
 
   private activeThemeId = 'auto';
@@ -175,7 +175,7 @@ export class VisualPanel {
         this.setActiveMood(vibe.mood);
         this.reactivitySlider.value = String(Math.round(vibe.reactivity * 100));
         this.reactivityReadout.textContent = `${Math.round(vibe.reactivity * 100)}%`;
-        this.vibeCallbacks.forEach(cb => cb(vibe));
+        this.vibeCallback?.(vibe);
       });
 
       grid.appendChild(btn);
@@ -218,7 +218,7 @@ export class VisualPanel {
     autoBtn.addEventListener('click', () => {
       this.setActiveVibe(null);
       this.setActiveTheme('auto');
-      this.themeCallbacks.forEach(cb => cb('auto'));
+      this.themeCallback?.('auto');
     });
     grid.appendChild(autoBtn);
     this.themeSwatches.set('auto', autoBtn);
@@ -232,7 +232,7 @@ export class VisualPanel {
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveTheme(id);
-        this.themeCallbacks.forEach(cb => cb(id));
+        this.themeCallback?.(id);
       });
       grid.appendChild(btn);
       this.themeSwatches.set(id, btn);
@@ -249,7 +249,7 @@ export class VisualPanel {
 
     this.paletteEditor = new PaletteEditor(section);
     this.paletteEditor.onChange((stops) => {
-      this.paletteCallbacks.forEach(cb => cb(stops));
+      this.paletteCallback?.(stops);
     });
 
     return section;
@@ -270,7 +270,7 @@ export class VisualPanel {
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveMode(mode.id);
-        this.modeCallbacks.forEach(cb => cb(mode.id));
+        this.modeCallback?.(mode.id);
       });
       row.appendChild(btn);
       this.modeBtns.set(mode.id, btn);
@@ -295,7 +295,7 @@ export class VisualPanel {
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveMood(mood.id);
-        this.moodCallbacks.forEach(cb => cb(mood.id));
+        this.moodCallback?.(mood.id);
       });
       row.appendChild(btn);
       this.moodBtns.set(mood.id, btn);
@@ -335,7 +335,7 @@ export class VisualPanel {
         if (oldBtn) oldBtn.classList.remove('visual-pill--active');
         activeMode = mode.id;
         btn.classList.add('visual-pill--active');
-        this.symmetryCallbacks.forEach(cb => cb(activeMode, activeAmount));
+        this.symmetryCallback?.(activeMode, activeAmount);
       });
       row.appendChild(btn);
       btns.set(mode.id, btn);
@@ -363,7 +363,7 @@ export class VisualPanel {
     slider.addEventListener('input', () => {
       activeAmount = parseInt(slider.value, 10) / 100;
       readout.textContent = `${Math.round(activeAmount * 100)}%`;
-      this.symmetryCallbacks.forEach(cb => cb(activeMode, activeAmount));
+      this.symmetryCallback?.(activeMode, activeAmount);
     });
 
     sliderRow.appendChild(slider);
@@ -398,7 +398,7 @@ export class VisualPanel {
     slider.addEventListener('input', () => {
       const val = parseInt(slider.value, 10);
       readout.textContent = `${val}%`;
-      this.reactivityCallbacks.forEach(cb => cb(val / 100));
+      this.reactivityCallback?.(val / 100);
     });
 
     row.appendChild(slider);
@@ -438,31 +438,31 @@ export class VisualPanel {
   // ── Public API ───────────────────────────────────────────────
 
   onThemeChange(cb: ThemeCallback): void {
-    this.themeCallbacks.push(cb);
+    this.themeCallback = cb;
   }
 
   onModeChange(cb: ModeCallback): void {
-    this.modeCallbacks.push(cb);
+    this.modeCallback = cb;
   }
 
   onMoodPresetChange(cb: MoodCallback): void {
-    this.moodCallbacks.push(cb);
+    this.moodCallback = cb;
   }
 
   onReactivityChange(cb: ReactivityCallback): void {
-    this.reactivityCallbacks.push(cb);
+    this.reactivityCallback = cb;
   }
 
   onVibeChange(cb: VibeCallback): void {
-    this.vibeCallbacks.push(cb);
+    this.vibeCallback = cb;
   }
 
   onPaletteChange(cb: PaletteChangeCallback): void {
-    this.paletteCallbacks.push(cb);
+    this.paletteCallback = cb;
   }
 
   onSymmetryChange(cb: SymmetryCallback): void {
-    this.symmetryCallbacks.push(cb);
+    this.symmetryCallback = cb;
   }
 
   /** Sync theme selection from server / external source */

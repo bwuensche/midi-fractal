@@ -51,7 +51,7 @@ export class EditorPage {
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
-  private tabChangeCallbacks: ((tabId: string) => void)[] = [];
+  private tabChangeCallback: ((tabId: string) => void) | null = null;
 
   private playBtn!: HTMLElement;
   private callbacks: EditorCallbacks | null = null;
@@ -285,7 +285,7 @@ export class EditorPage {
 
     // Forward tab change events
     this.rightPanelTabs.onTabChange((tabId) => {
-      for (const cb of this.tabChangeCallbacks) cb(tabId);
+      this.tabChangeCallback?.(tabId);
     });
 
     body.appendChild(this.rightPanelEl);
@@ -396,7 +396,7 @@ export class EditorPage {
   }
 
   onTabChange(cb: (tabId: string) => void): void {
-    this.tabChangeCallbacks.push(cb);
+    this.tabChangeCallback = cb;
   }
 
   onSidechainChange(cb: (targetTrackId: string, sourceTrackId: string | null) => void): void {

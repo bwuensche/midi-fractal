@@ -40,9 +40,9 @@ export class TrackEditor {
   private listEl: HTMLElement;
   private panelEl: HTMLElement;
   private selectedTrackId: string | null = null;
-  private trackSelectListeners: ((trackId: string | null) => void)[] = [];
-  private soloChangeListeners: ((soloIds: Set<string>) => void)[] = [];
-  private sidechainChangeListeners: ((targetTrackId: string, sourceTrackId: string | null) => void)[] = [];
+  private trackSelectCallback: ((trackId: string | null) => void) | null = null;
+  private soloChangeCallback: ((soloIds: Set<string>) => void) | null = null;
+  private sidechainChangeCallback: ((targetTrackId: string, sourceTrackId: string | null) => void) | null = null;
   private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
   private pendingSelectNew = false;
@@ -96,15 +96,15 @@ export class TrackEditor {
   toggle(): void { this.panelEl.classList.toggle('collapsed'); }
 
   onTrackSelect(cb: (trackId: string | null) => void): void {
-    this.trackSelectListeners.push(cb);
+    this.trackSelectCallback = cb;
   }
 
   onSoloChange(cb: (soloIds: Set<string>) => void): void {
-    this.soloChangeListeners.push(cb);
+    this.soloChangeCallback = cb;
   }
 
   onSidechainChange(cb: (targetTrackId: string, sourceTrackId: string | null) => void): void {
-    this.sidechainChangeListeners.push(cb);
+    this.sidechainChangeCallback = cb;
   }
 
   getSoloedTracks(): Set<string> {
@@ -127,7 +127,7 @@ export class TrackEditor {
       if (newTrack) {
         this.pendingSelectNew = false;
         this.selectedTrackId = newTrack.id;
-        this.trackSelectListeners.forEach(cb => cb(newTrack.id));
+        this.trackSelectCallback?.(newTrack.id);
       }
     }
 
@@ -141,7 +141,7 @@ export class TrackEditor {
       }
     }
     if (prunedSolo) {
-      this.soloChangeListeners.forEach(cb => cb(this.soloedTracks));
+      this.soloChangeCallback?.(this.soloedTracks);
     }
     this.render();
   }
@@ -163,7 +163,7 @@ export class TrackEditor {
       item.addEventListener('click', () => {
         this.selectedTrackId = track.id === this.selectedTrackId ? null : track.id;
         this.render();
-        this.trackSelectListeners.forEach(cb => cb(this.selectedTrackId));
+        this.trackSelectCallback?.(this.selectedTrackId);
       });
 
       // Color bar
@@ -238,7 +238,7 @@ export class TrackEditor {
         scSelect.addEventListener('change', (e) => {
           e.stopPropagation();
           const sourceId = scSelect.value || null;
-          this.sidechainChangeListeners.forEach(cb => cb(track.id, sourceId));
+          this.sidechainChangeCallback?.(track.id, sourceId);
         });
         actions.appendChild(scSelect);
       }
@@ -259,7 +259,7 @@ export class TrackEditor {
         } else {
           this.soloedTracks.add(track.id);
         }
-        this.soloChangeListeners.forEach(cb => cb(this.soloedTracks));
+        this.soloChangeCallback?.(this.soloedTracks);
         this.render();
       });
       actions.appendChild(soloBtn);
@@ -298,7 +298,7 @@ export class TrackEditor {
           this.send({ type: 'delete_track', trackId: track.id });
           if (track.id === this.selectedTrackId) {
             this.selectedTrackId = null;
-            this.trackSelectListeners.forEach(cb => cb(null));
+            this.trackSelectCallback?.(null);
           }
           if (confirmTimer) clearTimeout(confirmTimer);
         } else {
