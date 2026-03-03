@@ -432,18 +432,38 @@ export function injectEditorStyles(): void {
       border-color: rgba(196, 164, 65, 0.2);
     }
 
-    .browser-card.new-card {
-      border-style: dashed;
+    /* Action cards (New Composition, Surprise Me) — solid border */
+    .browser-card.action-card {
+      border: 1px solid rgba(196, 164, 65, 0.12);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 6px;
       min-height: 80px;
       color: rgba(196, 164, 65, 0.4);
-      font-size: 13px;
     }
 
-    .browser-card.new-card:hover {
-      color: rgba(196, 164, 65, 0.7);
+    .browser-card.action-card:hover {
+      color: rgba(196, 164, 65, 0.8);
+      border-color: rgba(196, 164, 65, 0.3);
+      background: rgba(196, 164, 65, 0.04);
+    }
+
+    .action-card-icon {
+      font-size: 22px;
+      line-height: 1;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .browser-card.action-card:hover .action-card-icon {
+      opacity: 1;
+    }
+
+    .action-card-label {
+      font-size: 12px;
+      letter-spacing: 0.06em;
     }
 
     .browser-card-title {
@@ -457,14 +477,62 @@ export function injectEditorStyles(): void {
     }
 
     .browser-card-meta {
-      font-size: 11px;
-      color: rgba(196, 164, 65, 0.4);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
       margin-bottom: 8px;
+    }
+
+    .browser-card-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 8px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      background: rgba(196, 164, 65, 0.06);
+      border: 1px solid rgba(196, 164, 65, 0.1);
+      color: rgba(196, 164, 65, 0.55);
     }
 
     .browser-card-actions {
       display: flex;
+      align-items: center;
       gap: 4px;
+    }
+
+    .browser-card-load {
+      flex: 1;
+    }
+
+    .browser-card-delete {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.25);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      padding: 0;
+      line-height: 1;
+      font-family: 'Cormorant Garamond', serif;
+      flex-shrink: 0;
+    }
+
+    .browser-card-delete:hover {
+      border-color: rgba(200, 60, 60, 0.3);
+      color: rgba(200, 60, 60, 0.7);
+      background: rgba(200, 60, 60, 0.06);
+    }
+
+    .browser-card-delete.confirm {
+      border-color: rgba(200, 60, 60, 0.5);
+      color: rgba(200, 60, 60, 0.9);
+      background: rgba(200, 60, 60, 0.1);
     }
 
     .browser-search {
@@ -595,6 +663,40 @@ export function injectEditorStyles(): void {
       display: flex;
       align-items: center;
       gap: 4px;
+    }
+
+    .editor-header-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(196, 164, 65, 0.1);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .editor-midi-wrapper {
+      position: relative;
+    }
+
+    .editor-midi-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px;
+      background: rgba(5, 8, 16, 0.95);
+      border: 1px solid rgba(196, 164, 65, 0.15);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      z-index: 20;
+      min-width: 120px;
+    }
+
+    .editor-midi-dropdown button {
+      text-align: left;
+      border-radius: 4px;
     }
 
     .editor-transport-btn {
@@ -978,6 +1080,40 @@ export function injectEditorStyles(): void {
 
     .qs-close:hover {
       color: rgba(196, 164, 65, 0.8);
+    }
+
+    /* ===== Preview Empty State ===== */
+    .editor-preview-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 40px 20px;
+      text-align: center;
+      opacity: 0.6;
+      transition: opacity 0.3s ease;
+    }
+
+    .editor-preview-empty-icon {
+      font-size: 48px;
+      color: rgba(196, 164, 65, 0.25);
+      line-height: 1;
+    }
+
+    .editor-preview-empty-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: rgba(196, 164, 65, 0.4);
+      text-transform: uppercase;
+    }
+
+    .editor-preview-empty-hint {
+      font-size: 11px;
+      color: rgba(220, 210, 190, 0.3);
+      letter-spacing: 0.04em;
+      max-width: 220px;
     }
 
     .browser-card.qs-card {

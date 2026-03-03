@@ -40,13 +40,21 @@ export class MixerPanel {
   constructor() {
     this.injectStyles();
 
-    // Toggle button — small tab on right edge
+    // Toggle button — tab on right edge with icon + label
     this.toggleBtn = document.createElement('button');
     this.toggleBtn.id = 'mixer-toggle';
-    this.toggleBtn.innerHTML = '\u{266B}';
     this.toggleBtn.title = 'Toggle Mixer';
     this.toggleBtn.setAttribute('aria-label', 'Toggle mixer panel');
     this.toggleBtn.setAttribute('aria-expanded', 'false');
+    // SVG sliders icon + label
+    const icon = document.createElement('span');
+    icon.className = 'mixer-toggle-icon';
+    icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`;
+    this.toggleBtn.appendChild(icon);
+    const label = document.createElement('span');
+    label.className = 'mixer-toggle-label';
+    label.textContent = 'Mix';
+    this.toggleBtn.appendChild(label);
     this.toggleBtn.addEventListener('click', () => this.toggle());
     document.body.appendChild(this.toggleBtn);
 
@@ -78,26 +86,56 @@ export class MixerPanel {
         top: 50%;
         transform: translateY(-50%);
         z-index: 11;
-        width: 28px;
-        height: 64px;
+        width: 36px;
+        height: 80px;
         background: rgba(5, 8, 16, 0.7);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(196, 164, 65, 0.12);
         border-right: none;
         border-radius: 8px 0 0 8px;
-        color: rgba(196, 164, 65, 0.6);
-        font-size: 14px;
+        color: rgba(196, 164, 65, 0.55);
         cursor: pointer;
         font-family: 'Cormorant Garamond', serif;
-        transition: background 0.2s, color 0.2s;
+        transition: width 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
         padding: 0;
-        line-height: 64px;
-        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
       }
       #mixer-toggle:hover {
+        width: 42px;
         background: rgba(5, 8, 16, 0.85);
         color: rgba(196, 164, 65, 0.9);
+        box-shadow: -2px 0 16px rgba(196, 164, 65, 0.08);
+      }
+      .mixer-toggle-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mixer-toggle-icon svg {
+        opacity: 0.65;
+        transition: opacity 0.2s;
+      }
+      #mixer-toggle:hover .mixer-toggle-icon svg {
+        opacity: 1;
+      }
+      .mixer-toggle-label {
+        font-size: 0.55rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-weight: 500;
+      }
+      @media (max-width: 768px) {
+        .mixer-toggle-label {
+          display: none;
+        }
+        #mixer-toggle {
+          height: 64px;
+        }
       }
       #mixer-panel {
         position: fixed;
@@ -239,6 +277,24 @@ export class MixerPanel {
     this.panel.classList.toggle('open', this.isOpen);
     this.toggleBtn.setAttribute('aria-expanded', String(this.isOpen));
     this.panel.setAttribute('aria-hidden', String(!this.isOpen));
+  }
+
+  /** Hide panel and toggle (for non-viewer pages) */
+  hide(): void {
+    if (this.isOpen) {
+      this.isOpen = false;
+      this.panel.classList.remove('open');
+      this.toggleBtn.setAttribute('aria-expanded', 'false');
+      this.panel.setAttribute('aria-hidden', 'true');
+    }
+    this.panel.style.display = 'none';
+    this.toggleBtn.style.display = 'none';
+  }
+
+  /** Show panel toggle (restore visibility) */
+  show(): void {
+    this.panel.style.display = '';
+    this.toggleBtn.style.display = '';
   }
 
   updateComposition(composition: Composition) {

@@ -434,19 +434,18 @@ export function wireControls(ctx: AppContext): () => void {
   // Store controls reference on context
   ctx.controls = controls;
 
-  // Insert interactive mode toggles and moment capture buttons
-  const controlsEl2 = document.getElementById('controls')!;
-  const libSep = controlsEl2.querySelectorAll('.controls-separator')[2];
-  if (libSep) {
-    controlsEl2.insertBefore(momentCapture.getSaveButton(), libSep);
-    controlsEl2.insertBefore(momentCapture.getToggleButton(), momentCapture.getSaveButton());
-    controlsEl2.insertBefore(beatStomp.getToggleButton(), momentCapture.getToggleButton());
-    controlsEl2.insertBefore(theremin.getToggleButton(), beatStomp.getToggleButton());
-  } else {
-    controlsEl2.appendChild(theremin.getToggleButton());
-    controlsEl2.appendChild(beatStomp.getToggleButton());
-    controlsEl2.appendChild(momentCapture.getToggleButton());
-    controlsEl2.appendChild(momentCapture.getSaveButton());
+  // Insert interactive mode toggles into the 'interactive' group
+  const interactiveGroup = controls.getGroup?.('interactive');
+  if (interactiveGroup) {
+    interactiveGroup.appendChild(theremin.getToggleButton());
+    interactiveGroup.appendChild(beatStomp.getToggleButton());
+  }
+
+  // Insert moment capture buttons into the 'recording' group
+  const recordingGroup = controls.getGroup?.('recording');
+  if (recordingGroup) {
+    recordingGroup.appendChild(momentCapture.getToggleButton());
+    recordingGroup.appendChild(momentCapture.getSaveButton());
   }
 
   // Touch gestures for mobile

@@ -71,6 +71,7 @@ export interface AppContext {
     updatePlayButton: (playing: boolean) => void;
     updateCompositionList: (list: import('../types').SavedCompositionInfo[]) => void;
     updateMode: (mode: VisualizationType) => void;
+    getGroup?: (name: string) => HTMLDivElement | undefined;
   };
   // Render loop functions (set after creation)
   renderIdleFrame: () => void;

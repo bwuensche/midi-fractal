@@ -286,11 +286,11 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      max-width: fit-content;
+      max-width: calc(100vw - 48px);
       padding: 10px 24px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       background: rgba(5, 8, 16, 0.6);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
@@ -303,6 +303,7 @@
       font-family: 'Cormorant Garamond', serif;
       font-weight: 400;
       color: rgba(255, 255, 255, 0.7);
+      overflow: hidden;
     }
 
     /* ===== Keyframes ===== */

@@ -40,6 +40,19 @@ export function wireRoutes(ctx: AppContext): () => void {
     playgroundPageEl.style.display = 'none';
     galleryPageEl.style.display = 'none';
 
+    // Show/hide side panels based on page
+    if (route === 'viewer') {
+      ctx.mixerPanel.show();
+      ctx.visualPanel.show();
+    } else if (route === 'playground') {
+      ctx.mixerPanel.show();
+      ctx.visualPanel.hide();
+    } else {
+      // editor, gallery: hide both panels
+      ctx.mixerPanel.hide();
+      ctx.visualPanel.hide();
+    }
+
     if (route === 'gallery') {
       if (!ctx.galleryPage) {
         import('../gallery/gallery-page').then(({ GalleryPage }) => {

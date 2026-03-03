@@ -58,10 +58,20 @@ export class GalleryPage {
     backBtn.addEventListener('click', this.boundHandleBackClick);
     leftGroup.appendChild(backBtn);
 
+    const titleWrap = document.createElement('div');
+    titleWrap.style.cssText = 'display: flex; flex-direction: column;';
+
     const title = document.createElement('div');
     title.className = 'gallery-title';
     title.textContent = 'Gallery';
-    leftGroup.appendChild(title);
+    titleWrap.appendChild(title);
+
+    const subtitle = document.createElement('div');
+    subtitle.className = 'gallery-subtitle';
+    subtitle.textContent = 'Community Compositions';
+    titleWrap.appendChild(subtitle);
+
+    leftGroup.appendChild(titleWrap);
 
     header.appendChild(leftGroup);
 
@@ -246,8 +256,27 @@ export class GalleryPage {
     if (!this.gridEl) return;
     this.gridEl.innerHTML = '';
 
+    // Sparse state: center items when few
+    if (this.items.length > 0 && this.items.length <= 3) {
+      this.gridEl.classList.add('gallery-grid-sparse');
+    } else {
+      this.gridEl.classList.remove('gallery-grid-sparse');
+    }
+
     for (const item of this.items) {
       this.gridEl.appendChild(this.createCard(item));
+    }
+
+    // Encouragement card when sparse
+    if (this.items.length > 0 && this.items.length <= 3) {
+      const encourageCard = document.createElement('div');
+      encourageCard.className = 'gallery-card gallery-encourage-card';
+      encourageCard.innerHTML = `
+        <div class="gallery-encourage-icon">+</div>
+        <div class="gallery-encourage-text">Create a new composition in the editor and publish it here</div>
+      `;
+      encourageCard.addEventListener('click', () => this.router.navigate('editor'));
+      this.gridEl.appendChild(encourageCard);
     }
   }
 
@@ -266,11 +295,11 @@ export class GalleryPage {
       thumbEl.appendChild(img);
       card.appendChild(thumbEl);
     } else {
-      // Placeholder gradient when no thumbnail
+      // Placeholder with fractal-like radial gradient pattern
       const placeholderEl = document.createElement('div');
       placeholderEl.className = 'gallery-card-thumb gallery-card-thumb-placeholder';
       const icon = document.createElement('span');
-      icon.textContent = '\u{266B}';
+      icon.textContent = '\u25C9';
       placeholderEl.appendChild(icon);
       card.appendChild(placeholderEl);
     }
@@ -520,6 +549,14 @@ export class GalleryPage {
         letter-spacing: 0.12em;
       }
 
+      .gallery-subtitle {
+        font-size: 10px;
+        color: rgba(196, 164, 65, 0.3);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        margin-top: 2px;
+      }
+
       .gallery-btn {
         background: rgba(196, 164, 65, 0.06);
         border: 1px solid rgba(196, 164, 65, 0.15);
@@ -579,9 +616,10 @@ export class GalleryPage {
       /* ── Status ────────────────────────────────── */
       .gallery-status {
         padding: 8px 24px;
-        font-size: 11px;
-        color: rgba(196, 164, 65, 0.35);
-        letter-spacing: 0.06em;
+        font-size: 10px;
+        color: rgba(196, 164, 65, 0.3);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
         min-height: 20px;
         flex-shrink: 0;
       }
@@ -630,15 +668,19 @@ export class GalleryPage {
       }
 
       .gallery-card-thumb-placeholder {
-        background: linear-gradient(135deg, rgba(20, 15, 40, 0.9), rgba(8, 25, 45, 0.9));
+        background:
+          radial-gradient(ellipse at 30% 40%, rgba(100, 60, 180, 0.2) 0%, transparent 50%),
+          radial-gradient(ellipse at 70% 60%, rgba(40, 100, 180, 0.15) 0%, transparent 50%),
+          radial-gradient(circle at 50% 50%, rgba(196, 164, 65, 0.06) 0%, transparent 70%),
+          linear-gradient(135deg, rgba(20, 15, 40, 0.95), rgba(8, 25, 45, 0.95));
         display: flex;
         align-items: center;
         justify-content: center;
       }
 
       .gallery-card-thumb-placeholder span {
-        font-size: 36px;
-        opacity: 0.12;
+        font-size: 32px;
+        color: rgba(196, 164, 65, 0.2);
       }
 
       .gallery-card-title {
@@ -753,25 +795,27 @@ export class GalleryPage {
 
       .gallery-reaction-pill {
         background: rgba(196, 164, 65, 0.04);
-        border: 1px solid rgba(196, 164, 65, 0.08);
-        border-radius: 14px;
-        padding: 2px 8px;
-        font-size: 14px;
+        border: 1px solid rgba(196, 164, 65, 0.1);
+        border-radius: 16px;
+        padding: 4px 10px;
+        font-size: 16px;
+        min-width: 36px;
         cursor: pointer;
         transition: all 0.2s ease;
         line-height: 1.4;
+        text-align: center;
       }
 
       .gallery-reaction-pill:hover {
         background: rgba(196, 164, 65, 0.12);
-        border-color: rgba(196, 164, 65, 0.2);
+        border-color: rgba(196, 164, 65, 0.25);
         transform: scale(1.15);
       }
 
       .gallery-reaction-active {
-        background: rgba(196, 164, 65, 0.15);
-        border-color: rgba(196, 164, 65, 0.35);
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.15);
+        background: rgba(196, 164, 65, 0.18);
+        border-color: rgba(196, 164, 65, 0.4);
+        box-shadow: 0 0 10px rgba(196, 164, 65, 0.18);
       }
 
       /* ── Empty State ───────────────────────────── */
@@ -857,6 +901,52 @@ export class GalleryPage {
         background: rgba(196, 164, 65, 0.12);
         border-color: rgba(196, 164, 65, 0.3);
         color: rgba(196, 164, 65, 0.9);
+      }
+
+      /* ── Sparse Grid ───────────────────────────── */
+      .gallery-grid-sparse {
+        justify-content: center;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 340px));
+      }
+
+      /* ── Encouragement Card ──────────────────────── */
+      .gallery-encourage-card {
+        border-style: dashed !important;
+        border-color: rgba(196, 164, 65, 0.12) !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px !important;
+        gap: 12px;
+        cursor: pointer;
+        min-height: 200px;
+        transition: all 0.25s ease;
+      }
+
+      .gallery-encourage-card:hover {
+        border-color: rgba(196, 164, 65, 0.3) !important;
+        background: rgba(196, 164, 65, 0.04);
+      }
+
+      .gallery-encourage-icon {
+        font-size: 36px;
+        color: rgba(196, 164, 65, 0.2);
+        line-height: 1;
+        transition: color 0.25s ease;
+      }
+
+      .gallery-encourage-card:hover .gallery-encourage-icon {
+        color: rgba(196, 164, 65, 0.5);
+      }
+
+      .gallery-encourage-text {
+        font-size: 12px;
+        color: rgba(196, 164, 65, 0.3);
+        letter-spacing: 0.04em;
+        text-align: center;
+        max-width: 200px;
+        line-height: 1.5;
       }
 
       /* ── Responsive ────────────────────────────── */

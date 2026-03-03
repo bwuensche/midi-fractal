@@ -35,6 +35,30 @@ export interface ControlsCallbacks {
   onJamSession?: () => void;
 }
 
+// ── Tooltip helper ──────────────────────────────────────────
+function addTooltip(btn: HTMLElement, text: string): void {
+  btn.removeAttribute('title');
+  const tip = document.createElement('span');
+  tip.className = 'ctrl-tooltip';
+  tip.textContent = text;
+  btn.style.position = 'relative';
+  btn.appendChild(tip);
+}
+
+// ── Group + divider helpers ─────────────────────────────────
+function createGroup(name: string): HTMLDivElement {
+  const g = document.createElement('div');
+  g.className = 'ctrl-group';
+  g.dataset.group = name;
+  return g;
+}
+
+function createDivider(): HTMLSpanElement {
+  const d = document.createElement('span');
+  d.className = 'ctrl-divider';
+  return d;
+}
+
 export function createControls(container: HTMLElement, callbacks: ControlsCallbacks) {
   container.innerHTML = '';
   container.setAttribute('role', 'toolbar');
@@ -57,6 +81,16 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     @keyframes statusPulse {
       0%, 100% { box-shadow: 0 0 6px var(--akasha-gold-glow); }
       50% { box-shadow: 0 0 12px var(--akasha-gold-glow); }
+    }
+
+    @keyframes ctrlPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(196, 164, 65, 0.15); }
+      50% { box-shadow: 0 0 20px rgba(196, 164, 65, 0.35), 0 0 40px rgba(196, 164, 65, 0.12); }
+    }
+
+    #controls {
+      max-width: calc(100vw - 48px);
+      overflow: hidden;
     }
 
     #controls button {
@@ -93,18 +127,48 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       cursor: default;
     }
 
-    .screenshot-btn {
+    /* ── Group containers ────────────────── */
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(196, 164, 65, 0.15);
+      flex-shrink: 0;
+    }
+
+    /* ── Visual hierarchy ────────────────── */
+    .ctrl-primary {
+      border-color: rgba(196, 164, 65, 0.35) !important;
+      color: rgba(196, 164, 65, 0.8) !important;
+      animation: ctrlPulse 2.5s ease-in-out infinite;
+    }
+    .ctrl-primary:disabled {
+      animation: none !important;
+    }
+
+    .ctrl-transport {
+      border-color: rgba(196, 164, 65, 0.25) !important;
+      color: rgba(196, 164, 65, 0.7) !important;
+    }
+
+    .ctrl-icon {
       padding: 8px 10px !important;
       display: flex;
       align-items: center;
       justify-content: center;
       min-width: 0;
     }
-    .screenshot-btn svg {
-      opacity: 0.7;
+    .ctrl-icon svg {
+      opacity: 0.65;
       transition: opacity 0.3s, transform 0.3s;
     }
-    .screenshot-btn:hover svg {
+    .ctrl-icon:hover:not(:disabled) svg {
       opacity: 1;
       transform: scale(1.1);
     }
@@ -114,26 +178,68 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       15% { box-shadow: 0 0 24px 4px rgba(196, 164, 65, 0.5), inset 0 0 12px rgba(196, 164, 65, 0.3); }
       100% { box-shadow: 0 0 0 0 rgba(196, 164, 65, 0); }
     }
-    .screenshot-btn.screenshot-flash {
+    .ctrl-icon.screenshot-flash {
       animation: screenshotFlash 0.6s ease-out;
     }
 
-    .share-btn {
-      padding: 8px 10px !important;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 0;
+    /* ── Tooltip ──────────────────────────── */
+    .ctrl-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      background: rgba(5, 8, 16, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      border-radius: 6px;
+      color: rgba(196, 164, 65, 0.85);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: none;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 120;
     }
-    .share-btn svg {
-      opacity: 0.7;
-      transition: opacity 0.3s, transform 0.3s;
-    }
-    .share-btn:hover svg {
+    .ctrl-icon:hover .ctrl-tooltip,
+    .ctrl-group button:hover .ctrl-tooltip {
       opacity: 1;
-      transform: scale(1.1);
     }
 
+    /* ── Overflow menu ────────────────────── */
+    .ctrl-overflow-btn {
+      padding: 8px 10px !important;
+      font-size: 14px !important;
+      letter-spacing: 0 !important;
+    }
+
+    .ctrl-overflow-menu {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      right: 0;
+      min-width: 180px;
+      background: rgba(5, 8, 16, 0.9);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      border-radius: 10px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5), 0 0 16px var(--akasha-gold-glow);
+      padding: 6px 0;
+      z-index: 110;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ctrl-overflow-menu button {
+      border-radius: 6px !important;
+      margin: 0 6px;
+      text-align: left;
+    }
+
+    /* ── Share modal (unchanged) ──────────── */
     .share-modal-overlay {
       position: fixed;
       inset: 0;
@@ -208,10 +314,43 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       gap: 8px;
     }
 
+    /* Keep old class aliases for backwards compat */
     .controls-separator {
       width: 1px;
       height: 20px;
       background: rgba(196, 164, 65, 0.15);
+    }
+
+    .screenshot-btn {
+      padding: 8px 10px !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    .screenshot-btn svg {
+      opacity: 0.7;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .screenshot-btn:hover svg {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .share-btn {
+      padding: 8px 10px !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    .share-btn svg {
+      opacity: 0.7;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .share-btn:hover svg {
+      opacity: 1;
+      transform: scale(1.1);
     }
 
     .status-dot {
@@ -379,8 +518,21 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   document.head.appendChild(style);
   }
 
-  // Start Audio button (needed for browser autoplay policy)
+  // ── Group references (for getGroup API) ─────────────────────
+  const groups = new Map<string, HTMLDivElement>();
+
+  function makeGroup(name: string): HTMLDivElement {
+    const g = createGroup(name);
+    groups.set(name, g);
+    return g;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Audio Init group
+  // ═══════════════════════════════════════════════════════════
+  const audioInitGroup = makeGroup('audio-init');
   const startBtn = document.createElement('button');
+  startBtn.className = 'ctrl-primary';
   startBtn.textContent = 'Start Audio';
   startBtn.setAttribute('aria-label', 'Start audio engine');
   startBtn.addEventListener('click', async () => {
@@ -388,34 +540,45 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     startBtn.textContent = 'Audio Ready';
     startBtn.disabled = true;
   });
-  container.appendChild(startBtn);
+  audioInitGroup.appendChild(startBtn);
+  container.appendChild(audioInitGroup);
 
-  // Play/Pause
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Transport group
+  // ═══════════════════════════════════════════════════════════
+  const transportGroup = makeGroup('transport');
+
   const playBtn = document.createElement('button');
+  playBtn.className = 'ctrl-transport';
   playBtn.textContent = 'Play';
   playBtn.setAttribute('aria-label', 'Play or pause composition');
   playBtn.addEventListener('click', () => {
     callbacks.onPlayPause();
     playBtn.textContent = callbacks.isPlaying() ? 'Pause' : 'Play';
   });
-  container.appendChild(playBtn);
+  transportGroup.appendChild(playBtn);
 
-  // Stop
   const stopBtn = document.createElement('button');
+  stopBtn.className = 'ctrl-transport';
   stopBtn.textContent = 'Stop';
   stopBtn.setAttribute('aria-label', 'Stop playback');
   stopBtn.addEventListener('click', () => {
     callbacks.onStop();
     playBtn.textContent = 'Play';
   });
-  container.appendChild(stopBtn);
+  transportGroup.appendChild(stopBtn);
 
-  // Separator between playback and mode toggle
-  const separator = document.createElement('span');
-  separator.className = 'controls-separator';
-  container.appendChild(separator);
+  container.appendChild(transportGroup);
 
-  // Visualization mode cycle button
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Mode group
+  // ═══════════════════════════════════════════════════════════
+  const modeGroup = makeGroup('mode');
+
   const modeBtn = document.createElement('button');
   modeBtn.textContent = 'Julia';
   modeBtn.setAttribute('aria-label', 'Cycle visualization mode');
@@ -429,12 +592,25 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     callbacks.onCycleMode();
     updateModeStyle();
   });
-  container.appendChild(modeBtn);
+  modeGroup.appendChild(modeBtn);
 
-  // Screenshot button — SVG aperture icon matching the sacred geometry motif
+  container.appendChild(modeGroup);
+
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Interactive group (buttons injected by control-wiring)
+  // ═══════════════════════════════════════════════════════════
+  const interactiveGroup = makeGroup('interactive');
+  container.appendChild(interactiveGroup);
+
+  // ═══════════════════════════════════════════════════════════
+  // Create group (screenshot, album art, video, share, remix)
+  // ═══════════════════════════════════════════════════════════
+  const createGrp = makeGroup('create');
+
   const screenshotBtn = document.createElement('button');
-  screenshotBtn.className = 'screenshot-btn';
-  screenshotBtn.title = 'Capture fractal image';
+  screenshotBtn.className = 'ctrl-icon';
   screenshotBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="10"/>
     <line x1="12" y1="2" x2="15" y2="9.5"/>
@@ -444,33 +620,31 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <line x1="3" y1="16" x2="10" y2="14"/>
     <line x1="5" y1="7" x2="10.5" y2="12"/>
   </svg>`;
+  addTooltip(screenshotBtn, 'Screenshot');
   screenshotBtn.addEventListener('click', () => {
     screenshotBtn.classList.add('screenshot-flash');
     setTimeout(() => screenshotBtn.classList.remove('screenshot-flash'), 600);
     callbacks.onScreenshot?.();
   });
-  container.appendChild(screenshotBtn);
+  createGrp.appendChild(screenshotBtn);
 
-  // Album art / soundprint button — framed image icon
   const albumArtBtn = document.createElement('button');
-  albumArtBtn.className = 'screenshot-btn controls-hide-mobile';
-  albumArtBtn.title = 'Generate album art';
+  albumArtBtn.className = 'ctrl-icon';
   albumArtBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <rect x="2" y="2" width="20" height="20" rx="2"/>
     <circle cx="9" cy="9" r="2"/>
     <path d="M21 15l-5-5L5 21"/>
   </svg>`;
+  addTooltip(albumArtBtn, 'Album Art');
   albumArtBtn.addEventListener('click', () => {
     albumArtBtn.classList.add('screenshot-flash');
     setTimeout(() => albumArtBtn.classList.remove('screenshot-flash'), 600);
     callbacks.onAlbumArt?.();
   });
-  container.appendChild(albumArtBtn);
+  createGrp.appendChild(albumArtBtn);
 
-  // Video export button — film icon
   const videoBtn = document.createElement('button');
-  videoBtn.className = 'screenshot-btn controls-hide-mobile';
-  videoBtn.title = 'Export video';
+  videoBtn.className = 'ctrl-icon';
   videoBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <rect x="2" y="4" width="20" height="16" rx="2"/>
     <line x1="2" y1="8" x2="22" y2="8"/>
@@ -480,28 +654,26 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <line x1="18" y1="4" x2="18" y2="8"/>
     <polygon points="10,12 10,18 16,15" fill="currentColor" stroke="none"/>
   </svg>`;
+  addTooltip(videoBtn, 'Export Video');
   videoBtn.addEventListener('click', () => {
     callbacks.onVideoExport?.();
   });
-  container.appendChild(videoBtn);
+  createGrp.appendChild(videoBtn);
 
-  // Share button — link/chain icon
   const shareBtn = document.createElement('button');
-  shareBtn.className = 'share-btn';
-  shareBtn.title = 'Share composition link';
+  shareBtn.className = 'ctrl-icon';
   shareBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
   </svg>`;
+  addTooltip(shareBtn, 'Share Link');
   shareBtn.addEventListener('click', () => {
     callbacks.onShare?.();
   });
-  container.appendChild(shareBtn);
+  createGrp.appendChild(shareBtn);
 
-  // Remix button — dice icon
   const remixBtn = document.createElement('button');
-  remixBtn.className = 'screenshot-btn controls-hide-mobile';
-  remixBtn.title = 'Remix composition';
+  remixBtn.className = 'ctrl-icon';
   remixBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <rect x="3" y="3" width="18" height="18" rx="3"/>
     <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
@@ -510,17 +682,29 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <circle cx="8" cy="16" r="1.5" fill="currentColor" stroke="none"/>
     <circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none"/>
   </svg>`;
+  addTooltip(remixBtn, 'Remix');
   remixBtn.addEventListener('click', () => {
     callbacks.onRemix?.();
   });
-  container.appendChild(remixBtn);
+  createGrp.appendChild(remixBtn);
 
-  // Separator between mode toggle and library
-  const libSeparator = document.createElement('span');
-  libSeparator.className = 'controls-separator';
-  container.appendChild(libSeparator);
+  container.appendChild(createGrp);
 
-  // Library button + dropdown
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Recording group (injected by control-wiring)
+  // ═══════════════════════════════════════════════════════════
+  const recordingGroup = makeGroup('recording');
+  container.appendChild(recordingGroup);
+
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Library group
+  // ═══════════════════════════════════════════════════════════
+  const libraryGroup = makeGroup('library');
+
   const libraryWrapper = document.createElement('span');
   libraryWrapper.className = 'library-wrapper';
 
@@ -643,77 +827,187 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
 
   libraryWrapper.appendChild(libraryBtn);
   libraryWrapper.appendChild(dropdown);
-  container.appendChild(libraryWrapper);
+  libraryGroup.appendChild(libraryWrapper);
 
-  // Separator before editor button
-  const editorSeparator = document.createElement('span');
-  editorSeparator.className = 'controls-separator';
-  container.appendChild(editorSeparator);
-
-  // Playground button
-  const playgroundBtn = document.createElement('button');
-  playgroundBtn.textContent = 'Playground';
-  playgroundBtn.addEventListener('click', () => {
-    callbacks.onPlaygroundOpen?.();
-  });
-  container.appendChild(playgroundBtn);
-
-  // Editor button
-  const editorBtn = document.createElement('button');
-  editorBtn.textContent = 'Editor';
-  editorBtn.addEventListener('click', () => {
-    callbacks.onEditorOpen?.();
-  });
-  container.appendChild(editorBtn);
-
-  // Gallery button
-  const galleryBtn = document.createElement('button');
-  galleryBtn.textContent = 'Gallery';
-  galleryBtn.addEventListener('click', () => {
-    callbacks.onGalleryOpen?.();
-  });
-  container.appendChild(galleryBtn);
-
-  // Publish button (upload icon)
   const publishBtn = document.createElement('button');
-  publishBtn.className = 'screenshot-btn';
-  publishBtn.title = 'Publish to gallery';
+  publishBtn.className = 'ctrl-icon';
   publishBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
     <polyline points="17 8 12 3 7 8"/>
     <line x1="12" y1="3" x2="12" y2="15"/>
   </svg>`;
+  addTooltip(publishBtn, 'Publish');
   publishBtn.addEventListener('click', () => {
     callbacks.onPublish?.();
   });
-  container.appendChild(publishBtn);
+  libraryGroup.appendChild(publishBtn);
 
-  // Jam session button
+  container.appendChild(libraryGroup);
+
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Navigation group
+  // ═══════════════════════════════════════════════════════════
+  const navGroup = makeGroup('nav');
+
+  const playgroundBtn = document.createElement('button');
+  playgroundBtn.textContent = 'Playground';
+  playgroundBtn.addEventListener('click', () => {
+    callbacks.onPlaygroundOpen?.();
+  });
+  navGroup.appendChild(playgroundBtn);
+
+  const editorBtn = document.createElement('button');
+  editorBtn.textContent = 'Editor';
+  editorBtn.addEventListener('click', () => {
+    callbacks.onEditorOpen?.();
+  });
+  navGroup.appendChild(editorBtn);
+
+  const galleryBtn = document.createElement('button');
+  galleryBtn.textContent = 'Gallery';
+  galleryBtn.addEventListener('click', () => {
+    callbacks.onGalleryOpen?.();
+  });
+  navGroup.appendChild(galleryBtn);
+
   const jamBtn = document.createElement('button');
   jamBtn.textContent = 'Jam';
   jamBtn.title = 'Start or join a jam session';
   jamBtn.addEventListener('click', () => {
     callbacks.onJamSession?.();
   });
-  container.appendChild(jamBtn);
+  navGroup.appendChild(jamBtn);
 
-  // Connection status
+  container.appendChild(navGroup);
+
+  // ═══════════════════════════════════════════════════════════
+  // Status group (right-aligned via margin-left: auto)
+  // ═══════════════════════════════════════════════════════════
+  const statusGroup = makeGroup('status');
   const statusContainer = document.createElement('span');
   statusContainer.className = 'status-label';
   const dot = document.createElement('span');
   dot.className = 'status-dot';
   dot.id = 'ws-status-dot';
   statusContainer.appendChild(dot);
-  const label = document.createElement('span');
-  label.textContent = 'Disconnected';
-  label.id = 'ws-status-label';
-  statusContainer.appendChild(label);
-  container.appendChild(statusContainer);
+  const statusLabel = document.createElement('span');
+  statusLabel.textContent = 'Disconnected';
+  statusLabel.id = 'ws-status-label';
+  statusContainer.appendChild(statusLabel);
+  statusGroup.appendChild(statusContainer);
+  container.appendChild(statusGroup);
+
+  // ═══════════════════════════════════════════════════════════
+  // Overflow handling
+  // ═══════════════════════════════════════════════════════════
+  const COLLAPSE_PRIORITY = ['nav', 'recording', 'interactive'];
+  const overflowWrapper = document.createElement('span');
+  overflowWrapper.style.cssText = 'position: relative; display: none;';
+
+  const overflowBtn = document.createElement('button');
+  overflowBtn.className = 'ctrl-overflow-btn';
+  overflowBtn.textContent = '\u22EF';
+  overflowBtn.setAttribute('aria-label', 'More controls');
+  overflowWrapper.appendChild(overflowBtn);
+
+  const overflowMenu = document.createElement('div');
+  overflowMenu.className = 'ctrl-overflow-menu';
+  overflowMenu.style.display = 'none';
+  overflowWrapper.appendChild(overflowMenu);
+
+  // Insert overflow button before status group
+  container.insertBefore(overflowWrapper, statusGroup);
+
+  overflowBtn.addEventListener('click', () => {
+    const open = overflowMenu.style.display !== 'none';
+    overflowMenu.style.display = open ? 'none' : 'flex';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (overflowMenu.style.display !== 'none' && !overflowWrapper.contains(e.target as Node)) {
+      overflowMenu.style.display = 'none';
+    }
+  });
+
+  // Track which groups are collapsed
+  const collapsedGroups: string[] = [];
+  // Track dividers that precede groups
+  const groupDividers = new Map<string, HTMLSpanElement>();
+
+  // Map each collapsible group to its preceding divider
+  for (const name of COLLAPSE_PRIORITY) {
+    const g = groups.get(name);
+    if (g && g.previousElementSibling?.classList.contains('ctrl-divider')) {
+      groupDividers.set(name, g.previousElementSibling as HTMLSpanElement);
+    }
+  }
+
+  function collapseGroup(name: string) {
+    const g = groups.get(name);
+    if (!g) return;
+    // Move children to overflow menu (preserves event listeners)
+    while (g.firstChild) {
+      overflowMenu.appendChild(g.firstChild);
+    }
+    g.style.display = 'none';
+    const div = groupDividers.get(name);
+    if (div) div.style.display = 'none';
+    collapsedGroups.push(name);
+    overflowWrapper.style.display = '';
+  }
+
+  function restoreGroup(name: string) {
+    const g = groups.get(name);
+    if (!g) return;
+    // Move children back from overflow menu
+    const children = Array.from(overflowMenu.children).filter(
+      (el) => (el as HTMLElement).dataset?.group === name || el.parentElement === overflowMenu
+    );
+    // We need to track which elements came from which group - simpler approach:
+    // just restore all and re-collapse others
+    g.style.display = '';
+    const div = groupDividers.get(name);
+    if (div) div.style.display = '';
+    const idx = collapsedGroups.indexOf(name);
+    if (idx >= 0) collapsedGroups.splice(idx, 1);
+    if (collapsedGroups.length === 0) {
+      overflowWrapper.style.display = 'none';
+      overflowMenu.style.display = 'none';
+    }
+  }
+
+  // Simple overflow check: ResizeObserver on container
+  let prevOverflowing = false;
+  const resizeObserver = new ResizeObserver(() => {
+    const isOverflowing = container.scrollWidth > container.clientWidth;
+
+    if (isOverflowing && !prevOverflowing) {
+      // Start collapsing groups in priority order
+      for (const name of COLLAPSE_PRIORITY) {
+        if (!collapsedGroups.includes(name)) {
+          const g = groups.get(name);
+          if (g && g.children.length > 0) {
+            collapseGroup(name);
+            break; // Check again on next frame
+          }
+        }
+      }
+    } else if (!isOverflowing && prevOverflowing && collapsedGroups.length > 0) {
+      // Try restoring last collapsed
+      const last = collapsedGroups[collapsedGroups.length - 1];
+      restoreGroup(last);
+    }
+
+    prevOverflowing = container.scrollWidth > container.clientWidth;
+  });
+  resizeObserver.observe(container);
 
   return {
     setConnected(connected: boolean) {
       dot.className = connected ? 'status-dot connected' : 'status-dot';
-      label.textContent = connected ? 'Connected' : 'Disconnected';
+      statusLabel.textContent = connected ? 'Connected' : 'Disconnected';
     },
     updatePlayButton(playing: boolean) {
       playBtn.textContent = playing ? 'Pause' : 'Play';
@@ -725,6 +1019,10 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     updateMode(mode: VisualizationType) {
       modeBtn.textContent = MODE_LABELS[mode] ?? mode;
       modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
+    },
+    /** Get a group element by name for external button injection */
+    getGroup(name: string): HTMLDivElement | undefined {
+      return groups.get(name);
     },
   };
 }

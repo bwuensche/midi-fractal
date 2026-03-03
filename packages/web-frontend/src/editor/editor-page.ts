@@ -115,6 +115,11 @@ export class EditorPage {
     });
     controls.appendChild(stopBtn);
 
+    // Thin separator between transport and save
+    const sep1 = document.createElement('span');
+    sep1.className = 'editor-header-sep';
+    controls.appendChild(sep1);
+
     const saveBtn = document.createElement('button');
     saveBtn.className = 'editor-btn small';
     saveBtn.title = 'Save composition';
@@ -128,45 +133,80 @@ export class EditorPage {
     });
     controls.appendChild(saveBtn);
 
-    // MIDI Export
-    const exportBtn = document.createElement('button');
-    exportBtn.className = 'editor-btn small';
-    exportBtn.title = 'Export as MIDI file';
-    exportBtn.textContent = 'Export MIDI';
-    exportBtn.addEventListener('click', () => {
+    // Thin separator between save and MIDI
+    const sep2 = document.createElement('span');
+    sep2.className = 'editor-header-sep';
+    controls.appendChild(sep2);
+
+    // MIDI dropdown (combines Export + Import)
+    const midiWrapper = document.createElement('span');
+    midiWrapper.className = 'editor-midi-wrapper';
+
+    const midiBtn = document.createElement('button');
+    midiBtn.className = 'editor-btn small';
+    midiBtn.textContent = 'MIDI \u25BE';
+    midiBtn.title = 'MIDI import/export';
+
+    const midiDropdown = document.createElement('div');
+    midiDropdown.className = 'editor-midi-dropdown';
+    midiDropdown.style.display = 'none';
+
+    const exportOpt = document.createElement('button');
+    exportOpt.className = 'editor-btn small';
+    exportOpt.textContent = 'Export MIDI';
+    exportOpt.addEventListener('click', () => {
+      midiDropdown.style.display = 'none';
       const comp = this.state.getComposition();
       if (comp && comp.tracks.length > 0) {
         exportMidi(comp);
       }
     });
-    controls.appendChild(exportBtn);
+    midiDropdown.appendChild(exportOpt);
 
-    // MIDI Import
-    const importBtn = document.createElement('button');
-    importBtn.className = 'editor-btn small';
-    importBtn.title = 'Import a MIDI file';
-    importBtn.textContent = 'Import MIDI';
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = '.mid,.midi';
     fileInput.style.display = 'none';
+
+    const importOpt = document.createElement('button');
+    importOpt.className = 'editor-btn small';
+    importOpt.textContent = 'Import MIDI';
+    importOpt.addEventListener('click', () => {
+      midiDropdown.style.display = 'none';
+      fileInput.click();
+    });
     fileInput.addEventListener('change', async () => {
       const file = fileInput.files?.[0];
       if (file) {
-        importBtn.textContent = 'Importing...';
-        importBtn.style.opacity = '0.5';
+        midiBtn.textContent = 'MIDI...';
+        midiBtn.style.opacity = '0.5';
         try {
           await importMidi(file, send, this.state);
         } finally {
-          importBtn.textContent = 'Import MIDI';
-          importBtn.style.opacity = '1';
+          midiBtn.textContent = 'MIDI \u25BE';
+          midiBtn.style.opacity = '1';
           fileInput.value = '';
         }
       }
     });
-    importBtn.addEventListener('click', () => fileInput.click());
-    controls.appendChild(importBtn);
-    controls.appendChild(fileInput);
+    midiDropdown.appendChild(importOpt);
+    midiDropdown.appendChild(fileInput);
+
+    midiBtn.addEventListener('click', () => {
+      const open = midiDropdown.style.display !== 'none';
+      midiDropdown.style.display = open ? 'none' : 'flex';
+    });
+
+    // Click-outside handler
+    document.addEventListener('mousedown', (e) => {
+      if (midiDropdown.style.display !== 'none' && !midiWrapper.contains(e.target as Node)) {
+        midiDropdown.style.display = 'none';
+      }
+    });
+
+    midiWrapper.appendChild(midiBtn);
+    midiWrapper.appendChild(midiDropdown);
+    controls.appendChild(midiWrapper);
 
     this.headerEl.appendChild(controls);
 
@@ -273,7 +313,16 @@ export class EditorPage {
 
     // Preview tab (fractal canvas will be moved here by main.ts)
     this.previewContent = document.createElement('div');
-    this.previewContent.style.cssText = 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;';
+    this.previewContent.style.cssText = 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative;';
+    // Empty state placeholder
+    const previewEmpty = document.createElement('div');
+    previewEmpty.className = 'editor-preview-empty';
+    previewEmpty.innerHTML = `
+      <div class="editor-preview-empty-icon">\u25C9</div>
+      <div class="editor-preview-empty-title">No Preview Available</div>
+      <div class="editor-preview-empty-hint">Add tracks and notes to see the fractal visualization</div>
+    `;
+    this.previewContent.appendChild(previewEmpty);
     this.rightPanelTabs.addTab('preview', 'Preview', '\u25C9', this.previewContent);
 
     // Piano Roll tab (with generation toolbar)
@@ -346,6 +395,12 @@ export class EditorPage {
     this.pianoRoll.setSections(comp.sections ?? []);
     this.pianoRoll.setComposition(comp);
     this.generationToolbar.setComposition(comp);
+
+    // Hide preview empty state when composition has tracks
+    const emptyEl = this.previewContent?.querySelector('.editor-preview-empty') as HTMLElement | null;
+    if (emptyEl) {
+      emptyEl.style.display = comp.tracks.length > 0 ? 'none' : '';
+    }
 
     // Update key for chord helper
     if (comp.metadata?.key) {

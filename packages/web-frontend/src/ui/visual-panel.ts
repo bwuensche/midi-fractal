@@ -96,13 +96,21 @@ export class VisualPanel {
     this.injectStyles();
     PaletteEditor.injectStyles();
 
-    // Toggle button -- small tab on left edge
+    // Toggle button — tab on left edge with icon + label
     this.toggleBtn = document.createElement('button');
     this.toggleBtn.id = 'visual-toggle';
-    this.toggleBtn.innerHTML = '&#9671;'; // diamond
     this.toggleBtn.title = 'Toggle Visual Controls';
     this.toggleBtn.setAttribute('aria-label', 'Toggle visual controls panel');
     this.toggleBtn.setAttribute('aria-expanded', 'false');
+    // SVG eye icon + label
+    const icon = document.createElement('span');
+    icon.className = 'visual-toggle-icon';
+    icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    this.toggleBtn.appendChild(icon);
+    const label = document.createElement('span');
+    label.className = 'visual-toggle-label';
+    label.textContent = 'Visual';
+    this.toggleBtn.appendChild(label);
     this.toggleBtn.addEventListener('click', () => this.toggle());
     document.body.appendChild(this.toggleBtn);
 
@@ -484,6 +492,24 @@ export class VisualPanel {
     this.panel.setAttribute('aria-hidden', String(!this.isOpen));
   }
 
+  /** Hide panel and toggle (for non-viewer pages) */
+  hide(): void {
+    if (this.isOpen) {
+      this.isOpen = false;
+      this.panel.classList.remove('open');
+      this.toggleBtn.setAttribute('aria-expanded', 'false');
+      this.panel.setAttribute('aria-hidden', 'true');
+    }
+    this.panel.style.display = 'none';
+    this.toggleBtn.style.display = 'none';
+  }
+
+  /** Show panel toggle (restore visibility) */
+  show(): void {
+    this.panel.style.display = '';
+    this.toggleBtn.style.display = '';
+  }
+
   // ── Style Injection ──────────────────────────────────────────
 
   private injectStyles(): void {
@@ -497,26 +523,56 @@ export class VisualPanel {
         top: 45%;
         transform: translateY(-50%);
         z-index: 11;
-        width: 28px;
-        height: 64px;
+        width: 36px;
+        height: 80px;
         background: rgba(5, 8, 16, 0.7);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(196, 164, 65, 0.12);
         border-left: none;
         border-radius: 0 8px 8px 0;
-        color: rgba(196, 164, 65, 0.6);
-        font-size: 14px;
+        color: rgba(196, 164, 65, 0.55);
         cursor: pointer;
         font-family: 'Cormorant Garamond', serif;
-        transition: background 0.2s, color 0.2s;
+        transition: width 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
         padding: 0;
-        line-height: 64px;
-        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
       }
       #visual-toggle:hover {
+        width: 42px;
         background: rgba(5, 8, 16, 0.85);
         color: rgba(196, 164, 65, 0.9);
+        box-shadow: 2px 0 16px rgba(196, 164, 65, 0.08);
+      }
+      .visual-toggle-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .visual-toggle-icon svg {
+        opacity: 0.65;
+        transition: opacity 0.2s;
+      }
+      #visual-toggle:hover .visual-toggle-icon svg {
+        opacity: 1;
+      }
+      .visual-toggle-label {
+        font-size: 0.55rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-weight: 500;
+      }
+      @media (max-width: 768px) {
+        .visual-toggle-label {
+          display: none;
+        }
+        #visual-toggle {
+          height: 64px;
+        }
       }
 
       #visual-panel {
@@ -561,16 +617,23 @@ export class VisualPanel {
       }
 
       .visual-section {
-        padding: 12px 16px 8px;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid rgba(196, 164, 65, 0.06);
+      }
+
+      .visual-section:last-child {
+        border-bottom: none;
       }
 
       .visual-section-title {
-        font-size: 0.7rem;
-        font-weight: 500;
+        font-size: 0.72rem;
+        font-weight: 600;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.55);
+        color: rgba(196, 164, 65, 0.65);
         margin-bottom: 8px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
       }
 
       /* ── Vibe Tiles ─────────────────────────────── */

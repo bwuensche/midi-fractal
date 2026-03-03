@@ -82,18 +82,32 @@ export class SongBrowser {
   private render(): void {
     this.gridEl.innerHTML = '';
 
-    // New composition card
+    // New composition card (solid border, icon + label)
     const newCard = document.createElement('div');
-    newCard.className = 'browser-card new-card';
-    newCard.textContent = '+ New Composition';
+    newCard.className = 'browser-card action-card';
+    const newIcon = document.createElement('span');
+    newIcon.className = 'action-card-icon';
+    newIcon.textContent = '+';
+    newCard.appendChild(newIcon);
+    const newLabel = document.createElement('span');
+    newLabel.className = 'action-card-label';
+    newLabel.textContent = 'New Composition';
+    newCard.appendChild(newLabel);
     newCard.addEventListener('click', () => this.callbacks.onNew());
     this.gridEl.appendChild(newCard);
 
     // Surprise Me card
     if (this.callbacks.onQuickStart) {
       const qsCard = document.createElement('div');
-      qsCard.className = 'browser-card new-card qs-card';
-      qsCard.innerHTML = '<span class="qs-card-icon">\u2728</span> Surprise Me';
+      qsCard.className = 'browser-card action-card';
+      const qsIcon = document.createElement('span');
+      qsIcon.className = 'action-card-icon';
+      qsIcon.textContent = '\u2728';
+      qsCard.appendChild(qsIcon);
+      const qsLabel = document.createElement('span');
+      qsLabel.className = 'action-card-label';
+      qsLabel.textContent = 'Surprise Me';
+      qsCard.appendChild(qsLabel);
       qsCard.addEventListener('click', () => this.callbacks.onQuickStart!());
       this.gridEl.appendChild(qsCard);
     }
@@ -115,14 +129,26 @@ export class SongBrowser {
 
       const meta = document.createElement('div');
       meta.className = 'browser-card-meta';
-      meta.textContent = `${comp.key.root} ${comp.key.mode} \u00b7 ${comp.tempo} bpm \u00b7 ${comp.trackCount} tracks`;
+      // Badge-style pills
+      const keyBadge = document.createElement('span');
+      keyBadge.className = 'browser-card-badge';
+      keyBadge.textContent = `${comp.key.root} ${comp.key.mode}`;
+      meta.appendChild(keyBadge);
+      const tempoBadge = document.createElement('span');
+      tempoBadge.className = 'browser-card-badge';
+      tempoBadge.textContent = `${comp.tempo} bpm`;
+      meta.appendChild(tempoBadge);
+      const trackBadge = document.createElement('span');
+      trackBadge.className = 'browser-card-badge';
+      trackBadge.textContent = `${comp.trackCount} tracks`;
+      meta.appendChild(trackBadge);
       card.appendChild(meta);
 
       const actions = document.createElement('div');
       actions.className = 'browser-card-actions';
 
       const loadBtn = document.createElement('button');
-      loadBtn.className = 'editor-btn small primary';
+      loadBtn.className = 'editor-btn small primary browser-card-load';
       loadBtn.textContent = 'Load';
       loadBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -131,18 +157,21 @@ export class SongBrowser {
       actions.appendChild(loadBtn);
 
       const deleteBtn = document.createElement('button');
-      deleteBtn.className = 'editor-btn small danger';
-      deleteBtn.textContent = 'Delete';
+      deleteBtn.className = 'browser-card-delete';
+      deleteBtn.innerHTML = '\u00D7'; // × symbol
+      deleteBtn.title = 'Delete composition';
       let confirmTimer: ReturnType<typeof setTimeout> | null = null;
       deleteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (deleteBtn.textContent === 'Sure?') {
+        if (deleteBtn.classList.contains('confirm')) {
           this.callbacks.onDelete(comp.name);
           if (confirmTimer) clearTimeout(confirmTimer);
         } else {
-          deleteBtn.textContent = 'Sure?';
+          deleteBtn.innerHTML = '?';
+          deleteBtn.classList.add('confirm');
           confirmTimer = setTimeout(() => {
-            deleteBtn.textContent = 'Delete';
+            deleteBtn.innerHTML = '\u00D7';
+            deleteBtn.classList.remove('confirm');
             confirmTimer = null;
           }, 3000);
         }
