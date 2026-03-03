@@ -117,7 +117,9 @@ export class ParticleSystem {
     // If we fell back on the first texture, redo the second
     if (!this.hasFloatTexture && this.textures.length === 2) {
       const secondTex = this.textures[1];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[1]);
       gl.bindTexture(gl.TEXTURE_2D, secondTex);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, secondTex, 0);
       const status2 = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
       if (status2 !== gl.FRAMEBUFFER_COMPLETE) {
         const data = new Uint8Array(texWidth * texHeight * 4);

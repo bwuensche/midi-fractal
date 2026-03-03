@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync } from 'fs';
-import { join, dirname } from 'path';
+import { join, dirname, basename } from 'path';
 import { fileURLToPath } from 'url';
 import type {
   Composition,
@@ -91,6 +91,9 @@ export class CompositionState extends EventEmitter {
       action,
       details,
     });
+    if (this.composition.history.length > 100) {
+      this.composition.history = this.composition.history.slice(-100);
+    }
   }
 
   private emitChange(): void {
@@ -113,6 +116,9 @@ export class CompositionState extends EventEmitter {
     this.currentTheme = 'auto';
     this.logAction('new_composition', 'Created new empty composition');
     this.emitChange();
+    this.emit('blueprint_change', null);
+    this.emit('camera_path_change', null);
+    this.emit('layer_setup_change', null);
   }
 
   setTitle(title: string): void {
@@ -224,24 +230,40 @@ export class CompositionState extends EventEmitter {
   }
 
   saveComposition(name: string): void {
+    const safeName = basename(name).replace(/\.\./g, '');
+    if (!safeName) throw new Error('Invalid composition name');
     this.composition.metadata.title = name;
-    const filePath = join(COMPOSITIONS_DIR, name + '.json');
+    const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
     writeFileSync(filePath, JSON.stringify(this.composition, null, 2));
     this.logAction('save_composition', `Saved composition as "${name}"`);
     this.emitChange();
   }
 
   loadComposition(name: string): void {
-    const filePath = join(COMPOSITIONS_DIR, name + '.json');
+    const safeName = basename(name).replace(/\.\./g, '');
+    if (!safeName) throw new Error('Invalid composition name');
+    const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
     const data = readFileSync(filePath, 'utf-8');
     this.composition = JSON.parse(data) as Composition;
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    this.visualizationMode = this.composition.visualizationMode ?? 'julia';
+    this.currentTheme = (this.composition as any).theme ?? 'auto';
+    if (this.composition.blueprint) this.emit('blueprint_change', this.composition.blueprint);
+    if (this.composition.cameraPath) this.emit('camera_path_change', this.composition.cameraPath);
+    if (this.composition.layerSetup) this.emit('layer_setup_change', this.composition.layerSetup);
     this.logAction('load_composition', `Loaded composition "${name}"`);
     this.emitChange();
   }
 
   deleteComposition(name: string): void {
-    const filePath = join(COMPOSITIONS_DIR, name + '.json');
-    unlinkSync(filePath);
+    const safeName = basename(name).replace(/\.\./g, '');
+    if (!safeName) throw new Error('Invalid composition name');
+    const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
+    try {
+      unlinkSync(filePath);
+    } catch (err) {
+      throw new Error(`Failed to delete composition "${name}": ${(err as Error).message}`);
+    }
   }
 
   listCompositions(): SavedCompositionInfo[] {
@@ -424,7 +446,9 @@ export class CompositionState extends EventEmitter {
 
   setTheme(themeId: string): void {
     this.currentTheme = themeId;
+    (this.composition as any).theme = themeId;
     this.logAction('set_theme', `Set visual theme to "${themeId}"`);
+    this.saveToDisk();
     this.emit('theme_change', themeId);
   }
 

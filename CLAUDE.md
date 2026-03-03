@@ -53,9 +53,9 @@ Vite-built SPA with four main subsystems:
 
 Each instrument has a distinct sonic character and effect chain. Choose instruments deliberately to shape both audio and visuals — instrument selection drives auto-theme detection.
 
-## Visualization Modes (7 modes)
+## Visualization Modes (9 modes)
 
-The renderer supports 7 visualization modes, each creating a distinct visual aesthetic. Set via `set_visualization_mode` MCP tool or cycled via the UI button. Mode persists in `Composition.visualizationMode`.
+The renderer supports 9 visualization modes, each creating a distinct visual aesthetic. Set via `set_visualization_mode` MCP tool or cycled via the UI button. Mode persists in `Composition.visualizationMode`.
 
 | Mode | Visual Character | juliaC Role | Category |
 |------|-----------------|-------------|----------|
@@ -66,6 +66,8 @@ The renderer supports 7 visualization modes, each creating a distinct visual aes
 | `flow-field` | Wind-map streamlines using curl noise (Starry Night aesthetic) | Flow direction bias | generative |
 | `kaleidoscope` | Radial mandala symmetry with angular folding | Source texture warp amount | generative |
 | `reaction-diffusion` | Living organic patterns via Gray-Scott simulation (FBO) | Feed/kill rates (f, k) | simulation |
+| `constellation` | Starfield with nebula clouds, twinkling stars, and constellation lines | Camera orbit angle | generative |
+| `eq-landscape` | Parallax mountain range silhouettes with horizon glow and EQ bars | Audio-reactive ridge modulation | generative |
 
 **Architecture**: All modes share the same 18-uniform interface (palette, audio reactivity, juliaC, etc.) and integrate seamlessly with the mapper, themes, and audio analysis. The renderer lazily compiles shader programs on first use. Reaction-diffusion uses two FBO textures for ping-pong simulation passes.
 
@@ -200,7 +202,7 @@ Original fields (`bass`, `mid`, `high`, `rms`, `peak`, `isBeat`, `beatStrength`,
 Emotional intent vocabulary and harmonic tension tracking for blueprint-driven composition.
 
 ### Types
-- `EmotionalIntent`: `'yearning' | 'triumph' | 'melancholy' | 'urgency' | 'serenity' | 'playful' | 'ominous' | 'ecstatic' | 'intimate' | 'majestic'`
+- `EmotionalIntent`: `'yearning' | 'triumphant' | 'melancholy' | 'playful' | 'mysterious' | 'resolving' | 'building' | 'serene' | 'urgent' | 'contemplative'`
 - `PhraseSpec`: `{ id, startBeat, endBeat, intent, tensionArc, targetResolution?, breathAfter? }`
 - `CompositionBlueprint.phrases?: PhraseSpec[]`
 
@@ -590,7 +592,7 @@ Slide-out panel on the left edge (mirrors mixer panel on right). Toggle button: 
 | Section | Controls | Behavior |
 |---------|----------|----------|
 | **Theme** | Grid of 28px circular swatches (conic-gradient from palette colors) + "Auto" | Sends `set_theme` to server, mapper applies theme |
-| **Mode** | 7 pill buttons (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, RD) | Sends `set_visualization_mode` to server |
+| **Mode** | 9 pill buttons (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, RD, Constellation, EQ) | Sends `set_visualization_mode` to server |
 | **Mood** | 5 presets: Clean, Cinematic, Dreamy, Intense, Reactive | Calls `mapper.setMoodPreset()` — overrides post-process params |
 | **Audio Reactivity** | Slider 0-100% | Calls `mapper.setAudioReactivityScale()` — scales all audio-reactive effects |
 

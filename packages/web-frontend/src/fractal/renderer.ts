@@ -151,6 +151,9 @@ export class FractalRenderer {
       case 'reaction-diffusion': return rdRenderSrc;
       case 'constellation': return constellationSrc;
       case 'eq-landscape': return eqLandscapeSrc;
+      default:
+        console.warn(`Unknown visualization mode: ${mode}, falling back to julia`);
+        return juliaSrc;
     }
   }
 
@@ -365,7 +368,10 @@ export class FractalRenderer {
     }
     this.rdFBOs = [];
     this.rdTextures = [];
-    this.rdSimProgram = null;
+    if (this.rdSimProgram) {
+      gl.deleteProgram(this.rdSimProgram.program);
+      this.rdSimProgram = null;
+    }
     this.rdPingPong = 0;
     this.rdInitialized = false;
   }
@@ -446,7 +452,10 @@ export class FractalRenderer {
       gl.deleteTexture(this.postTexture);
       this.postTexture = null;
     }
-    this.postProgram = null;
+    if (this.postProgram) {
+      gl.deleteProgram(this.postProgram.program);
+      this.postProgram = null;
+    }
     this.postInitialized = false;
   }
 
@@ -1120,6 +1129,7 @@ export class FractalRenderer {
     // Simulation passes (4 per frame)
     const simProgram = this.rdSimProgram!;
     gl.useProgram(simProgram.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
     this.setCommonUniforms(simProgram);
 
     for (let i = 0; i < 4; i++) {
@@ -1191,6 +1201,15 @@ export class FractalRenderer {
     this.cleanupFeedback();
     this.cleanupLayerCompositing();
     this.cleanupPostProcessing();
+    const gl = this.gl;
+    for (const prog of this.programs.values()) {
+      gl.deleteProgram(prog.program);
+    }
+    this.programs.clear();
+    if (this.vertexBuffer) {
+      gl.deleteBuffer(this.vertexBuffer);
+      this.vertexBuffer = null;
+    }
     window.removeEventListener('resize', this.resizeListener);
   }
 }

@@ -487,7 +487,9 @@ export class VisualPanel {
   // ── Style Injection ──────────────────────────────────────────
 
   private injectStyles(): void {
+    if (document.getElementById('midi-fractal-visual-panel-style')) return;
     const style = document.createElement('style');
+    style.id = 'midi-fractal-visual-panel-style';
     style.textContent = `
       #visual-toggle {
         position: fixed;

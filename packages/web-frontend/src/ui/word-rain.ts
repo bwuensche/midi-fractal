@@ -117,7 +117,7 @@ export class WordRain {
       if (removed) return;
       removed = true;
       el.remove();
-      this.activeCount--;
+      this.activeCount = Math.max(0, this.activeCount - 1);
     });
 
     // Safety: remove after max duration
@@ -127,7 +127,7 @@ export class WordRain {
       if (el.parentNode) {
         el.remove();
       }
-      this.activeCount--;
+      this.activeCount = Math.max(0, this.activeCount - 1);
     }, (duration + 0.5) * 1000);
   }
 

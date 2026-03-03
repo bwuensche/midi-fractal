@@ -112,7 +112,7 @@ export function registerNoteTools(
     'Get MIDI pitches for a scale. Modes: major, minor, harmonicMinor, melodicMinor, dorian, mixolydian, pentatonicMajor, pentatonicMinor, blues.',
     {
       root: z.string().describe('Root note name (C, F#, Bb, etc.)'),
-      mode: z.string().describe('Scale mode (major, minor, harmonicMinor, dorian, pentatonicMinor, blues, etc.)'),
+      mode: z.enum(['major', 'minor', 'harmonicMinor', 'melodicMinor', 'dorian', 'mixolydian', 'pentatonicMajor', 'pentatonicMinor', 'blues']).describe('Scale mode'),
       octave: z.number().int().min(0).max(9).optional().describe('Octave, default 4'),
     },
     async (args: { root: string; mode: string; octave?: number }) => {

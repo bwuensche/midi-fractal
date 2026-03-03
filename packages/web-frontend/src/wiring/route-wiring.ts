@@ -155,13 +155,15 @@ export function wireRoutes(ctx: AppContext): void {
 
   router.onChange((route) => switchPage(route));
 
-  // Load shared composition from URL if present
+  // Load shared composition from URL if present (one-shot: only on first connection)
   const sharedComp = router.getQueryParams().composition;
   if (sharedComp) {
+    let sharedCompLoaded = false;
     try {
       const composition = decompressComposition(sharedComp);
       state.onConnectionChange((connected) => {
-        if (connected && sharedComp) {
+        if (connected && !sharedCompLoaded) {
+          sharedCompLoaded = true;
           const name = `shared-${Date.now()}`;
           state.send({ type: 'save_composition', name });
           setTimeout(() => loadCompositionIntoApp(composition), 100);

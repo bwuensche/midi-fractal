@@ -14,8 +14,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock fs before importing state
 const mockWriteFileSync = vi.fn();
+const mockReadFileSync = vi.fn((): string => { throw new Error('ENOENT'); });
 vi.mock('fs', () => ({
-  readFileSync: vi.fn(() => { throw new Error('ENOENT'); }),
+  readFileSync: mockReadFileSync,
   writeFileSync: mockWriteFileSync,
   mkdirSync: vi.fn(),
   unlinkSync: vi.fn(),
@@ -330,5 +331,151 @@ describe('safeSend pattern (regression)', () => {
 
     // Should not throw even when send() throws
     expect(() => safeSend(mockWs, '{"type":"test"}')).not.toThrow();
+  });
+});
+
+// ── Path traversal prevention ─────────────────────────────────
+
+describe('Path traversal prevention (regression)', () => {
+  it('saveComposition sanitizes directory traversal in name', () => {
+    const state = new CompositionState();
+    state.createTrack('Piano', 'piano');
+    mockWriteFileSync.mockClear();
+
+    // Should not throw — basename strips directory components
+    expect(() => state.saveComposition('../../etc/passwd')).not.toThrow();
+
+    // The composition file write should use the sanitized filename
+    // First call is the composition save, second is the state file save (via emitChange)
+    expect(mockWriteFileSync).toHaveBeenCalled();
+    // Find the call that writes a .json file (composition save, not state save)
+    const compSaveCall = mockWriteFileSync.mock.calls.find(
+      (call: any[]) => (call[0] as string).endsWith('passwd.json')
+    );
+    expect(compSaveCall).toBeDefined();
+    const filePath = compSaveCall![0] as string;
+    // Should NOT contain directory traversal
+    expect(filePath).not.toContain('..');
+  });
+
+  it('saveComposition rejects empty name after sanitization', () => {
+    const state = new CompositionState();
+    expect(() => state.saveComposition('')).toThrow('Invalid composition name');
+  });
+
+  it('deleteComposition rejects empty name after sanitization', () => {
+    const state = new CompositionState();
+    expect(() => state.deleteComposition('')).toThrow('Invalid composition name');
+  });
+});
+
+// ── History array cap ──────────────────────────────────────────
+
+describe('History array cap (regression)', () => {
+  it('caps history at 100 entries', () => {
+    const state = new CompositionState();
+    // Each createTrack call adds a history entry via logAction
+    for (let i = 0; i < 120; i++) {
+      state.createTrack(`Track ${i}`, 'piano');
+    }
+    // Initial resetComposition adds 1, then 120 createTrack entries = 121 total
+    // Should be capped at 100
+    const history = state.getHistory();
+    expect(history.length).toBeLessThanOrEqual(100);
+  });
+});
+
+// ── setTheme persistence ───────────────────────────────────────
+
+describe('setTheme persistence (regression)', () => {
+  it('setTheme triggers saveToDisk', () => {
+    const state = new CompositionState();
+    mockWriteFileSync.mockClear();
+
+    state.setTheme('neon-electric');
+
+    // Should have saved to disk
+    expect(mockWriteFileSync).toHaveBeenCalled();
+  });
+
+  it('setTheme stores theme on composition', () => {
+    const state = new CompositionState();
+    state.setTheme('warm-jazz');
+
+    const comp = state.getComposition();
+    expect((comp as any).theme).toBe('warm-jazz');
+  });
+});
+
+// ── resetComposition emits clear events ─────────────────────────
+
+describe('resetComposition clear events (regression)', () => {
+  it('emits blueprint_change with null on reset', () => {
+    const state = new CompositionState();
+    const blueprintCb = vi.fn();
+    state.on('blueprint_change', blueprintCb);
+
+    state.resetComposition();
+
+    expect(blueprintCb).toHaveBeenCalledWith(null);
+  });
+
+  it('emits camera_path_change with null on reset', () => {
+    const state = new CompositionState();
+    const cameraCb = vi.fn();
+    state.on('camera_path_change', cameraCb);
+
+    state.resetComposition();
+
+    expect(cameraCb).toHaveBeenCalledWith(null);
+  });
+
+  it('emits layer_setup_change with null on reset', () => {
+    const state = new CompositionState();
+    const layerCb = vi.fn();
+    state.on('layer_setup_change', layerCb);
+
+    state.resetComposition();
+
+    expect(layerCb).toHaveBeenCalledWith(null);
+  });
+});
+
+// ── loadComposition state restoration ───────────────────────────
+
+describe('loadComposition state restoration (regression)', () => {
+  it('initializes visuals if missing from loaded composition', () => {
+    const state = new CompositionState();
+
+    // Simulate a composition without visuals field — mock the next readFileSync call
+    const compWithoutVisuals = {
+      metadata: { title: 'Test', tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+      tracks: [],
+      visuals: undefined,
+      history: [],
+    };
+    mockReadFileSync.mockReturnValueOnce(JSON.stringify(compWithoutVisuals));
+    state.loadComposition('test-comp');
+
+    const comp = state.getComposition();
+    expect(comp.visuals).toBeDefined();
+    expect(comp.visuals!.avatars).toEqual([]);
+    expect(comp.visuals!.fractalInfluences).toEqual([]);
+  });
+
+  it('restores visualizationMode from loaded composition', () => {
+    const state = new CompositionState();
+
+    const compWithMode = {
+      metadata: { title: 'Test', tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+      tracks: [],
+      visuals: { avatars: [], fractalInfluences: [] },
+      visualizationMode: 'voronoi',
+      history: [],
+    };
+    mockReadFileSync.mockReturnValueOnce(JSON.stringify(compWithMode));
+    state.loadComposition('test-comp');
+
+    expect(state.getVisualizationMode()).toBe('voronoi');
   });
 });

@@ -26,6 +26,7 @@ export class MomentCapture {
 
   constructor() {
     this.injectStyles();
+    window.addEventListener('beforeunload', () => this.destroy());
   }
 
   /** Assign the fractal canvas for capture stream. */

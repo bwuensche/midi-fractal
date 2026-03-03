@@ -43,6 +43,7 @@ export function registerVisualTools(
         const presetData = AVATAR_PRESETS.get(args.preset);
         if (!presetData) {
           return {
+            isError: true,
             content: [{ type: 'text' as const, text: JSON.stringify({ error: `Unknown preset "${args.preset}". Use list_avatar_presets to see available options.` }) }],
           };
         }
@@ -54,6 +55,7 @@ export function registerVisualTools(
 
       if (!svg) {
         return {
+          isError: true,
           content: [{ type: 'text' as const, text: JSON.stringify({ error: 'Either "preset" or "svgContent" must be provided.' }) }],
         };
       }

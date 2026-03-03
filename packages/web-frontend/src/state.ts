@@ -152,44 +152,54 @@ export class StateManager {
     if (idx >= 0) this.stateListeners.splice(idx, 1);
   }
 
-  onPlaybackCommand(cb: PlaybackCommandCallback) {
+  onPlaybackCommand(cb: PlaybackCommandCallback): () => void {
     this.playbackListeners.push(cb);
+    return () => { const i = this.playbackListeners.indexOf(cb); if (i >= 0) this.playbackListeners.splice(i, 1); };
   }
 
-  onConnectionChange(cb: ConnectionCallback) {
+  onConnectionChange(cb: ConnectionCallback): () => void {
     this.connectionListeners.push(cb);
+    return () => { const i = this.connectionListeners.indexOf(cb); if (i >= 0) this.connectionListeners.splice(i, 1); };
   }
 
-  onCompositionList(cb: (list: SavedCompositionInfo[]) => void) {
+  onCompositionList(cb: (list: SavedCompositionInfo[]) => void): () => void {
     this.compositionListListeners.push(cb);
+    return () => { const i = this.compositionListListeners.indexOf(cb); if (i >= 0) this.compositionListListeners.splice(i, 1); };
   }
 
-  onAgentVisualsUpdate(cb: AgentVisualsCallback) {
+  onAgentVisualsUpdate(cb: AgentVisualsCallback): () => void {
     this.agentVisualsListeners.push(cb);
+    return () => { const i = this.agentVisualsListeners.indexOf(cb); if (i >= 0) this.agentVisualsListeners.splice(i, 1); };
   }
 
-  onThemeUpdate(cb: (themeId: string) => void) {
+  onThemeUpdate(cb: (themeId: string) => void): () => void {
     this.themeListeners.push(cb);
+    return () => { const i = this.themeListeners.indexOf(cb); if (i >= 0) this.themeListeners.splice(i, 1); };
   }
 
-  onVisualizationModeUpdate(cb: (mode: VisualizationType) => void) {
+  onVisualizationModeUpdate(cb: (mode: VisualizationType) => void): () => void {
     this.visualizationModeListeners.push(cb);
+    return () => { const i = this.visualizationModeListeners.indexOf(cb); if (i >= 0) this.visualizationModeListeners.splice(i, 1); };
   }
 
-  onBlueprintUpdate(cb: BlueprintCallback) {
+  onBlueprintUpdate(cb: BlueprintCallback): () => void {
     this.blueprintListeners.push(cb);
+    return () => { const i = this.blueprintListeners.indexOf(cb); if (i >= 0) this.blueprintListeners.splice(i, 1); };
   }
 
-  onCameraPathUpdate(cb: CameraPathCallback) {
+  onCameraPathUpdate(cb: CameraPathCallback): () => void {
     this.cameraPathListeners.push(cb);
+    return () => { const i = this.cameraPathListeners.indexOf(cb); if (i >= 0) this.cameraPathListeners.splice(i, 1); };
   }
 
-  onLayerSetupUpdate(cb: LayerSetupCallback) {
+  onLayerSetupUpdate(cb: LayerSetupCallback): () => void {
     this.layerSetupListeners.push(cb);
+    return () => { const i = this.layerSetupListeners.indexOf(cb); if (i >= 0) this.layerSetupListeners.splice(i, 1); };
   }
 
-  onTransitionTrigger(cb: TransitionTriggerCallback) {
+  onTransitionTrigger(cb: TransitionTriggerCallback): () => void {
     this.transitionTriggerListeners.push(cb);
+    return () => { const i = this.transitionTriggerListeners.indexOf(cb); if (i >= 0) this.transitionTriggerListeners.splice(i, 1); };
   }
 
   send(msg: object): boolean {

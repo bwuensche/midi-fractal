@@ -334,12 +334,14 @@ export class JamSession {
 
       case 'participant_left':
         this.participants.delete(message.participantId);
-        // Remove any locks held by this participant
+        // Remove any locks held by this participant (collect first to avoid mutation during iteration)
+        const toDelete: string[] = [];
         for (const [trackId, lockerId] of this.lockedTracks) {
           if (lockerId === message.participantId) {
-            this.lockedTracks.delete(trackId);
+            toDelete.push(trackId);
           }
         }
+        toDelete.forEach(id => this.lockedTracks.delete(id));
         this.emitStateChange();
         break;
 

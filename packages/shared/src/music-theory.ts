@@ -212,7 +212,7 @@ export function applyMotifVariation(
 
 /**
  * Evaluate the energy level at a given beat using binary search + interpolation.
- * Returns 0 if the curve is empty or beat is before the first point.
+ * Returns 0 if the curve is empty. Returns the first point's energy if beat is before the first point.
  */
 export function getEnergyAtBeat(curve: EnergyPoint[], beat: number): number {
   if (curve.length === 0) return 0;

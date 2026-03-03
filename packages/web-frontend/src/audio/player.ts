@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
-import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from './instruments';
+import { createInstruments, createInstrument, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager, type ReverbPreset } from './effects';
 import { AutomationEngine } from './automation-engine';
 import { ExpressionEngine } from './expression-engine';
@@ -17,18 +17,18 @@ function midiToNoteName(pitch: number): string {
 }
 
 /** Safely parse Tone.Transport position string "bars:beats:sixteenths" to a beat number */
-function parsePositionToBeat(pos: string | number): number {
+function parsePositionToBeat(pos: string | number, beatsPerBar: number = 4): number {
   const str = String(pos);
   const parts = str.split(':');
   if (parts.length < 3) return 0;
   const bars = parseFloat(parts[0]) || 0;
   const beats = parseFloat(parts[1]) || 0;
   const sixteenths = parseFloat(parts[2]) || 0;
-  return bars * 4 + beats + sixteenths / 4;
+  return bars * beatsPerBar + beats + sixteenths / 4;
 }
 
 export class AudioPlayer {
-  private instruments: Map<InstrumentType, Instrument>;
+  private instruments: Map<string, Instrument>;
   private effects: EffectsManager;
   private automationEngine: AutomationEngine;
   private expressionEngine: ExpressionEngine;
@@ -45,7 +45,7 @@ export class AudioPlayer {
     this.effects = new EffectsManager();
     this.automationEngine = new AutomationEngine(this.effects);
     this.expressionEngine = new ExpressionEngine();
-    this.instruments = createInstruments();
+    this.instruments = new Map();
   }
 
   scheduleComposition(composition: Composition) {
@@ -60,16 +60,13 @@ export class AudioPlayer {
     this.effects = new EffectsManager();
     this.automationEngine = new AutomationEngine(this.effects);
 
-    // Build a map of instrument type -> trackId for effects routing
-    const trackIds = new Map<InstrumentType, string>();
+    // Create per-track instrument instances so tracks with the same type don't share a synth
+    this.instruments = new Map();
     for (const track of composition.tracks) {
-      // Use the first track of each instrument type for effects routing
-      if (!trackIds.has(track.instrument)) {
-        trackIds.set(track.instrument, track.id);
-      }
+      const instrument = createInstrument(track.instrument);
+      this.effects.connectInstrument(instrument, track.instrument, track.id);
+      this.instruments.set(track.id, instrument);
     }
-
-    this.instruments = createInstruments(this.effects, trackIds);
 
     // Apply track volume and mute settings
     for (const track of composition.tracks) {
@@ -86,7 +83,7 @@ export class AudioPlayer {
 
     for (const track of composition.tracks) {
       if (track.muted) continue;
-      const instrument = this.instruments.get(track.instrument);
+      const instrument = this.instruments.get(track.id);
       if (!instrument) continue;
 
       // Feed all track notes to the expression engine for phrase detection

@@ -40,7 +40,9 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   container.setAttribute('role', 'toolbar');
   container.setAttribute('aria-label', 'Playback and composition controls');
 
+  if (!document.getElementById('midi-fractal-controls-style')) {
   const style = document.createElement('style');
+  style.id = 'midi-fractal-controls-style';
   style.textContent = `
     :root {
       --akasha-gold: rgba(196, 164, 65, 1);
@@ -375,6 +377,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
   `;
   document.head.appendChild(style);
+  }
 
   // Start Audio button (needed for browser autoplay policy)
   const startBtn = document.createElement('button');

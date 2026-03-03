@@ -54,7 +54,7 @@ export class AudioAnalyzer {
     this.waveform = new Tone.Waveform(256);
     Tone.getDestination().connect(this.fft);
     Tone.getDestination().connect(this.waveform);
-    this.prevSpectrum = new Float32Array(FFT_SIZE);
+    this.prevSpectrum = new Float32Array(FFT_SIZE / 2);
   }
 
   analyze(): AudioAnalysis {
@@ -237,6 +237,12 @@ export class AudioAnalyzer {
   }
 
   dispose(): void {
+    try {
+      Tone.getDestination().disconnect(this.fft);
+      Tone.getDestination().disconnect(this.waveform);
+    } catch {
+      // Already disconnected
+    }
     this.fft.dispose();
     this.waveform.dispose();
   }

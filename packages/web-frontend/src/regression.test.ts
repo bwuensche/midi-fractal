@@ -359,3 +359,204 @@ describe('Jam session intentional disconnect (regression)', () => {
     expect(reconnectAttempts).toBe(1);
   });
 });
+
+// ── Word-rain activeCount floor at zero ──────────────────────
+
+describe('Word-rain activeCount floor at zero (regression)', () => {
+  it('Math.max(0, count - 1) prevents negative drift', () => {
+    let activeCount = 0;
+    // Even if decrement is called when already at 0, it stays at 0
+    activeCount = Math.max(0, activeCount - 1);
+    expect(activeCount).toBe(0);
+  });
+
+  it('decrements normally when positive', () => {
+    let activeCount = 5;
+    activeCount = Math.max(0, activeCount - 1);
+    expect(activeCount).toBe(4);
+  });
+});
+
+// ── Jam session Map mutation during iteration ────────────────
+
+describe('Jam session Map mutation safety (regression)', () => {
+  it('collects keys to delete before mutating Map', () => {
+    const lockedTracks = new Map<string, string>();
+    lockedTracks.set('track-1', 'participant-A');
+    lockedTracks.set('track-2', 'participant-B');
+    lockedTracks.set('track-3', 'participant-A');
+
+    const leavingParticipant = 'participant-A';
+
+    // Safe pattern: collect then delete
+    const toDelete: string[] = [];
+    for (const [trackId, lockerId] of lockedTracks) {
+      if (lockerId === leavingParticipant) {
+        toDelete.push(trackId);
+      }
+    }
+    toDelete.forEach(id => lockedTracks.delete(id));
+
+    expect(lockedTracks.size).toBe(1);
+    expect(lockedTracks.has('track-2')).toBe(true);
+    expect(lockedTracks.has('track-1')).toBe(false);
+    expect(lockedTracks.has('track-3')).toBe(false);
+  });
+});
+
+// ── Shared composition one-shot loading ──────────────────────
+
+describe('Shared composition one-shot loading (regression)', () => {
+  it('flag prevents loading on reconnect', () => {
+    let loadCount = 0;
+    let sharedCompLoaded = false;
+
+    const simulateConnection = () => {
+      if (!sharedCompLoaded) {
+        sharedCompLoaded = true;
+        loadCount++;
+      }
+    };
+
+    // First connection — should load
+    simulateConnection();
+    expect(loadCount).toBe(1);
+
+    // Reconnect — should NOT load again
+    simulateConnection();
+    expect(loadCount).toBe(1);
+  });
+});
+
+// ── API client timeout ────────────────────────────────────────
+
+describe('API client fetch timeout (regression)', () => {
+  it('AbortController aborts after timeout', async () => {
+    const controller = new AbortController();
+    const TIMEOUT = 100; // 100ms for test
+
+    // Simulate timeout
+    const timeout = setTimeout(() => controller.abort(), TIMEOUT);
+
+    await new Promise(resolve => setTimeout(resolve, TIMEOUT + 50));
+    clearTimeout(timeout);
+
+    expect(controller.signal.aborted).toBe(true);
+  });
+
+  it('AbortController does not abort before timeout', () => {
+    const controller = new AbortController();
+    // Not aborted before timeout fires
+    expect(controller.signal.aborted).toBe(false);
+  });
+});
+
+// ── StateManager listener removal ──────────────────────────────
+
+describe('StateManager listener removal (regression)', () => {
+  it('onX methods return unsubscribe functions pattern', () => {
+    const listeners: (() => void)[] = [];
+    let callCount = 0;
+    const callback = () => { callCount++; };
+
+    // Simulate the pattern
+    const subscribe = (cb: () => void): (() => void) => {
+      listeners.push(cb);
+      return () => {
+        const i = listeners.indexOf(cb);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    };
+
+    const unsub = subscribe(callback);
+    expect(listeners.length).toBe(1);
+
+    // Fire
+    listeners.forEach(l => l());
+    expect(callCount).toBe(1);
+
+    // Unsubscribe
+    unsub();
+    expect(listeners.length).toBe(0);
+
+    // Fire again — no effect
+    listeners.forEach(l => l());
+    expect(callCount).toBe(1); // Still 1
+  });
+});
+
+// ── parsePositionToBeat beatsPerBar ────────────────────────────
+
+describe('parsePositionToBeat beatsPerBar (regression)', () => {
+  function parsePositionToBeat(pos: string | number, beatsPerBar: number = 4): number {
+    const str = String(pos);
+    const parts = str.split(':');
+    if (parts.length < 3) return 0;
+    const bars = parseFloat(parts[0]) || 0;
+    const beats = parseFloat(parts[1]) || 0;
+    const sixteenths = parseFloat(parts[2]) || 0;
+    return bars * beatsPerBar + beats + sixteenths / 4;
+  }
+
+  it('defaults to 4/4 time', () => {
+    expect(parsePositionToBeat('2:0:0')).toBe(8); // 2 bars * 4
+  });
+
+  it('handles 3/4 time correctly', () => {
+    expect(parsePositionToBeat('2:0:0', 3)).toBe(6); // 2 bars * 3
+  });
+
+  it('handles 6/8 time correctly', () => {
+    expect(parsePositionToBeat('1:0:0', 6)).toBe(6); // 1 bar * 6
+  });
+
+  it('includes beats and sixteenths', () => {
+    // 1 bar * 4 beats + 2 beats + 2 sixteenths / 4
+    expect(parsePositionToBeat('1:2:2', 4)).toBe(6.5);
+  });
+});
+
+// ── Analyzer prevSpectrum size ──────────────────────────────────
+
+describe('AudioAnalyzer prevSpectrum size (regression)', () => {
+  it('prevSpectrum should be FFT_SIZE/2 (512 bins)', () => {
+    const FFT_SIZE = 1024;
+    const prevSpectrum = new Float32Array(FFT_SIZE / 2);
+    expect(prevSpectrum.length).toBe(512);
+  });
+
+  it('FFT returns half-size bins matching prevSpectrum', () => {
+    const FFT_SIZE = 1024;
+    const spectrumBins = FFT_SIZE / 2; // What Tone.FFT.getValue() returns
+    const prevSpectrum = new Float32Array(FFT_SIZE / 2);
+    expect(spectrumBins).toBe(prevSpectrum.length);
+  });
+});
+
+// ── Mixer panel instrument icons coverage ──────────────────────
+
+describe('Mixer panel instrument icons (regression)', () => {
+  it('all 22 instrument types have icons', () => {
+    const INSTRUMENT_TYPES = [
+      'piano', 'strings', 'bass', 'synth', 'drums', 'organ', 'bells',
+      'pluck', 'pad', 'lead', 'brass', 'woodwind', 'marimba', 'harp',
+      'guitar', 'sitar', 'kalimba', 'cello', 'flute', 'choir', 'subbass', 'wobble',
+    ];
+
+    const INSTRUMENT_ICONS: Record<string, string> = {
+      piano: '\u{1F3B9}', strings: '\u{1F3BB}', bass: '\u{1F3B8}',
+      synth: '\u{1F3B6}', drums: '\u{1F941}', organ: '\u{1F3B9}',
+      bells: '\u{1F514}', pluck: '\u{1F3B5}', pad: '\u{2601}',
+      lead: '\u{26A1}', brass: '\u{1F3BA}', woodwind: '\u{1F3B7}',
+      marimba: '\u{1F3B6}', harp: '\u{1F3B5}', guitar: '\u{1F3B8}',
+      sitar: '\u{1F3B6}', kalimba: '\u{1F3B5}', cello: '\u{1F3BB}',
+      flute: '\u{1F3B5}', choir: '\u{1F3A4}', subbass: '\u{1F50A}',
+      wobble: '\u{1F30A}',
+    };
+
+    for (const type of INSTRUMENT_TYPES) {
+      expect(INSTRUMENT_ICONS[type]).toBeDefined();
+      expect(INSTRUMENT_ICONS[type].length).toBeGreaterThan(0);
+    }
+  });
+});

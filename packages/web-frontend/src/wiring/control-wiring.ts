@@ -74,7 +74,6 @@ export function wireControls(ctx: AppContext): void {
   });
 
   // ── B1: Conductor Wand — pointer listeners when active ──
-  let conductorActive = false;
   canvas.addEventListener('pointermove', (e) => {
     if (!mapper.isJuliaCOverrideActive()) return;
     const rect = canvas.getBoundingClientRect();

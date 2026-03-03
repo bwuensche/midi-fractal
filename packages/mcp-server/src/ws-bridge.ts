@@ -206,7 +206,11 @@ export class WebSocketBridge {
     const data = JSON.stringify(message);
     for (const client of this.wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
-        client.send(data);
+        try {
+          client.send(data);
+        } catch {
+          // Client disconnected during send
+        }
       }
     }
   }
