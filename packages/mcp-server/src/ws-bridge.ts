@@ -1,12 +1,23 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, TransitionTriggerMessage, CompositionBlueprint, CameraPath, LayerSetup, VisualizationType } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
+import { validateClientMessage } from './ws-validation.js';
+import {
+  WS_MAX_PAYLOAD,
+  WS_MAX_CONNECTIONS,
+  WS_RATE_LIMIT_PER_SEC,
+  WS_RATE_LIMIT_WINDOW_MS,
+  WS_HEARTBEAT_INTERVAL_MS,
+} from './tools/validation-constants.js';
 
 const WS_PORT = 9900;
 
 export class WebSocketBridge {
   private wss: WebSocketServer;
   private state: CompositionState;
+  private rateLimits = new Map<WebSocket, { count: number; resetTime: number }>();
+  private aliveClients = new WeakSet<WebSocket>();
+  private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
   private safeSend(ws: WebSocket, data: string): void {
     try {
@@ -18,11 +29,45 @@ export class WebSocketBridge {
     }
   }
 
+  private checkRateLimit(ws: WebSocket): boolean {
+    const now = Date.now();
+    let entry = this.rateLimits.get(ws);
+    if (!entry || now >= entry.resetTime) {
+      entry = { count: 0, resetTime: now + WS_RATE_LIMIT_WINDOW_MS };
+      this.rateLimits.set(ws, entry);
+    }
+    entry.count++;
+    if (entry.count > WS_RATE_LIMIT_PER_SEC) {
+      this.safeSend(ws, JSON.stringify({ type: 'error', message: 'Rate limit exceeded' }));
+      return false;
+    }
+    return true;
+  }
+
   constructor(state: CompositionState) {
     this.state = state;
-    this.wss = new WebSocketServer({ port: WS_PORT, maxPayload: 10 * 1024 * 1024 });
+    this.wss = new WebSocketServer({ port: WS_PORT, maxPayload: WS_MAX_PAYLOAD });
+
+    this.heartbeatInterval = setInterval(() => {
+      for (const client of this.wss.clients) {
+        if (!this.aliveClients.has(client)) {
+          client.terminate();
+          continue;
+        }
+        this.aliveClients.delete(client);
+        client.ping();
+      }
+    }, WS_HEARTBEAT_INTERVAL_MS);
 
     this.wss.on('connection', (ws) => {
+      if (this.wss.clients.size > WS_MAX_CONNECTIONS) {
+        ws.close(1013, 'Maximum connections exceeded');
+        return;
+      }
+
+      this.aliveClients.add(ws);
+      ws.on('pong', () => this.aliveClients.add(ws));
+
       // Send full state to newly connected client
       const msg: WSMessage = {
         type: 'state_update',
@@ -77,10 +122,20 @@ export class WebSocketBridge {
         this.safeSend(ws, JSON.stringify({ type: 'layer_setup_update', layerSetup } as LayerSetupUpdateMessage));
       }
 
+      ws.on('close', () => {
+        this.rateLimits.delete(ws);
+      });
+
       // Handle incoming messages from client
       ws.on('message', (data) => {
+        if (!this.checkRateLimit(ws)) return;
         try {
-          const message = JSON.parse(String(data)) as ClientMessage;
+          const raw = JSON.parse(String(data));
+          const message = validateClientMessage(raw);
+          if (!message) {
+            this.safeSend(ws, JSON.stringify({ type: 'error', message: 'Invalid message format or fields' }));
+            return;
+          }
           try {
             switch (message.type) {
               case 'save_composition':
@@ -241,5 +296,16 @@ export class WebSocketBridge {
       command,
     };
     this.broadcast(msg);
+  }
+
+  destroy(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+    for (const client of this.wss.clients) {
+      client.terminate();
+    }
+    this.rateLimits.clear();
   }
 }

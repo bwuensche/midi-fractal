@@ -1,4 +1,5 @@
 import type { AgentVisuals, CameraPath, Composition, CompositionBlueprint, LayerSetup, SavedCompositionInfo, VisualizationType, VisualTransitionType, WSMessage } from './types';
+import { validateWSMessage } from './ws-message-validation';
 
 export type StateUpdateCallback = (composition: Composition) => void;
 export type PlaybackCommandCallback = (command: 'play' | 'stop' | 'pause') => void;
@@ -10,11 +11,14 @@ export type LayerSetupCallback = (layerSetup: LayerSetup | null) => void;
 export type TransitionTriggerCallback = (transitionType: VisualTransitionType, duration?: number) => void;
 
 const MESSAGE_QUEUE_CAP = 50;
+const BASE_RECONNECT_MS = 1000;
+const MAX_RECONNECT_MS = 30000;
 
 export class StateManager {
   private ws: WebSocket | null = null;
   private composition: Composition | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempt = 0;
   private messageQueue: object[] = [];
 
   private stateCallback: StateUpdateCallback | null = null;
@@ -79,11 +83,17 @@ export class StateManager {
           clearTimeout(this.reconnectTimer);
           this.reconnectTimer = null;
         }
+        this.reconnectAttempt = 0;
       };
 
       this.ws.onmessage = (event) => {
         try {
-          const msg: WSMessage = JSON.parse(event.data);
+          const raw = JSON.parse(event.data);
+          const msg = validateWSMessage(raw);
+          if (!msg) {
+            console.warn('[state] Rejected invalid WS message:', raw?.type ?? 'unknown');
+            return;
+          }
           console.log('[state] Received:', msg.type);
           this.handleMessage(msg);
         } catch (err) {
@@ -108,10 +118,14 @@ export class StateManager {
 
   private scheduleReconnect() {
     if (this.reconnectTimer) return;
+    const delay = Math.min(BASE_RECONNECT_MS * Math.pow(2, this.reconnectAttempt), MAX_RECONNECT_MS);
+    const jitter = delay * (0.8 + Math.random() * 0.4); // +/-20% jitter
+    console.log(`[state] Reconnecting in ${Math.round(jitter)}ms (attempt ${this.reconnectAttempt + 1})`);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
+      this.reconnectAttempt++;
       this.connect();
-    }, 2000);
+    }, jitter);
   }
 
   private handleMessage(msg: WSMessage) {
@@ -242,6 +256,7 @@ export class StateManager {
 
   destroy() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectAttempt = 0;
     this.ws?.close();
     this.stateCallback = null;
     this.playbackListeners = [];

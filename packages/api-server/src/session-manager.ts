@@ -67,6 +67,21 @@ const PARTICIPANT_COLORS = [
 
 const MAX_PARTICIPANTS = 4;
 const CURSOR_THROTTLE_MS = 100; // 10Hz max
+const MAX_NAME_LENGTH = 50;
+const MAX_SESSION_ID_LENGTH = 20;
+const MAX_TRACK_ID_LENGTH = 200;
+const MAX_CHAT_LENGTH = 500;
+const MAX_CURSOR_BEAT = 10000;
+const MAX_COMPOSITION_SIZE = 2 * 1024 * 1024; // 2MB
+const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
+const SESSION_CLEANUP_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+const EDIT_RATE_LIMIT_PER_SEC = 30;
+const CHAT_RATE_LIMIT_PER_SEC = 5;
+const RATE_LIMIT_WINDOW_MS = 1000;
+
+const ALLOWED_TRACK_CHANGE_FIELDS = new Set([
+  'notes', 'expression', 'instrument', 'name', 'volume', 'muted'
+]);
 
 // ── Message Validation ───────────────────────────────────────
 
@@ -75,23 +90,34 @@ function validateMessage(data: unknown): JamClientMessage | null {
   const msg = data as Record<string, unknown>;
   switch (msg.type) {
     case 'create_session':
-      if (typeof msg.name !== 'string' || !msg.composition) return null;
+      if (typeof msg.name !== 'string' || msg.name.length < 1 || msg.name.length > MAX_NAME_LENGTH) return null;
+      if (!msg.composition || typeof msg.composition !== 'object') return null;
       return msg as unknown as JamClientMessage;
     case 'join_session':
-      if (typeof msg.sessionId !== 'string' || typeof msg.name !== 'string') return null;
+      if (typeof msg.sessionId !== 'string' || msg.sessionId.length < 1 || msg.sessionId.length > MAX_SESSION_ID_LENGTH) return null;
+      if (typeof msg.name !== 'string' || msg.name.length < 1 || msg.name.length > MAX_NAME_LENGTH) return null;
       return msg as unknown as JamClientMessage;
     case 'lock_track':
     case 'unlock_track':
-      if (typeof msg.trackId !== 'string') return null;
+      if (typeof msg.trackId !== 'string' || msg.trackId.length < 1 || msg.trackId.length > MAX_TRACK_ID_LENGTH) return null;
       return msg as unknown as JamClientMessage;
     case 'edit_track':
-      if (typeof msg.trackId !== 'string' || !msg.changes) return null;
+      if (typeof msg.trackId !== 'string' || msg.trackId.length < 1 || msg.trackId.length > MAX_TRACK_ID_LENGTH) return null;
+      if (!msg.changes || typeof msg.changes !== 'object' || Array.isArray(msg.changes)) return null;
+      // Whitelist allowed change fields
+      const changeKeys = Object.keys(msg.changes as object);
+      if (changeKeys.length === 0) return null;
+      for (const key of changeKeys) {
+        if (!ALLOWED_TRACK_CHANGE_FIELDS.has(key)) return null;
+      }
       return msg as unknown as JamClientMessage;
     case 'cursor_update':
-      if (typeof msg.beat !== 'number') return null;
+      if (typeof msg.beat !== 'number' || !Number.isFinite(msg.beat) || msg.beat < 0 || msg.beat > MAX_CURSOR_BEAT) return null;
+      if (msg.trackId !== null && typeof msg.trackId !== 'string') return null;
+      if (typeof msg.trackId === 'string' && msg.trackId.length > MAX_TRACK_ID_LENGTH) return null;
       return msg as unknown as JamClientMessage;
     case 'chat_message':
-      if (typeof msg.text !== 'string') return null;
+      if (typeof msg.text !== 'string' || msg.text.length < 1 || msg.text.length > MAX_CHAT_LENGTH) return null;
       return msg as unknown as JamClientMessage;
     case 'transport_command':
       if (!['play', 'pause', 'stop'].includes(msg.command as string)) return null;
@@ -104,7 +130,21 @@ function validateMessage(data: unknown): JamClientMessage | null {
 }
 
 // Export for testing
-export { validateMessage };
+export {
+  validateMessage,
+  ALLOWED_TRACK_CHANGE_FIELDS,
+  MAX_NAME_LENGTH,
+  MAX_SESSION_ID_LENGTH,
+  MAX_TRACK_ID_LENGTH,
+  MAX_CHAT_LENGTH,
+  MAX_CURSOR_BEAT,
+  MAX_COMPOSITION_SIZE,
+  SESSION_TTL_MS,
+  SESSION_CLEANUP_INTERVAL_MS,
+  EDIT_RATE_LIMIT_PER_SEC,
+  CHAT_RATE_LIMIT_PER_SEC,
+  RATE_LIMIT_WINDOW_MS,
+};
 
 // ── Session Manager ──────────────────────────────────────────
 
@@ -113,6 +153,10 @@ export class SessionManager {
   private participantToSession: Map<string, string> = new Map(); // participantId -> sessionId
   private wsToParticipant: Map<WebSocket, string> = new Map(); // ws -> participantId
   private cursorThrottles: Map<string, number> = new Map(); // participantId -> last cursor broadcast time
+  private editRateLimits = new Map<string, { count: number; resetTime: number }>();
+  private chatRateLimits = new Map<string, { count: number; resetTime: number }>();
+  private sessionLastActivity = new Map<string, number>();
+  private cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
   attachToServer(httpServer: Server): void {
     const wss = new WebSocketServer({
@@ -145,12 +189,23 @@ export class SessionManager {
       });
     });
 
+    this.cleanupInterval = setInterval(() => {
+      this.cleanupStaleSessions();
+    }, SESSION_CLEANUP_INTERVAL_MS);
+
     console.log('[session-manager] WebSocket jam server attached on /ws/jam');
   }
 
   // ── Message Handling ─────────────────────────────────────────
 
   private handleMessage(ws: WebSocket, message: JamClientMessage): void {
+    // Touch session activity for TTL
+    const pid = this.wsToParticipant.get(ws);
+    if (pid) {
+      const sid = this.participantToSession.get(pid);
+      if (sid) this.touchSession(sid);
+    }
+
     switch (message.type) {
       case 'create_session':
         this.handleCreateSession(ws, message.name, message.composition);
@@ -197,6 +252,13 @@ export class SessionManager {
       return;
     }
 
+    // Composition size cap
+    const compositionStr = JSON.stringify(composition);
+    if (compositionStr.length > MAX_COMPOSITION_SIZE) {
+      this.send(ws, { type: 'error', message: 'Composition too large (max 2MB)' });
+      return;
+    }
+
     const sessionId = this.generateSessionId();
     const participantId = crypto.randomUUID();
 
@@ -213,7 +275,7 @@ export class SessionManager {
     const session: JamSession = {
       id: sessionId,
       hostId: participantId,
-      composition: composition ? JSON.parse(JSON.stringify(composition)) : {},
+      composition: JSON.parse(compositionStr),
       participants: new Map([[participantId, participant]]),
       createdAt: new Date().toISOString(),
       maxParticipants: MAX_PARTICIPANTS,
@@ -222,6 +284,7 @@ export class SessionManager {
     this.sessions.set(sessionId, session);
     this.participantToSession.set(participantId, sessionId);
     this.wsToParticipant.set(ws, participantId);
+    this.touchSession(sessionId);
 
     this.send(ws, {
       type: 'session_created',
@@ -304,6 +367,8 @@ export class SessionManager {
       participant: { id: participantId, name, color: participant.color },
     });
 
+    this.touchSession(sessionId);
+
     console.log(`[session-manager] ${name} (${participantId}) joined session ${sessionId}`);
   }
 
@@ -344,6 +409,8 @@ export class SessionManager {
     this.participantToSession.delete(participantId);
     this.wsToParticipant.delete(ws);
     this.cursorThrottles.delete(participantId);
+    this.editRateLimits.delete(participantId);
+    this.chatRateLimits.delete(participantId);
 
     // Broadcast departure
     this.broadcastToAll(session, {
@@ -405,6 +472,11 @@ export class SessionManager {
   private handleEditTrack(ws: WebSocket, trackId: string, changes: any): void {
     const { session, participant } = this.getContext(ws);
     if (!session || !participant) return;
+
+    if (!this.checkMessageRateLimit(this.editRateLimits, participant.id, EDIT_RATE_LIMIT_PER_SEC)) {
+      this.send(ws, { type: 'error', message: 'Edit rate limit exceeded' });
+      return;
+    }
 
     // Verify participant holds the lock
     if (!participant.lockedTrackIds.has(trackId)) {
@@ -480,6 +552,11 @@ export class SessionManager {
   private handleChatMessage(ws: WebSocket, text: string): void {
     const { session, participant } = this.getContext(ws);
     if (!session || !participant) return;
+
+    if (!this.checkMessageRateLimit(this.chatRateLimits, participant.id, CHAT_RATE_LIMIT_PER_SEC)) {
+      this.send(ws, { type: 'error', message: 'Chat rate limit exceeded' });
+      return;
+    }
 
     if (!text || text.trim().length === 0) return;
 
@@ -561,6 +638,71 @@ export class SessionManager {
         p.ws.send(data);
       }
     }
+  }
+
+  private checkMessageRateLimit(
+    limits: Map<string, { count: number; resetTime: number }>,
+    id: string,
+    maxPerSec: number
+  ): boolean {
+    const now = Date.now();
+    let entry = limits.get(id);
+    if (!entry || now >= entry.resetTime) {
+      entry = { count: 0, resetTime: now + RATE_LIMIT_WINDOW_MS };
+      limits.set(id, entry);
+    }
+    entry.count++;
+    return entry.count <= maxPerSec;
+  }
+
+  private touchSession(sessionId: string): void {
+    this.sessionLastActivity.set(sessionId, Date.now());
+  }
+
+  private cleanupStaleSessions(): void {
+    const now = Date.now();
+    for (const [sessionId, lastActivity] of this.sessionLastActivity) {
+      if (now - lastActivity > SESSION_TTL_MS) {
+        const session = this.sessions.get(sessionId);
+        if (session) {
+          console.log(`[session-manager] Session ${sessionId} expired (TTL exceeded)`);
+          // Close all participant connections
+          for (const [, p] of session.participants) {
+            this.send(p.ws, { type: 'error', message: 'Session expired' });
+            p.ws.close();
+          }
+          // Clean up maps
+          for (const [, p] of session.participants) {
+            this.participantToSession.delete(p.id);
+            this.wsToParticipant.delete(p.ws);
+            this.cursorThrottles.delete(p.id);
+            this.editRateLimits.delete(p.id);
+            this.chatRateLimits.delete(p.id);
+          }
+          this.sessions.delete(sessionId);
+        }
+        this.sessionLastActivity.delete(sessionId);
+      }
+    }
+  }
+
+  destroy(): void {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
+    for (const [, session] of this.sessions) {
+      for (const [, p] of session.participants) {
+        p.ws.close();
+      }
+    }
+    this.sessions.clear();
+    this.participantToSession.clear();
+    this.wsToParticipant.clear();
+    this.cursorThrottles.clear();
+    this.editRateLimits.clear();
+    this.chatRateLimits.clear();
+    this.sessionLastActivity.clear();
   }
 
   private generateSessionId(): string {
