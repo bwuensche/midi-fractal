@@ -315,9 +315,9 @@ describe('generateShareUrl()', () => {
     expect(result.url).toContain('?c=');
   });
 
-  it('url ends with the hash', () => {
+  it('url ends with the viewer hash', () => {
     const result = generateShareUrl(makeMinimalComposition());
-    expect(result.url).toMatch(/#\/$/);
+    expect(result.url).toMatch(/#\/viewer$/);
   });
 
   it('returns { fallbackJson } for very large compositions', () => {

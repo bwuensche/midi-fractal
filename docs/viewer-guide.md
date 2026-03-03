@@ -219,7 +219,7 @@ The fractal renderer responds to actual audio output in real-time. Here's what d
 | **Mid energy** | Julia C oscillation speed (faster morphing) |
 | **High energy** | Color cycle shimmer |
 | **RMS (loudness)** | Iteration count boost (louder = more fractal detail) |
-| **Beat detection** | Sharp zoom kick with exponential decay |
+| **Beat detection** | Satisfying zoom punch with exponential decay |
 | **Spectral centroid** | Color shift modulation |
 | **8 bark-scale bands** | Per-frequency particle forces |
 | **Harmonic tension** | Julia orbit widening, vignette tightening, chromatic aberration |
@@ -228,20 +228,22 @@ The fractal renderer responds to actual audio output in real-time. Here's what d
 
 ## GPU Particles
 
-When notes play, instrument-specific particles spawn and react to the audio:
+When notes play, instrument-specific particles spawn and react to the audio. Each of the 22 instruments has its own color, shape, and physics behavior. There are 4 particle shapes: **circle**, **diamond**, **star**, and **spark**.
 
-| Instrument | Particle Style |
-|-----------|---------------|
-| Piano | Crystalline white-gold diamonds |
-| Strings | Flowing purple trails |
-| Bass | Heavy deep-blue bursts |
-| Synth | Electric cyan-green sparks |
-| Drums | Explosive orange-red bursts |
-| Bells | Twinkling silver stars |
-| Pad | Soft purple-pink clouds |
-| Lead | Bright yellow trails |
-| Choir | Rose-gold clouds with zero gravity |
-| Flute | Floating silver-blue sparks |
+| Instrument | Particle Style | Physics |
+|-----------|---------------|---------|
+| Piano | Gold diamonds | Moderate gravity |
+| Strings | Purple circles | Zero gravity (floating) |
+| Bass | Deep blue circles | Heavy gravity (falls fast) |
+| Synth | Cyan-green sparks | Low gravity |
+| Drums | Orange-red sparks | Moderate gravity |
+| Bells | Silver stars | Slight upward drift |
+| Pad | Purple-pink circles | Zero gravity (cloud-like) |
+| Lead | Bright yellow sparks | Long trails |
+| Choir | Rose-gold circles | Zero gravity, long trails |
+| Flute | Silver-blue stars | Slight upward drift |
+
+All 22 instruments have distinct particle styles. Bass and drums particles fall with weight, while pad, choir, and strings float weightlessly. Bells and flute drift gently upward.
 
 16,384 GPU-simulated particles with audio-reactive forces: bass creates gravity toward the center, mid-frequencies add curl noise turbulence, and beats trigger radial burst impulses.
 
@@ -251,7 +253,7 @@ When notes play, instrument-specific particles spawn and react to the audio:
 
 The viewer applies cinematic post-processing to the fractal:
 
-1. **Multi-pass Kawase bloom** — soft glow that intensifies with energy
+1. **4-level weighted Kawase bloom** — tight glow to ultra-wide atmospheric halo, intensifies with energy
 2. **Motion trails** — dreamy persistence at low energy, crisp at high energy
 3. **ACES tone mapping** — filmic response curve for natural HDR
 4. **Anamorphic streak** — horizontal light flares at high energy
@@ -338,7 +340,7 @@ Click the **Share** button (link/chain icon) in the controls bar to generate a U
 
 1. The composition is stripped of non-essential data (history), then compressed with deflate and base64url-encoded
 2. The compressed data is appended as a `?c=` query parameter
-3. Anyone who opens the URL will automatically load the composition
+3. Anyone who opens the URL will automatically load the composition in the viewer (`#/viewer`)
 
 ### Fallback for Large Compositions
 
@@ -404,7 +406,7 @@ A floating label follows the cursor showing the current note name (e.g., "C4", "
 
 ### Visuals
 
-Theremin notes emit particles through the same particle system as regular playback, using the theremin's assigned instrument type. Notes are routed to the note emitter for instrument-specific particle styles.
+Theremin notes emit particles through the same particle system as regular playback, using the theremin's assigned instrument type for accurate color, shape, and physics. Notes are routed to the note emitter for instrument-specific particle styles.
 
 ---
 
@@ -534,7 +536,7 @@ A rolling 15-second video buffer that lets you save beautiful moments as they ha
 
 1. Click the **REC** button to start recording. The button turns red and the dot pulses to indicate active capture
 2. The **Save** button next to it shows the current buffer duration (e.g., "Save 12s"), updating every second
-3. When you see something beautiful, click **Save** to download the last 15 seconds as a video file
+3. When you see something beautiful, click **Save** to download the last 15 seconds as a video file. You can save while recording is active, or stop recording first and then save -- the Save button remains available as long as there are recorded chunks in the buffer
 4. Click **REC** again to stop recording
 
 ### Technical Details
@@ -547,7 +549,7 @@ A rolling 15-second video buffer that lets you save beautiful moments as they ha
 | **Format** | WebM (VP9 preferred, VP8 fallback) or MP4 |
 | **Filename** | `fractal-moment-<timestamp>.webm` |
 
-The recorder uses `canvas.captureStream(30)` with `MediaRecorder`, chunking data every second for granular buffer trimming. Both buttons are hidden in OBS mode.
+The recorder uses `canvas.captureStream(30)` with `MediaRecorder`, chunking data every second for granular buffer trimming. The Save button is enabled whenever recorded chunks exist in the buffer, regardless of whether capture is still active. Both buttons are hidden in OBS mode.
 
 ---
 
@@ -560,6 +562,7 @@ Click the **Gallery** button to navigate to the composition gallery page (`#/gal
 | Feature | Description |
 |---------|-------------|
 | **Fractal thumbnails** | Each card shows a fractal thumbnail image captured at publish time (see [Interactive Guide](interactive-guide.md#fractal-thumbnail-gallery)) |
+| **Skeleton loading** | Shimmer placeholder cards are displayed while compositions are being fetched from the server |
 | **Search** | Search compositions by title with debounced text input |
 | **Grid view** | Compositions displayed as visual cards with thumbnail, title, author, key, tempo, and track count |
 | **Emotional reactions** | React to compositions with emotion pills (heart, sparkles, wave, fire, leaf) |
@@ -614,6 +617,7 @@ The Jam modal offers two tabs:
 
 Once connected, a sidebar panel appears showing:
 - Session ID (for sharing with others)
+- **Copy Invite Link** button -- generates a full URL with `?jam=SESSION_CODE` and copies it to the clipboard for easy sharing with collaborators
 - Participant list with color indicators
 - Chat messages area with text input
 - Leave button to disconnect

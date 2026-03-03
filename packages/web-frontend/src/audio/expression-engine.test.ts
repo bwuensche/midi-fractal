@@ -402,28 +402,34 @@ describe('ExpressionEngine', () => {
       const times = notes.map(n =>
         engine.processNote(n, 'piano', expr).time
       );
-      // The sine formula: (sin(pos * 2π) + 1) * 0.0125
-      // pos=0: (0+1)*0.0125 = 0.0125
-      // pos=0.25: (1+1)*0.0125 = 0.025
-      // pos=0.5: (0+1)*0.0125 = 0.0125
-      // pos=0.75: (-1+1)*0.0125 = 0
-      // pos=1: (0+1)*0.0125 = 0.0125
-      expect(times[0]).toBeCloseTo(0.0 + 0.0125, 3); // pos=0
-      expect(times[1]).toBeCloseTo(1.0 + 0.025, 3);  // pos=0.25
-      expect(times[3]).toBeCloseTo(3.0 + 0.0, 3);    // pos=0.75
+      // Symmetric rubato formula: sin(pos * 2π) * 0.015
+      // pos=0: sin(0)*0.015 = 0
+      // pos=0.25: sin(π/2)*0.015 = 0.015
+      // pos=0.5: sin(π)*0.015 ≈ 0
+      // pos=0.75: sin(3π/2)*0.015 = -0.015
+      expect(times[0]).toBeCloseTo(0.0, 3);           // pos=0
+      expect(times[1]).toBeCloseTo(1.0 + 0.015, 3);   // pos=0.25
+      expect(times[3]).toBeCloseTo(3.0 - 0.015, 3);   // pos=0.75
     });
 
-    it('rubato is biased positive (never negative shift)', () => {
+    it('rubato applies symmetric push/pull (both positive and negative shifts)', () => {
       const notes = Array.from({ length: 20 }, (_, i) =>
         makeNote({ trackId: 't', startBeat: i + 1, pitch: 60 + (i % 12) })
       );
       engine.setTrackNotes('t', notes);
 
+      const shifts: number[] = [];
       for (const n of notes) {
         const r = engine.processNote(n, 'piano', expr);
         const expected0based = n.startBeat - 1;
-        // Rubato shift is (sin(x)+1)*0.0125, always >= 0
-        expect(r.time).toBeGreaterThanOrEqual(expected0based);
+        shifts.push(r.time - expected0based);
+      }
+      // Symmetric rubato should have both positive and negative shifts
+      expect(shifts.some(s => s > 0.001)).toBe(true);
+      expect(shifts.some(s => s < -0.001)).toBe(true);
+      // All shifts should be within ±0.015
+      for (const s of shifts) {
+        expect(Math.abs(s)).toBeLessThanOrEqual(0.016);
       }
     });
 

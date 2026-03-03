@@ -10,6 +10,10 @@ uniform vec2 u_gravity;
 uniform float u_damping;
 uniform float u_turbulence;
 
+// Per-instrument physics (22 instruments)
+// x = gravity multiplier, y = damping
+uniform vec3 u_instPhysics[22];
+
 // 8 bark-scale perceptual frequency bands
 uniform vec4 u_bands;     // bands 0-3: sub-bass, bass, low-mid, mid
 uniform vec4 u_bandsHigh; // bands 4-7: upper-mid, presence, brilliance, air
@@ -48,9 +52,15 @@ void main() {
       return;
     }
 
-    // Physics
-    vel += u_gravity * u_dt;
-    vel *= u_damping;
+    // Per-instrument physics lookup
+    int instIdx = int(clamp(floor(meta.b * 21.0 + 0.5), 0.0, 21.0));
+    vec3 physics = u_instPhysics[instIdx];
+    float instGravity = physics.x;
+    float instDamping = physics.y;
+
+    // Physics with per-instrument gravity and damping
+    vel += vec2(0.0, -instGravity) * u_dt;
+    vel *= instDamping;
 
     // Curl noise turbulence (audio-reactive via mid band)
     vec2 curl = curlNoise(pos * 3.0 + u_time * 0.1);

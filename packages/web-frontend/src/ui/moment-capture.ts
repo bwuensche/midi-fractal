@@ -273,7 +273,7 @@ export class MomentCapture {
         : 'Start recording buffer (Moment Capture)';
     }
     if (this.saveBtn) {
-      this.saveBtn.disabled = !this.capturing || this.chunks.length === 0;
+      this.saveBtn.disabled = this.chunks.length === 0;
     }
     this.updateSaveLabel();
   }

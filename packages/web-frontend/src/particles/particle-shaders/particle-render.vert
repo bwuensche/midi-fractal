@@ -3,10 +3,14 @@ attribute float a_index;
 uniform sampler2D u_particles;
 uniform vec2 u_texSize;
 uniform float u_pointScale;
+uniform vec3 u_instrumentColors[22];
+uniform float u_instrumentShapes[22];
 
 varying float v_life;
 varying float v_instrument;
 varying float v_size;
+varying vec3 v_color;
+varying float v_shape;
 
 void main() {
   // Calculate UV for this particle in the data texture
@@ -27,6 +31,11 @@ void main() {
   v_life = life / max(initialLife, 0.01);
   v_instrument = instrument;
   v_size = size;
+
+  // Look up per-instrument color and shape
+  int instIdx = int(clamp(floor(instrument * 21.0 + 0.5), 0.0, 21.0));
+  v_color = u_instrumentColors[instIdx];
+  v_shape = u_instrumentShapes[instIdx];
 
   // Convert 0-1 position to clip space (-1 to 1)
   vec2 clipPos = pos * 2.0 - 1.0;

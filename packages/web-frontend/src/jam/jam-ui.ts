@@ -1,4 +1,5 @@
 import type { JamSession, JamSessionState, ChatMessage, ParticipantInfo } from './jam-session';
+import { toast } from '../ui/toast';
 
 // ── Jam UI ───────────────────────────────────────────────────
 
@@ -19,7 +20,9 @@ export class JamUI {
   private boundSessionIdClick = () => {
     const id = this.session.getSessionId();
     if (id) {
-      navigator.clipboard.writeText(id).catch(() => {});
+      navigator.clipboard.writeText(id).then(() => {
+        toast.show('Copied to clipboard', 'success');
+      }).catch(() => {});
       this.sessionIdDisplayEl!.classList.add('jam-panel-session-id--copied');
       setTimeout(() => {
         this.sessionIdDisplayEl?.classList.remove('jam-panel-session-id--copied');
@@ -297,6 +300,24 @@ export class JamUI {
     header.appendChild(title);
     header.appendChild(this.sessionIdDisplayEl);
     this.panelEl.appendChild(header);
+
+    // Invite link button
+    const inviteBtn = document.createElement('button');
+    inviteBtn.className = 'jam-invite-btn';
+    inviteBtn.textContent = 'Copy Invite Link';
+    inviteBtn.addEventListener('click', () => {
+      const sessionId = this.session.getSessionId();
+      if (!sessionId) return;
+      const url = `${window.location.origin}${window.location.pathname}?jam=${sessionId}`;
+      navigator.clipboard.writeText(url).then(() => {
+        toast.show('Invite link copied to clipboard', 'success');
+        inviteBtn.textContent = 'Copied!';
+        setTimeout(() => { inviteBtn.textContent = 'Copy Invite Link'; }, 2000);
+      }).catch(() => {
+        toast.show('Failed to copy invite link', 'error');
+      });
+    });
+    this.panelEl.appendChild(inviteBtn);
 
     // Participants section
     const participantsHeader = document.createElement('div');
@@ -745,6 +766,37 @@ export class JamUI {
       .jam-panel-session-id--copied {
         background: rgba(100, 200, 100, 0.15) !important;
         color: rgba(100, 200, 100, 0.9) !important;
+      }
+
+      /* ── Invite Button ───────────────────────────── */
+
+      .jam-invite-btn {
+        margin: 8px 16px 4px;
+        padding: 8px 12px;
+        background: rgba(65, 105, 225, 0.1);
+        border: 1px solid rgba(65, 105, 225, 0.25);
+        border-radius: 6px;
+        color: rgba(65, 105, 225, 0.85);
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+        text-align: center;
+      }
+
+      .jam-invite-btn:hover {
+        background: rgba(65, 105, 225, 0.2);
+        border-color: rgba(65, 105, 225, 0.4);
+        color: rgba(100, 140, 255, 0.95);
+        box-shadow: 0 0 12px rgba(65, 105, 225, 0.12);
+      }
+
+      .jam-invite-btn:active {
+        transform: scale(0.98);
       }
 
       /* ── Section Title ───────────────────────────── */

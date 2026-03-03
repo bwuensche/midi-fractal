@@ -205,11 +205,14 @@ export class GalleryPage {
     if (this.loading) return;
     this.loading = true;
 
-    // Show loading state
-    if (this.loadingEl) this.loadingEl.style.display = 'flex';
+    // Show loading state with skeleton cards
     if (this.errorEl) this.errorEl.style.display = 'none';
-    if (offset === 0 && this.gridEl) this.gridEl.style.display = 'none';
     if (this.emptyEl) this.emptyEl.style.display = 'none';
+    if (offset === 0 && this.gridEl) {
+      this.gridEl.style.display = 'grid';
+      this.renderSkeletonCards();
+    }
+    if (this.loadingEl) this.loadingEl.style.display = 'none';
     this.updateStatus('');
 
     try {
@@ -250,6 +253,44 @@ export class GalleryPage {
 
   private loadMore(): void {
     this.fetchItems(this.items.length);
+  }
+
+  private renderSkeletonCards(): void {
+    if (!this.gridEl) return;
+    this.gridEl.innerHTML = '';
+    this.gridEl.classList.remove('gallery-grid-sparse');
+
+    for (let i = 0; i < 6; i++) {
+      const card = document.createElement('div');
+      card.className = 'gallery-card gallery-skeleton-card';
+
+      const thumb = document.createElement('div');
+      thumb.className = 'gallery-skeleton-thumb gallery-skeleton-shimmer';
+      card.appendChild(thumb);
+
+      const title = document.createElement('div');
+      title.className = 'gallery-skeleton-line gallery-skeleton-shimmer';
+      title.style.width = `${60 + Math.random() * 30}%`;
+      title.style.height = '16px';
+      title.style.margin = '12px 16px 0';
+      card.appendChild(title);
+
+      const author = document.createElement('div');
+      author.className = 'gallery-skeleton-line gallery-skeleton-shimmer';
+      author.style.width = `${40 + Math.random() * 20}%`;
+      author.style.height = '12px';
+      author.style.margin = '6px 16px 0';
+      card.appendChild(author);
+
+      const meta = document.createElement('div');
+      meta.className = 'gallery-skeleton-line gallery-skeleton-shimmer';
+      meta.style.width = '50%';
+      meta.style.height = '10px';
+      meta.style.margin = '8px 16px 12px';
+      card.appendChild(meta);
+
+      this.gridEl.appendChild(card);
+    }
   }
 
   private renderGrid(): void {
@@ -878,6 +919,37 @@ export class GalleryPage {
         font-size: 12px;
         color: rgba(196, 164, 65, 0.4);
         letter-spacing: 0.06em;
+      }
+
+      /* ── Skeleton Loading ──────────────────────── */
+      .gallery-skeleton-card {
+        pointer-events: none;
+      }
+
+      .gallery-skeleton-thumb {
+        width: 100%;
+        height: 140px;
+        border-radius: 0;
+      }
+
+      .gallery-skeleton-line {
+        border-radius: 4px;
+      }
+
+      .gallery-skeleton-shimmer {
+        background: linear-gradient(
+          90deg,
+          rgba(196, 164, 65, 0.04) 0%,
+          rgba(196, 164, 65, 0.1) 50%,
+          rgba(196, 164, 65, 0.04) 100%
+        );
+        background-size: 200% 100%;
+        animation: gallery-shimmer 1.5s ease-in-out infinite;
+      }
+
+      @keyframes gallery-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
       }
 
       /* ── Load More ─────────────────────────────── */

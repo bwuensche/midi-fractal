@@ -1,3 +1,4 @@
+import { toast } from '../ui/toast';
 import type { Section, SectionType, VisualizationType, VisualTransitionType, ClientMessage } from '../types';
 
 const VIZ_MODES: VisualizationType[] = [
@@ -184,6 +185,7 @@ export class SectionEditor {
       delBtn.textContent = 'Del';
       delBtn.addEventListener('click', () => {
         this.send({ type: 'remove_section', sectionId: section.id });
+        toast.show('Section removed', 'info');
       });
       item.appendChild(delBtn);
 
@@ -369,6 +371,7 @@ export class SectionEditor {
       });
       if (sent) {
         form.remove();
+        toast.show('Section added', 'success');
       } else {
         let errEl = form.querySelector('.add-section-error') as HTMLElement;
         if (!errEl) {

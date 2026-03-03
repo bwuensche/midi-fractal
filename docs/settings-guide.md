@@ -45,6 +45,14 @@ Non-blocking notification messages appear in the top-right corner of the screen,
 | WebSocket reconnected | Success | "Reconnected -- synced 3 queued changes" |
 | Draft found on load | Info | "Unsaved draft found. Click here to restore." |
 | Jam session failure | Error | "Failed to start jam session. Is the API server running?" |
+| Composition saved | Success | "Saved {name}" |
+| MIDI imported | Success | "MIDI file imported" |
+| MIDI import failed | Error | "Failed to import MIDI file" |
+| Section added | Success | "Section added" |
+| Section removed | Info | "Section removed" |
+| Track deleted | Info | "Track deleted" |
+| Notes generated | Success | "Generated N notes" |
+| Clipboard copy | Success | "Copied to clipboard" |
 
 ---
 

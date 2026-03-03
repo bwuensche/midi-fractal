@@ -90,8 +90,7 @@ export function decompressComposition(encoded: string): Composition | null {
 export function generateShareUrl(composition: Composition): { url: string; fallbackJson: string | null } {
   const encoded = compressComposition(composition);
   const base = `${window.location.origin}${window.location.pathname}`;
-  const hash = window.location.hash || '#/';
-  const url = `${base}?c=${encoded}${hash}`;
+  const url = `${base}?c=${encoded}#/viewer`;
 
   if (url.length > MAX_URL_LENGTH) {
     return {

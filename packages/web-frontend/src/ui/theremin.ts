@@ -124,6 +124,11 @@ export class Theremin {
     return this.active;
   }
 
+  /** Returns the currently selected instrument type. */
+  getCurrentInstrumentType(): InstrumentType {
+    return this.instrumentType;
+  }
+
   /** Toggle the theremin on or off. */
   toggle(): void {
     this.active = !this.active;

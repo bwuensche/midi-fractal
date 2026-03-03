@@ -41,7 +41,7 @@ Share a composition with anyone via a compressed URL.
 - Non-essential data is stripped (undo history, etc.) to minimize URL size
 - The composition JSON is deflated with pako and encoded as base64url
 - If the resulting URL exceeds ~8000 characters (browser safe limit), a JSON copy fallback is provided instead
-- Recipients opening the URL automatically load the composition
+- Recipients opening the URL automatically load the composition in the viewer (`#/viewer`), regardless of which page the sharer was on
 
 **What is preserved in shared links:**
 - All metadata (title, tempo, key, time signature)
@@ -79,7 +79,7 @@ Browse, play, and fork published compositions.
 
 ### Layout
 
-The gallery is a full-page view with a header, search bar, and a responsive grid of composition cards.
+The gallery is a full-page view with a header, search bar, and a responsive grid of composition cards. While compositions are loading, shimmer placeholder cards are displayed instead of a blank grid.
 
 ### Search
 
@@ -178,7 +178,7 @@ Once in a session, a sidebar panel slides in from the right side of the screen.
 
 | Section | Description |
 |---------|-------------|
-| Header | "Jam Session" title with the session code displayed. Click the code to copy it to clipboard (flashes green on copy) |
+| Header | "Jam Session" title with the session code displayed. Click the code to copy it to clipboard (flashes green on copy). A **Copy Invite Link** button generates a full URL with `?jam=SESSION_CODE` and copies it to the clipboard for easy sharing |
 | Participants | List of connected users, each with a colored dot indicator. Your name shows "(you)". The host gets a "HOST" badge |
 | Chat | Scrollable message area with colored names. Type a message and press Enter or click the send button |
 | Leave | "Leave Session" button to disconnect |
@@ -258,7 +258,7 @@ Two buttons appear in the viewer controls bar:
 | Preferred format | VP9 WebM, fallback to VP8 WebM or MP4 |
 | File naming | `fractal-moment-YYYY-MM-DDTHH-MM-SS.webm` |
 
-The Save button is disabled when the buffer is empty or capture is not active. The duration label updates every second to show the current buffer length.
+The Save button is enabled whenever recorded chunks exist in the buffer, regardless of whether capture is still active. You can stop recording and then save. The duration label updates every second to show the current buffer length.
 
 ### OBS Mode
 

@@ -13,6 +13,7 @@ import { ChordHelper } from './chord-helper';
 import { GenerationToolbar } from './generation-toolbar';
 import { QuickStart } from './quick-start';
 import { StickerPanel } from './sticker-panel';
+import { toast } from '../ui/toast';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
 import type { Router } from '../router';
@@ -126,10 +127,7 @@ export class EditorPage {
     saveBtn.textContent = 'Save';
     saveBtn.addEventListener('click', () => {
       if (!this.callbacks) return;
-      const comp = this.state.getComposition();
-      const defaultName = '';
-      const name = prompt('Save composition as:', defaultName);
-      if (name) this.callbacks.onSave(name);
+      this.showSaveModal();
     });
     controls.appendChild(saveBtn);
 
@@ -182,6 +180,9 @@ export class EditorPage {
         midiBtn.style.opacity = '0.5';
         try {
           await importMidi(file, send, this.state);
+          toast.show('MIDI file imported', 'success');
+        } catch {
+          toast.show('Failed to import MIDI file', 'error');
         } finally {
           midiBtn.textContent = 'MIDI \u25BE';
           midiBtn.style.opacity = '1';
@@ -419,6 +420,95 @@ export class EditorPage {
         this.generationToolbar.setTrack(null);
       }
     }
+  }
+
+  private showSaveModal(): void {
+    // Prevent stacking
+    if (this.container.querySelector('.save-modal-overlay')) return;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'save-modal-overlay';
+    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5);';
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+      background: rgba(5, 8, 16, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      border-radius: 12px;
+      padding: 24px;
+      min-width: 320px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      font-family: 'Cormorant Garamond', serif;
+    `;
+
+    const heading = document.createElement('div');
+    heading.textContent = 'Save Composition';
+    heading.style.cssText = 'font-size: 16px; color: rgba(196, 164, 65, 0.9); margin-bottom: 16px; font-weight: 600;';
+    modal.appendChild(heading);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Composition name';
+    input.style.cssText = `
+      width: 100%; box-sizing: border-box;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(196, 164, 65, 0.25);
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.9);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    `;
+    input.addEventListener('focus', () => { input.style.borderColor = 'rgba(196, 164, 65, 0.5)'; });
+    input.addEventListener('blur', () => { input.style.borderColor = 'rgba(196, 164, 65, 0.25)'; });
+    modal.appendChild(input);
+
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'editor-btn small';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => overlay.remove());
+    btnRow.appendChild(cancelBtn);
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'editor-btn small primary';
+    confirmBtn.textContent = 'Save';
+
+    const doSave = () => {
+      const name = input.value.trim();
+      if (!name) {
+        input.style.borderColor = 'rgba(220, 50, 50, 0.6)';
+        return;
+      }
+      this.callbacks!.onSave(name);
+      overlay.remove();
+      toast.show(`Saved "${name}"`, 'success');
+    };
+
+    confirmBtn.addEventListener('click', doSave);
+    btnRow.appendChild(confirmBtn);
+    modal.appendChild(btnRow);
+
+    // Enter to save, Escape to cancel
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doSave();
+      if (e.key === 'Escape') overlay.remove();
+    });
+
+    // Click outside to cancel
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+
+    overlay.appendChild(modal);
+    this.container.appendChild(overlay);
+    input.focus();
   }
 
   setConnected(connected: boolean): void {

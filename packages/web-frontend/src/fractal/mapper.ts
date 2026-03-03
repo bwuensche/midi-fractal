@@ -150,6 +150,9 @@ export class FractalMapper {
   // Palette convergence flag (skip 24 lerp ops when palette matches target)
   private paletteConverged = false;
 
+  // Theme transition boost: fast lerp for ~30 frames after user-initiated theme change
+  private themeLerpBoost = 0;
+
   // UI-driven overrides
   private audioReactivityScale = 1.0;
   private postOverrides: PostProcessOverrides = {};
@@ -161,6 +164,8 @@ export class FractalMapper {
       this.manualTheme = themeId;
     }
     this.applyTheme(themeId === 'auto' ? this.currentThemeId : themeId);
+    // Boost lerp for ~30 frames so user-initiated theme changes feel instant
+    this.themeLerpBoost = 30;
   }
 
   private applyTheme(themeId: string): void {
@@ -516,7 +521,7 @@ export class FractalMapper {
 
     // Beat detection → sharp zoom kick (decays exponentially)
     if (analysis.isBeat) {
-      this.beatKick = Math.max(this.beatKick, 0.08 * analysis.beatStrength * s);
+      this.beatKick = Math.max(this.beatKick, 0.20 * analysis.beatStrength * s);
       // Beat shatter: strong beats = large shards, weak = fine crackling
       this.shatterAmount = Math.max(this.shatterAmount, analysis.beatStrength * 0.8 * s);
     }
@@ -562,7 +567,13 @@ export class FractalMapper {
     const transitionState = this.transitionEngine.tick(dt);
 
     // Use transition lerp override if active, otherwise normal lerpFactor
-    const t = transitionState.lerpOverride !== null ? transitionState.lerpOverride : this.lerpFactor;
+    // Theme lerp boost: temporarily use fast lerp (0.12) for user-initiated theme changes
+    let baseLerp = this.lerpFactor;
+    if (this.themeLerpBoost > 0) {
+      baseLerp = 0.12;
+      this.themeLerpBoost--;
+    }
+    const t = transitionState.lerpOverride !== null ? transitionState.lerpOverride : baseLerp;
 
     // Smooth interpolation toward target
     this.currentParams.center = [
@@ -609,7 +620,7 @@ export class FractalMapper {
     }
     // Audio-reactive zoom: bass breathing + beat kick
     this.currentParams.zoom *= this.audioZoomPulse * (1.0 + this.beatKick);
-    this.beatKick *= 0.85; // Exponential decay
+    this.beatKick *= 0.88; // Exponential decay (slower for visible punch)
     // RMS → iteration count boost (louder = more fractal detail), capped
     const rmsBoost = (this.audioAnalysis?.rms ?? 0) * 30;
     this.currentParams.maxIterations = Math.min(500, Math.round(
@@ -769,7 +780,7 @@ export class FractalMapper {
 
     // Compute post-processing params from energy curve (preferred) or section energy
     const curveEnergy = this.getEnergyFromCurve(this.beatPosition);
-    const energy = curveEnergy >= 0 ? curveEnergy : (this.currentSection?.energyLevel ?? 0.15);
+    const energy = curveEnergy >= 0 ? curveEnergy : (this.currentSection?.energyLevel ?? 0.35);
     this.postParams.bloomIntensity = lerp(0.15, 0.6, energy);
     this.postParams.vignetteStrength = lerp(0.5, 0.3, energy);
     this.postParams.chromaticAmount = lerp(0.0, 0.006, energy);

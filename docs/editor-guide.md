@@ -82,7 +82,7 @@ Manage the composition's instrumental tracks.
 | **S** (Solo) | Toggle solo — only soloed tracks play. Multiple tracks can be soloed simultaneously |
 | **M** (Mute) | Toggle mute — silences this track |
 | Clear | Remove all notes from the track (keeps the track) |
-| Del | Delete the entire track (two-click confirmation: first click shows "Sure?", confirm within 3 seconds) |
+| Del | Delete the entire track (two-click confirmation: first click shows "Sure?", confirm within 3 seconds). A toast notification confirms deletion |
 
 **Adding a track** — Click **+ Add Track** in the header. The **Guided Layer Builder** modal appears (see [Interactive Guide](interactive-guide.md#guided-layer-builder)), offering three role cards ("Carry the Melody", "Lay Down the Beat", "Fill the Space") with a density slider to auto-generate notes. Or click "Create Blank" for an empty track.
 
@@ -104,7 +104,7 @@ Define the song's structural sections. Sections drive visual transitions and ene
 | Visual Theme | Optional override — switches color theme at section boundary |
 | Energy Level | 0.0–1.0, drives post-processing intensity |
 
-A colored timeline shows all sections at a glance. Each section type has a distinct color.
+A colored timeline shows all sections at a glance. Each section type has a distinct color. Toast notifications confirm when sections are added or removed.
 
 ### Story Arc Builder
 
@@ -146,7 +146,7 @@ Click the expand button or the card header to reveal the detail fields:
 | Type | Section type dropdown (intro, verse, chorus, bridge, outro, drop, breakdown, buildup, solo) |
 | Energy | Slider from 0% to 100% controlling post-processing intensity and fractal modulation |
 | Beats | Beat count for this section (minimum 4, step of 4) |
-| Mode | Optional visualization mode override (Auto, or one of 7 modes) |
+| Mode | Optional visualization mode override (Auto, or one of 9 modes including Constellation and EQ Landscape) |
 | Theme | Optional color theme override (Auto, or one of 16 themes) |
 | Transition | Optional visual transition at section boundary (None, or one of 8 transition types) |
 
@@ -250,7 +250,7 @@ When a track is selected, a contextual toolbar appears above the piano roll with
 1. Select a track — the toolbar appears with controls matching the instrument type
 2. Adjust the generation parameters (e.g., select "funk" genre for drums, or "wave" contour for melody)
 3. Set the beat range for where notes should be generated
-4. Click **Generate** — notes are added to the track and appear in the piano roll
+4. Click **Generate** — notes are added to the track and appear in the piano roll. A toast notification confirms the number of notes generated
 5. Click the dice button to re-roll for a different variation
 
 Generation uses the composition's current key and, if a blueprint exists, its harmonic rhythm. If no blueprint is set, a default I-IV-V-I chord progression is used.
@@ -656,7 +656,7 @@ Opens a file picker for .mid/.midi files. The import process:
 5. Pitches are clamped to the piano roll range (C1–C7)
 6. Large note sets are batched for performance
 
-Drum channel (10) is automatically mapped to the `drums` instrument.
+Drum channel (10) is automatically mapped to the `drums` instrument. A toast notification confirms successful import or reports failure.
 
 ---
 
@@ -668,7 +668,7 @@ The editor header includes transport buttons:
 |--------|--------|
 | Play / Pause | Toggle playback |
 | Stop | Stop playback and reset position |
-| Save | Save the current composition |
+| Save | Save the current composition. Opens a styled glass-morphism modal with a text input for the composition name, Save and Cancel buttons. Press Enter to save, Escape or click outside to cancel |
 | Export MIDI | Download the composition as a .mid file |
 | Import MIDI | Load a Standard MIDI File into the composition |
 
@@ -741,6 +741,7 @@ The UI remains responsive during export (frames are rendered in batches of 30 wi
 - **Use Sound Stickers for instant phrases** -- drag a Jazz Lick or Bass Groove from the Sticker Panel onto the piano roll for instant musical content, auto-transposed to your key
 - **Guided Layer Builder** -- when adding a new track, choose a role (Melody, Beat, Fill) and adjust the density slider instead of starting from scratch
 - **Export video** by clicking the film icon -- renders your composition with synchronized fractal visuals and audio to MP4 or WebM
+- **Watch for toast notifications** -- save, import, generate, delete, and section operations all show brief confirmation toasts so you know the action succeeded
 
 ---
 

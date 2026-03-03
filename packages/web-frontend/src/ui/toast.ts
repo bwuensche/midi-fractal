@@ -9,13 +9,16 @@ const MAX_VISIBLE = 3;
 const AUTO_DISMISS_MS = 4000;
 
 class ToastManager {
-  private container: HTMLDivElement;
+  private container: HTMLDivElement | null = null;
   private toasts: ToastEntry[] = [];
   private stylesInjected = false;
 
-  constructor() {
-    this.container = document.createElement('div');
-    this.container.className = 'toast-container';
+  private ensureContainer(): HTMLDivElement {
+    if (!this.container) {
+      this.container = document.createElement('div');
+      this.container.className = 'toast-container';
+    }
+    return this.container;
   }
 
   private ensureStyles() {
@@ -107,7 +110,7 @@ class ToastManager {
       }
     `;
     document.head.appendChild(style);
-    document.body.appendChild(this.container);
+    document.body.appendChild(this.ensureContainer());
   }
 
   show(message: string, type: ToastType = 'info'): void {
@@ -147,7 +150,7 @@ class ToastManager {
     }
 
     this.toasts.push(entry);
-    this.container.appendChild(el);
+    this.ensureContainer().appendChild(el);
 
     // Evict oldest if over max
     while (this.toasts.length > MAX_VISIBLE) {

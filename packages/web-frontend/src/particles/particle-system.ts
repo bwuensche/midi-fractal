@@ -1,9 +1,34 @@
 import type { SpawnCommand } from './note-emitter';
+import type { InstrumentType } from '../types';
+import { PARTICLE_STYLES } from './particle-config';
 
 // Import shaders
 import particleSimSrc from './particle-shaders/particle-sim.glsl';
 import particleRenderVert from './particle-shaders/particle-render.vert';
 import particleRenderFrag from './particle-shaders/particle-render.frag';
+
+// Build static per-instrument color and shape arrays for GPU upload
+const INSTRUMENT_ORDER: InstrumentType[] = [
+  'piano', 'strings', 'bass', 'synth', 'drums',
+  'organ', 'bells', 'pluck', 'pad', 'lead',
+  'brass', 'woodwind', 'marimba', 'harp',
+  'guitar', 'sitar', 'kalimba',
+  'cello', 'flute', 'choir', 'subbass', 'wobble',
+];
+const SHAPE_MAP: Record<string, number> = { circle: 0, diamond: 1, star: 2, spark: 3 };
+const INSTRUMENT_COLORS_GPU = new Float32Array(22 * 3);
+const INSTRUMENT_SHAPES_GPU = new Float32Array(22);
+const INSTRUMENT_PHYSICS_GPU = new Float32Array(22 * 3); // vec3: gravity, damping, unused
+for (let i = 0; i < INSTRUMENT_ORDER.length; i++) {
+  const s = PARTICLE_STYLES[INSTRUMENT_ORDER[i]];
+  INSTRUMENT_COLORS_GPU[i * 3] = s.color[0];
+  INSTRUMENT_COLORS_GPU[i * 3 + 1] = s.color[1];
+  INSTRUMENT_COLORS_GPU[i * 3 + 2] = s.color[2];
+  INSTRUMENT_SHAPES_GPU[i] = SHAPE_MAP[s.shape] ?? 0;
+  INSTRUMENT_PHYSICS_GPU[i * 3] = s.gravity;
+  INSTRUMENT_PHYSICS_GPU[i * 3 + 1] = s.damping;
+  INSTRUMENT_PHYSICS_GPU[i * 3 + 2] = 0.0;
+}
 
 // Fullscreen quad vertex shader for simulation pass
 const SIM_VERT_SRC = `
@@ -150,18 +175,27 @@ export class ParticleSystem {
     this.simProg = this.compileProgram(SIM_VERT_SRC, particleSimSrc, [
       'u_particles', 'u_resolution', 'u_dt', 'u_time',
       'u_audioBass', 'u_audioEnergy', 'u_gravity', 'u_damping', 'u_turbulence',
-      'u_bands', 'u_bandsHigh',
+      'u_bands', 'u_bandsHigh', 'u_instPhysics',
     ]);
     // Cache attribute location once
     this.simPosLoc = gl.getAttribLocation(this.simProg.program, 'a_position');
 
+    // Upload static per-instrument physics data (only needs to happen once)
+    gl.useProgram(this.simProg.program);
+    gl.uniform3fv(this.simProg.uniforms['u_instPhysics']!, INSTRUMENT_PHYSICS_GPU);
+
     // Compile render program (point sprites)
     this.renderProg = this.compileProgram(particleRenderVert, particleRenderFrag, [
       'u_particles', 'u_texSize', 'u_pointScale',
-      'u_baseColor', 'u_time',
+      'u_time', 'u_instrumentColors', 'u_instrumentShapes',
     ]);
     // Cache attribute location once
     this.renderIndexLoc = gl.getAttribLocation(this.renderProg.program, 'a_index');
+
+    // Upload static per-instrument color and shape data (only needs to happen once)
+    gl.useProgram(this.renderProg.program);
+    gl.uniform3fv(this.renderProg.uniforms['u_instrumentColors']!, INSTRUMENT_COLORS_GPU);
+    gl.uniform1fv(this.renderProg.uniforms['u_instrumentShapes']!, INSTRUMENT_SHAPES_GPU);
 
     // Create fullscreen quad buffer for simulation
     this.quadBuffer = gl.createBuffer()!;
@@ -490,8 +524,8 @@ export class ParticleSystem {
     gl.uniform1i(u['u_particles']!, 0);
     gl.uniform2f(u['u_texSize']!, PARTICLE_TEX_WIDTH, PARTICLE_TEX_HEIGHT);
     gl.uniform1f(u['u_pointScale']!, Math.min(canvasWidth, canvasHeight) / 400);
-    gl.uniform3f(u['u_baseColor']!, baseColor[0], baseColor[1], baseColor[2]);
     gl.uniform1f(u['u_time']!, time);
+    // Per-instrument colors/shapes are uploaded once at init (static data)
 
     // Enable additive blending
     gl.enable(gl.BLEND);

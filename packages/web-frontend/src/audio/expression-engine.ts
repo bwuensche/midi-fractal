@@ -248,7 +248,7 @@ export class ExpressionEngine {
     // Determine if this note falls on an offbeat 8th
     // An offbeat 8th is at position 0.5, 1.5, 2.5, etc.
     const beatFraction = time % 1;
-    const isOffbeatEighth = Math.abs(beatFraction - 0.5) < 0.05;
+    const isOffbeatEighth = Math.abs(beatFraction - 0.5) < 0.12;
 
     if (isOffbeatEighth) {
       // Push the offbeat later: 0.5 becomes ~0.55 of a beat
@@ -274,9 +274,9 @@ export class ExpressionEngine {
       return time - 0.015; // slightly early
     }
 
-    // 16th note positions get a slight push
-    const sixteenthPos = (beatFraction * 4) % 1;
-    if (sixteenthPos > 0.1 && sixteenthPos < 0.9) {
+    // Syncopation on offbeat 16ths (positions 0.25 and 0.75 within a beat)
+    const isOffbeat16th = Math.abs(beatFraction - 0.25) < 0.05 || Math.abs(beatFraction - 0.75) < 0.05;
+    if (isOffbeat16th) {
       // Off-grid 16ths get slight syncopation
       const syncoAmount = (Math.random() * 0.02 - 0.005);
       return time + syncoAmount;
@@ -308,8 +308,8 @@ export class ExpressionEngine {
     const posInPhrase = (noteIdx - phrase.startIdx) / (phrase.noteCount - 1);
     // Sine wave push/pull: slightly rush at the beginning of phrases,
     // slightly drag in the middle, rush again at the end
-    // Rubato: sine wave push/pull biased to never go negative (avoids scheduling before previous notes)
-    const rubatoAmount = (Math.sin(posInPhrase * Math.PI * 2) + 1) * 0.0125;
+    // Rubato: symmetric sine wave push/pull for bidirectional timing offset
+    const rubatoAmount = Math.sin(posInPhrase * Math.PI * 2) * 0.015;
     return time + rubatoAmount;
   }
 

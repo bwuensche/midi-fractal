@@ -381,15 +381,15 @@ describe('FractalMapper', () => {
   // ══════════════════════════════════════════════════════════
 
   describe('Post-process parameters', () => {
-    it('energy=0 produces low bloom, high vignette, zero chromatic', () => {
-      // No energy curve, no section => energy defaults to 0.15
+    it('energy=0 produces moderate bloom, vignette, low chromatic', () => {
+      // No energy curve, no section => energy defaults to 0.35
       mapper.tick(0.016);
       const pp = mapper.getPostParams();
-      // With default energy ~0.15: bloom near 0.15-0.22, vignette near 0.47-0.5, chromatic near 0
+      // With default energy ~0.35: bloom near 0.31, vignette near 0.43, chromatic near 0.002
       expect(pp.bloomIntensity).toBeGreaterThanOrEqual(0.1);
-      expect(pp.bloomIntensity).toBeLessThanOrEqual(0.3);
-      expect(pp.vignetteStrength).toBeGreaterThanOrEqual(0.3);
-      expect(pp.chromaticAmount).toBeLessThan(0.003);
+      expect(pp.bloomIntensity).toBeLessThanOrEqual(0.5);
+      expect(pp.vignetteStrength).toBeGreaterThanOrEqual(0.25);
+      expect(pp.chromaticAmount).toBeLessThan(0.005);
     });
 
     it('high energy section increases bloom and chromatic', () => {

@@ -55,9 +55,9 @@ export function wireAudio(ctx: AppContext): () => void {
     noteEmitter.emitNote(note);
   });
 
-  // Theremin notes -> particles
+  // Theremin notes -> particles (use emitExternalNote with explicit instrument type)
   theremin.onNoteEmit((note) => {
-    noteEmitter.emitNote(note);
+    noteEmitter.emitExternalNote(note, theremin.getCurrentInstrumentType());
   });
 
   // Seek from now-playing bar

@@ -3,7 +3,10 @@ precision mediump float;
 varying vec2 v_uv;
 
 uniform sampler2D u_scene;
-uniform sampler2D u_bloom;     // Pre-computed multi-pass Kawase bloom
+uniform sampler2D u_bloom;     // Bloom level 1 (1/2 res) — tight glow
+uniform sampler2D u_bloom2;    // Bloom level 2 (1/4 res) — medium spread
+uniform sampler2D u_bloom3;    // Bloom level 3 (1/8 res) — wide halo
+uniform sampler2D u_bloom4;    // Bloom level 4 (1/16 res) — ultra-wide atmospheric
 uniform sampler2D u_feedback;  // Previous frame for motion trails
 uniform vec2 u_resolution;
 uniform float u_time;
@@ -134,11 +137,14 @@ void main() {
     color = mix(color, prev, u_trailAmount);
   }
 
-  // ── Bloom (pre-computed multi-pass Kawase) ──────────────
-  // Use the pre-computed bloom texture from the multi-pass Kawase blur pipeline
+  // ── Bloom (4-level weighted Kawase) ──────────────────────
+  // Blend all 4 bloom levels for wide, cinematic glow
   float bloom = u_bloomIntensity * (1.0 + u_audioEnergy * 0.3);
   if (bloom > 0.01) {
-    vec3 bloomColor = texture2D(u_bloom, uv).rgb;
+    vec3 bloomColor = texture2D(u_bloom, uv).rgb  * 0.4
+                    + texture2D(u_bloom2, uv).rgb * 0.3
+                    + texture2D(u_bloom3, uv).rgb * 0.2
+                    + texture2D(u_bloom4, uv).rgb * 0.1;
     color += bloomColor * bloom;
   }
 

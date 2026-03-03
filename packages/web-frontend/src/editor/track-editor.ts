@@ -1,3 +1,4 @@
+import { toast } from '../ui/toast';
 import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
 import { LayerBuilder } from './layer-builder';
 
@@ -296,6 +297,7 @@ export class TrackEditor {
         e.stopPropagation();
         if (delBtn.textContent === 'Sure?') {
           this.send({ type: 'delete_track', trackId: track.id });
+          toast.show('Track deleted', 'info');
           if (track.id === this.selectedTrackId) {
             this.selectedTrackId = null;
             this.trackSelectCallback?.(null);
@@ -348,6 +350,7 @@ export class TrackEditor {
               velocity: n.velocity,
             })),
           });
+          toast.show(`Generated ${result.notes.length} notes`, 'success');
         }
       }, 500);
     }

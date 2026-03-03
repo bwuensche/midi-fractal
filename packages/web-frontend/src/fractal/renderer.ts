@@ -506,7 +506,7 @@ export class FractalRenderer {
 
       const uniforms: Record<string, WebGLUniformLocation | null> = {};
       const postUniformNames = [
-        'u_scene', 'u_bloom', 'u_feedback', 'u_resolution', 'u_time',
+        'u_scene', 'u_bloom', 'u_bloom2', 'u_bloom3', 'u_bloom4', 'u_feedback', 'u_resolution', 'u_time',
         'u_bloomIntensity', 'u_vignetteStrength', 'u_chromaticAmount',
         'u_audioBass', 'u_audioEnergy',
         'u_trailAmount', 'u_anamorphicStreak',
@@ -581,17 +581,18 @@ export class FractalRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
 
-    // Bind bloom texture (unit 1) — use the 1/4 res blur for wide glow
-    gl.activeTexture(gl.TEXTURE1);
-    if (this.bloomTextures.length > 1) {
-      gl.bindTexture(gl.TEXTURE_2D, this.bloomTextures[1]);
-    } else {
-      // Fallback: bind scene texture if bloom not ready
-      gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+    // Bind all 4 bloom textures (units 1-4) for multi-level cinematic bloom
+    for (let i = 0; i < 4; i++) {
+      gl.activeTexture(gl.TEXTURE1 + i);
+      if (this.bloomTextures.length > i) {
+        gl.bindTexture(gl.TEXTURE_2D, this.bloomTextures[i]);
+      } else {
+        gl.bindTexture(gl.TEXTURE_2D, this.postTexture);
+      }
     }
 
-    // Bind feedback texture (unit 2)
-    gl.activeTexture(gl.TEXTURE2);
+    // Bind feedback texture (unit 5)
+    gl.activeTexture(gl.TEXTURE5);
     if (this.feedbackTexture) {
       gl.bindTexture(gl.TEXTURE_2D, this.feedbackTexture);
     } else {
@@ -601,7 +602,10 @@ export class FractalRenderer {
     const u = this.postProgram.uniforms;
     gl.uniform1i(u['u_scene']!, 0);
     gl.uniform1i(u['u_bloom']!, 1);
-    gl.uniform1i(u['u_feedback']!, 2);
+    gl.uniform1i(u['u_bloom2']!, 2);
+    gl.uniform1i(u['u_bloom3']!, 3);
+    gl.uniform1i(u['u_bloom4']!, 4);
+    gl.uniform1i(u['u_feedback']!, 5);
     gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
     gl.uniform1f(u['u_time']!, this.params.time);
     gl.uniform1f(u['u_bloomIntensity']!, this.params.bloomIntensity ?? 0.15);
