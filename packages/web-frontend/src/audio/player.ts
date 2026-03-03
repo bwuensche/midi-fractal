@@ -40,6 +40,8 @@ export class AudioPlayer {
   private loopStartBeat: number | null = null;
   private loopEndBeat: number | null = null;
   private pendingSeekOffset: string | null = null;
+  private lastScheduleError: string | null = null;
+  private scheduleErrorCount = 0;
 
   constructor() {
     this.effects = new EffectsManager();
@@ -204,8 +206,18 @@ export class AudioPlayer {
             (humanizedVelocity / 127) * volume
           );
         }
-      } catch {
-        // Silently handle scheduling conflicts from simultaneous notes
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg !== this.lastScheduleError) {
+          console.warn(`[AudioPlayer] Note scheduling error (pitch=${note.pitch}, track=${note.trackId}): ${msg}`);
+          this.lastScheduleError = msg;
+          this.scheduleErrorCount = 1;
+        } else {
+          this.scheduleErrorCount++;
+          if (this.scheduleErrorCount % 100 === 0) {
+            console.warn(`[AudioPlayer] Repeated scheduling error (×${this.scheduleErrorCount}): ${msg}`);
+          }
+        }
       }
     }, timeInBeats);
 

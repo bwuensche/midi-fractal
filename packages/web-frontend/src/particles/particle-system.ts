@@ -231,6 +231,8 @@ export class ParticleSystem {
    * Write spawn data to the current read texture via texSubImage2D.
    * Each particle occupies one pixel in the bottom half (pos/vel)
    * and one pixel in the top half (metadata).
+   * When many spawns land on the same texture row, they are batched
+   * into a single texSubImage2D call to reduce GPU memory transfers.
    */
   private processSpawns(): void {
     if (this.spawnQueue.length === 0) return;
@@ -242,48 +244,115 @@ export class ParticleSystem {
 
     gl.bindTexture(gl.TEXTURE_2D, tex);
 
-    for (const cmd of this.spawnQueue) {
-      const slot = this.nextFreeSlot;
-      this.nextFreeSlot = (this.nextFreeSlot + 1) % PARTICLE_COUNT;
+    // For small spawn counts, use the simple per-pixel path
+    if (this.spawnQueue.length <= 8) {
+      for (const cmd of this.spawnQueue) {
+        this.uploadSingleSpawn(gl, cmd);
+      }
+    } else {
+      // Batch spawns by row to reduce texSubImage2D calls
+      // Group spawns by their destination row
+      const rowGroups = new Map<number, { col: number; cmd: SpawnCommand }[]>();
+      for (const cmd of this.spawnQueue) {
+        const slot = this.nextFreeSlot;
+        this.nextFreeSlot = (this.nextFreeSlot + 1) % PARTICLE_COUNT;
+        const col = slot % PARTICLE_TEX_WIDTH;
+        const row = Math.floor(slot / PARTICLE_TEX_WIDTH);
+        let group = rowGroups.get(row);
+        if (!group) { group = []; rowGroups.set(row, group); }
+        group.push({ col, cmd });
+      }
 
-      const col = slot % PARTICLE_TEX_WIDTH;
-      const row = Math.floor(slot / PARTICLE_TEX_WIDTH);
+      for (const [row, entries] of rowGroups) {
+        if (entries.length === 1) {
+          // Single entry in row — upload directly
+          const { col, cmd } = entries[0];
+          this.uploadSingleSpawnAt(gl, col, row, cmd);
+        } else {
+          // Multiple entries in same row — batch into row-wide upload
+          // Find contiguous range
+          entries.sort((a, b) => a.col - b.col);
+          const minCol = entries[0].col;
+          const maxCol = entries[entries.length - 1].col;
+          const width = maxCol - minCol + 1;
 
-      if (this.hasFloatTexture) {
-        // Position/velocity (bottom half)
-        const posVelData = new Float32Array([cmd.x, cmd.y, cmd.vx, cmd.vy]);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, posVelData);
-
-        // Metadata (top half): life, initialLife, instrumentIndex (normalized), size (normalized)
-        const metaData = new Float32Array([
-          cmd.life,
-          cmd.life,
-          cmd.instrumentIndex / 21.0,  // normalize to 0-1 (22 instruments, max index 21)
-          cmd.size / 20.0,             // normalize to 0-1
-        ]);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, metaData);
-      } else {
-        // UNSIGNED_BYTE fallback: encode 0-1 values as 0-255
-        const posVelData = new Uint8Array([
-          Math.round(cmd.x * 255),
-          Math.round(cmd.y * 255),
-          Math.round(((cmd.vx + 1) * 0.5) * 255), // map -1..1 to 0..255
-          Math.round(((cmd.vy + 1) * 0.5) * 255),
-        ]);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelData);
-
-        const metaData = new Uint8Array([
-          Math.round(Math.min(1, cmd.life / 5.0) * 255),    // life normalized to 0-5s range
-          Math.round(Math.min(1, cmd.life / 5.0) * 255),    // initial life
-          Math.round((cmd.instrumentIndex / 21.0) * 255),
-          Math.round(Math.min(1, cmd.size / 20.0) * 255),
-        ]);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaData);
+          if (this.hasFloatTexture) {
+            const posVelRow = new Float32Array(width * 4);
+            const metaRow = new Float32Array(width * 4);
+            for (const { col, cmd } of entries) {
+              const offset = (col - minCol) * 4;
+              posVelRow[offset] = cmd.x;
+              posVelRow[offset + 1] = cmd.y;
+              posVelRow[offset + 2] = cmd.vx;
+              posVelRow[offset + 3] = cmd.vy;
+              metaRow[offset] = cmd.life;
+              metaRow[offset + 1] = cmd.life;
+              metaRow[offset + 2] = cmd.instrumentIndex / 21.0;
+              metaRow[offset + 3] = cmd.size / 20.0;
+            }
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.FLOAT, posVelRow);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.FLOAT, metaRow);
+          } else {
+            const posVelRow = new Uint8Array(width * 4);
+            const metaRow = new Uint8Array(width * 4);
+            for (const { col, cmd } of entries) {
+              const offset = (col - minCol) * 4;
+              posVelRow[offset] = Math.round(cmd.x * 255);
+              posVelRow[offset + 1] = Math.round(cmd.y * 255);
+              posVelRow[offset + 2] = Math.round(((cmd.vx + 1) * 0.5) * 255);
+              posVelRow[offset + 3] = Math.round(((cmd.vy + 1) * 0.5) * 255);
+              metaRow[offset] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
+              metaRow[offset + 1] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
+              metaRow[offset + 2] = Math.round((cmd.instrumentIndex / 21.0) * 255);
+              metaRow[offset + 3] = Math.round(Math.min(1, cmd.size / 20.0) * 255);
+            }
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelRow);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaRow);
+          }
+        }
       }
     }
 
     gl.bindTexture(gl.TEXTURE_2D, null);
     this.spawnQueue = [];
+  }
+
+  /** Upload a single particle spawn (allocates slot internally) */
+  private uploadSingleSpawn(gl: WebGLRenderingContext, cmd: SpawnCommand): void {
+    const slot = this.nextFreeSlot;
+    this.nextFreeSlot = (this.nextFreeSlot + 1) % PARTICLE_COUNT;
+    const col = slot % PARTICLE_TEX_WIDTH;
+    const row = Math.floor(slot / PARTICLE_TEX_WIDTH);
+    this.uploadSingleSpawnAt(gl, col, row, cmd);
+  }
+
+  /** Upload a single particle spawn at a specific texture position */
+  private uploadSingleSpawnAt(gl: WebGLRenderingContext, col: number, row: number, cmd: SpawnCommand): void {
+    if (this.hasFloatTexture) {
+      const posVelData = new Float32Array([cmd.x, cmd.y, cmd.vx, cmd.vy]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, posVelData);
+      const metaData = new Float32Array([
+        cmd.life, cmd.life,
+        cmd.instrumentIndex / 21.0,
+        cmd.size / 20.0,
+      ]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, metaData);
+    } else {
+      const posVelData = new Uint8Array([
+        Math.round(cmd.x * 255),
+        Math.round(cmd.y * 255),
+        Math.round(((cmd.vx + 1) * 0.5) * 255),
+        Math.round(((cmd.vy + 1) * 0.5) * 255),
+      ]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelData);
+      const metaData = new Uint8Array([
+        Math.round(Math.min(1, cmd.life / 5.0) * 255),
+        Math.round(Math.min(1, cmd.life / 5.0) * 255),
+        Math.round((cmd.instrumentIndex / 21.0) * 255),
+        Math.round(Math.min(1, cmd.size / 20.0) * 255),
+      ]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaData);
+    }
   }
 
   /**
@@ -369,13 +438,6 @@ export class ParticleSystem {
 
     const gl = this.gl;
 
-    // Save blending state (including alpha factors for blendFuncSeparate)
-    const prevBlend = gl.getParameter(gl.BLEND);
-    const prevBlendSrcRGB = gl.getParameter(gl.BLEND_SRC_RGB);
-    const prevBlendDstRGB = gl.getParameter(gl.BLEND_DST_RGB);
-    const prevBlendSrcAlpha = gl.getParameter(gl.BLEND_SRC_ALPHA);
-    const prevBlendDstAlpha = gl.getParameter(gl.BLEND_DST_ALPHA);
-
     // Bind target FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
     gl.viewport(0, 0, canvasWidth, canvasHeight);
@@ -406,13 +468,11 @@ export class ParticleSystem {
     // Draw particles as points
     gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
 
-    // Restore blending state (including alpha factors)
-    if (prevBlend) {
-      gl.enable(gl.BLEND);
-      gl.blendFuncSeparate(prevBlendSrcRGB, prevBlendDstRGB, prevBlendSrcAlpha, prevBlendDstAlpha);
-    } else {
-      gl.disable(gl.BLEND);
-    }
+    // Restore renderer's standard blend state (known context: called between
+    // fractal render and post-process, where blending is always enabled with
+    // premultiplied alpha). Avoids 5 costly GPU state readbacks per frame.
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     // Clean up attribute
     gl.disableVertexAttribArray(indexLoc);

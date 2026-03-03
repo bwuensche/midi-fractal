@@ -6,6 +6,7 @@ const mockWriteFile = vi.fn();
 const mockReadFile = vi.fn();
 const mockReaddir = vi.fn();
 const mockUnlink = vi.fn();
+const mockRename = vi.fn();
 
 vi.mock('node:fs/promises', () => ({
   default: {
@@ -14,6 +15,7 @@ vi.mock('node:fs/promises', () => ({
     readFile: mockReadFile,
     readdir: mockReaddir,
     unlink: mockUnlink,
+    rename: mockRename,
   },
 }));
 
@@ -97,22 +99,31 @@ describe('initStorage', () => {
 // ── saveComposition / getComposition ────────────────────────
 
 describe('saveComposition', () => {
-  it('saves composition data as JSON file', async () => {
+  it('saves composition data as JSON file via atomic write', async () => {
     mockWriteFile.mockResolvedValue(undefined);
+    mockRename.mockResolvedValue(undefined);
 
     const data = makeCompositionData();
     await saveComposition('abc-123', data);
 
+    // Atomic write: first writes to .tmp, then renames
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
-    const [filePath, content, encoding] = mockWriteFile.mock.calls[0];
-    expect(filePath).toContain('abc-123.json');
-    expect(filePath).toContain('compositions');
+    const [tmpPath, content, encoding] = mockWriteFile.mock.calls[0];
+    expect(tmpPath).toContain('abc-123.json.tmp');
+    expect(tmpPath).toContain('compositions');
     expect(encoding).toBe('utf-8');
     expect(JSON.parse(content)).toEqual(data);
+
+    expect(mockRename).toHaveBeenCalledTimes(1);
+    const [from, to] = mockRename.mock.calls[0];
+    expect(from).toContain('abc-123.json.tmp');
+    expect(to).toContain('abc-123.json');
+    expect(to).not.toContain('.tmp');
   });
 
   it('handles special characters in data', async () => {
     mockWriteFile.mockResolvedValue(undefined);
+    mockRename.mockResolvedValue(undefined);
 
     const data = makeCompositionData({
       title: 'Song with "quotes" & <angles> and unicode: \u00e9\u00e8\u00ea',
@@ -388,18 +399,26 @@ describe('deleteComposition', () => {
 // ── saveMoment / getMoment ──────────────────────────────────
 
 describe('saveMoment', () => {
-  it('saves moment data as JSON file', async () => {
+  it('saves moment data as JSON file via atomic write', async () => {
     mockWriteFile.mockResolvedValue(undefined);
+    mockRename.mockResolvedValue(undefined);
 
     const data = makeMomentData();
     await saveMoment('moment-1', data);
 
+    // Atomic write: first writes to .tmp, then renames
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
-    const [filePath, content, encoding] = mockWriteFile.mock.calls[0];
-    expect(filePath).toContain('moment-1.json');
-    expect(filePath).toContain('moments');
+    const [tmpPath, content, encoding] = mockWriteFile.mock.calls[0];
+    expect(tmpPath).toContain('moment-1.json.tmp');
+    expect(tmpPath).toContain('moments');
     expect(encoding).toBe('utf-8');
     expect(JSON.parse(content)).toEqual(data);
+
+    expect(mockRename).toHaveBeenCalledTimes(1);
+    const [from, to] = mockRename.mock.calls[0];
+    expect(from).toContain('moment-1.json.tmp');
+    expect(to).toContain('moment-1.json');
+    expect(to).not.toContain('.tmp');
   });
 });
 
@@ -602,5 +621,52 @@ describe('Path traversal prevention in storage IDs (regression)', () => {
   it('accepts valid moment IDs', async () => {
     mockReadFile.mockResolvedValue('{}');
     await expect(getMoment('valid-moment-id')).resolves.not.toThrow();
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+// Tier 2 regression: Atomic file writes (Fix 5)
+// ══════════════════════════════════════════════════════════════
+
+// Read storage source at module level for structural analysis
+const { readFileSync } = await import('fs');
+const { resolve } = await import('path');
+const storageSrc = readFileSync(resolve(__dirname, 'storage.ts'), 'utf-8');
+
+describe('Atomic file writes (structural)', () => {
+
+  it('atomicWriteFile helper exists', () => {
+    expect(storageSrc).toContain('async function atomicWriteFile(');
+  });
+
+  it('atomicWriteFile writes to .tmp then renames', () => {
+    const helperMatch = storageSrc.match(
+      /async function atomicWriteFile[\s\S]*?\}/
+    );
+    expect(helperMatch).toBeTruthy();
+    const body = helperMatch![0];
+    expect(body).toContain('.tmp');
+    expect(body).toContain('fs.writeFile');
+    expect(body).toContain('fs.rename');
+  });
+
+  it('saveComposition uses atomicWriteFile (not bare fs.writeFile)', () => {
+    const saveCompMatch = storageSrc.match(
+      /export async function saveComposition[\s\S]*?\n\}/
+    );
+    expect(saveCompMatch).toBeTruthy();
+    const body = saveCompMatch![0];
+    expect(body).toContain('atomicWriteFile');
+    expect(body).not.toContain('fs.writeFile');
+  });
+
+  it('saveMoment uses atomicWriteFile (not bare fs.writeFile)', () => {
+    const saveMomentMatch = storageSrc.match(
+      /export async function saveMoment[\s\S]*?\n\}/
+    );
+    expect(saveMomentMatch).toBeTruthy();
+    const body = saveMomentMatch![0];
+    expect(body).toContain('atomicWriteFile');
+    expect(body).not.toContain('fs.writeFile');
   });
 });

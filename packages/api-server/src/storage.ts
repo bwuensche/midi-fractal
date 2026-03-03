@@ -16,7 +16,7 @@ export async function initStorage(): Promise<void> {
 export async function saveComposition(id: string, data: Record<string, unknown>): Promise<void> {
   validateId(id);
   const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  await atomicWriteFile(filePath, JSON.stringify(data, null, 2));
 }
 
 export async function getComposition(id: string): Promise<Record<string, unknown> | null> {
@@ -116,7 +116,7 @@ export async function deleteComposition(id: string): Promise<boolean> {
 export async function saveMoment(id: string, data: Record<string, unknown>): Promise<void> {
   validateId(id);
   const filePath = path.join(MOMENTS_DIR, `${id}.json`);
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  await atomicWriteFile(filePath, JSON.stringify(data, null, 2));
 }
 
 export async function getMoment(id: string): Promise<Record<string, unknown> | null> {
@@ -187,6 +187,12 @@ export async function listMoments(options?: {
 }
 
 // --- Helpers ---
+
+async function atomicWriteFile(filePath: string, data: string): Promise<void> {
+  const tmpPath = filePath + '.tmp';
+  await fs.writeFile(tmpPath, data, 'utf-8');
+  await fs.rename(tmpPath, filePath);
+}
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 

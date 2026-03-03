@@ -38,6 +38,18 @@ export class StateManager {
 
   private connect() {
     try {
+      // Clean up old WebSocket before creating a new one to prevent
+      // duplicate onclose handlers from triggering extra reconnect cycles
+      if (this.ws) {
+        this.ws.onclose = null;
+        this.ws.onmessage = null;
+        this.ws.onerror = null;
+        if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
+          this.ws.close();
+        }
+        this.ws = null;
+      }
+
       console.log('[state] Connecting to', this.url);
       this.ws = new WebSocket(this.url);
 

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
 /**
  * Regression tests for parsePositionToBeat fix.
@@ -98,5 +100,55 @@ describe('parsePositionToBeat', () => {
         expect(Number.isFinite(result)).toBe(true);
       });
     }
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+// Tier 2 regression: Audio scheduling error visibility (Fix 1)
+// ══════════════════════════════════════════════════════════════
+
+const playerSrc = readFileSync(
+  resolve(__dirname, 'player.ts'), 'utf-8'
+);
+
+describe('Audio scheduling error visibility (structural)', () => {
+  it('outer catch block logs via console.warn (not empty)', () => {
+    // The outer catch around note scheduling must contain console.warn
+    // to surface scheduling errors that were previously silent
+    const outerCatchMatch = playerSrc.match(
+      /\} catch \(err\) \{([\s\S]*?)console\.warn\(`\[AudioPlayer\] Note scheduling error/
+    );
+    expect(outerCatchMatch).toBeTruthy();
+  });
+
+  it('inner modulationIndex catch does NOT log (intentionally silent)', () => {
+    // The inner catch for modulationIndex should remain silent
+    const innerCatchMatch = playerSrc.match(
+      /modulationIndex[\s\S]*?catch \{[\s\S]*?\/\/ Not all synth types support modulationIndex/
+    );
+    expect(innerCatchMatch).toBeTruthy();
+    // The inner catch block should not contain console.warn/error
+    const innerBlock = playerSrc.match(
+      /catch \{\s*\n\s*\/\/ Not all synth types support modulationIndex — silently ignore\s*\n\s*\}/
+    );
+    expect(innerBlock).toBeTruthy();
+  });
+
+  it('has error deduplication fields (lastScheduleError, scheduleErrorCount)', () => {
+    expect(playerSrc).toContain('private lastScheduleError: string | null = null');
+    expect(playerSrc).toContain('private scheduleErrorCount = 0');
+  });
+
+  it('deduplicates errors by comparing with lastScheduleError', () => {
+    expect(playerSrc).toContain('msg !== this.lastScheduleError');
+  });
+
+  it('logs summary at every 100 occurrences of repeated error', () => {
+    expect(playerSrc).toContain('this.scheduleErrorCount % 100 === 0');
+  });
+
+  it('includes note pitch and trackId in error log', () => {
+    expect(playerSrc).toContain('pitch=${note.pitch}');
+    expect(playerSrc).toContain('track=${note.trackId}');
   });
 });
