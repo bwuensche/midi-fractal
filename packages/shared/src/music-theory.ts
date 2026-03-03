@@ -8,8 +8,9 @@ import type {
   VoicingType, VoicingOptions, CadenceType, HarmonyAnalysisResult,
   ArrangementSuggestion, TextureType, TextureOptions,
   InstrumentType, SectionType, VisualizationType,
-  EmotionalIntent, Articulation,
+  EmotionalIntent, Articulation, PhraseSpec,
 } from './types.js';
+import { interpolateValue } from './interpolation.js';
 
 // ── Note Name / Pitch Conversion ────────────────────────────
 
@@ -217,8 +218,8 @@ export function applyMotifVariation(
 export function getEnergyAtBeat(curve: EnergyPoint[], beat: number): number {
   if (curve.length === 0) return 0;
 
-  // Before the first point
-  if (beat <= curve[0].beat) return curve[0].energy;
+  // Before the first point (strict <, so beat AT the first point interpolates)
+  if (beat < curve[0].beat) return curve[0].energy;
 
   // After or at the last point
   if (beat >= curve[curve.length - 1].beat) return curve[curve.length - 1].energy;
@@ -242,24 +243,39 @@ export function getEnergyAtBeat(curve: EnergyPoint[], beat: number): number {
 
   const t = (beat - p0.beat) / span;
 
-  // Interpolate based on the target point's curve mode
-  switch (p1.curve) {
-    case 'step':
-      return p0.energy;
-    case 'linear':
-      return p0.energy + (p1.energy - p0.energy) * t;
-    case 'exponential': {
-      const safeA = Math.max(0.001, p0.energy);
-      const safeB = Math.max(0.001, p1.energy);
-      return safeA * Math.pow(safeB / safeA, t);
+  return interpolateValue(p0.energy, p1.energy, t, p1.curve);
+}
+
+// ── Phrase Evaluation ──────────────────────────────────────
+
+/**
+ * Find the phrase active at a given beat.
+ * Returns the first phrase whose range contains the beat, or null if none match.
+ * A phrase contains a beat if startBeat <= beat < endBeat.
+ */
+export function getPhraseAtBeat(phrases: PhraseSpec[], beat: number): PhraseSpec | null {
+  for (const phrase of phrases) {
+    if (beat >= phrase.startBeat && beat < phrase.endBeat) {
+      return phrase;
     }
-    case 'smooth': {
-      const s = t * t * (3 - 2 * t);
-      return p0.energy + (p1.energy - p0.energy) * s;
-    }
-    default:
-      return p0.energy + (p1.energy - p0.energy) * t;
   }
+  return null;
+}
+
+/**
+ * Get the interpolated tension level at a given beat based on phrase tension arcs.
+ * Returns 0 if no phrase is active at the given beat.
+ * Linearly interpolates between tensionArc[0] (start) and tensionArc[1] (end) within the phrase.
+ */
+export function getTensionAtBeat(phrases: PhraseSpec[], beat: number): number {
+  const phrase = getPhraseAtBeat(phrases, beat);
+  if (!phrase) return 0;
+
+  const span = phrase.endBeat - phrase.startBeat;
+  if (span <= 0) return phrase.tensionArc[0];
+
+  const t = (beat - phrase.startBeat) / span;
+  return phrase.tensionArc[0] + (phrase.tensionArc[1] - phrase.tensionArc[0]) * t;
 }
 
 // ── Voicing Generation ──────────────────────────────────────

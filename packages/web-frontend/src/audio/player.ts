@@ -42,6 +42,7 @@ export class AudioPlayer {
   private pendingSeekOffset: string | null = null;
   private lastScheduleError: string | null = null;
   private scheduleErrorCount = 0;
+  private static readonly MAX_SCHEDULE_ERRORS = 50;
 
   constructor() {
     this.effects = new EffectsManager();
@@ -52,6 +53,8 @@ export class AudioPlayer {
 
   scheduleComposition(composition: Composition) {
     this.clearScheduled();
+    this.scheduleErrorCount = 0;
+    this.lastScheduleError = null;
 
     const { tempo } = composition.metadata;
     Tone.getTransport().bpm.value = tempo;
@@ -227,6 +230,11 @@ export class AudioPlayer {
           if (this.scheduleErrorCount % 100 === 0) {
             console.warn(`[AudioPlayer] Repeated scheduling error (×${this.scheduleErrorCount}): ${msg}`);
           }
+        }
+        if (this.scheduleErrorCount >= AudioPlayer.MAX_SCHEDULE_ERRORS) {
+          console.warn(`[AudioPlayer] Max scheduling errors (${AudioPlayer.MAX_SCHEDULE_ERRORS}) reached — halting note scheduling`);
+          this.clearScheduled();
+          return;
         }
       }
     }, timeInBeats);

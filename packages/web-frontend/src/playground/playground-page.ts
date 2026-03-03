@@ -33,9 +33,24 @@ export class PlaygroundPage {
 
   private built = false;
 
+  // Bound handlers for proper event listener cleanup
+  private boundHandleBackClick: () => void;
+  private boundHandleEditorClick: () => void;
+  private boundHandleClearClick: (() => void) | null = null;
+  private boundHandlePlayClick: (() => void) | null = null;
+  private boundHandleStopClick: (() => void) | null = null;
+  private boundBarHandlers: (() => void)[] = [];
+  // References to removable elements
+  private clearBtn: HTMLElement | null = null;
+  private stopBtn: HTMLElement | null = null;
+  private backBtn: HTMLElement | null = null;
+  private editorBtn: HTMLElement | null = null;
+
   constructor(container: HTMLElement, router: Router) {
     this.container = container;
     this.router = router;
+    this.boundHandleBackClick = () => this.router.navigate('viewer');
+    this.boundHandleEditorClick = () => this.router.navigate('editor');
   }
 
   build(): void {
@@ -65,11 +80,11 @@ export class PlaygroundPage {
     const leftGroup = document.createElement('div');
     leftGroup.style.cssText = 'display: flex; align-items: center; gap: 12px;';
 
-    const backBtn = document.createElement('button');
-    backBtn.className = 'playground-btn';
-    backBtn.textContent = '\u2190 Viewer';
-    backBtn.addEventListener('click', () => this.router.navigate('viewer'));
-    leftGroup.appendChild(backBtn);
+    this.backBtn = document.createElement('button');
+    this.backBtn.className = 'playground-btn';
+    this.backBtn.textContent = '\u2190 Viewer';
+    this.backBtn.addEventListener('click', this.boundHandleBackClick);
+    leftGroup.appendChild(this.backBtn);
 
     const title = document.createElement('div');
     title.className = 'playground-title';
@@ -102,7 +117,9 @@ export class PlaygroundPage {
       btn.className = 'playground-btn';
       btn.textContent = String(barCount);
       if (barCount === this.currentBars) btn.classList.add('active');
-      btn.addEventListener('click', () => this.selectBars(barCount));
+      const handler = () => this.selectBars(barCount);
+      btn.addEventListener('click', handler);
+      this.boundBarHandlers.push(handler);
       barsGroup.appendChild(btn);
       this.barButtons.push(btn);
     }
@@ -114,11 +131,11 @@ export class PlaygroundPage {
     const rightGroup = document.createElement('div');
     rightGroup.style.cssText = 'display: flex; align-items: center; gap: 8px;';
 
-    const editorBtn = document.createElement('button');
-    editorBtn.className = 'playground-btn';
-    editorBtn.textContent = 'Editor \u2192';
-    editorBtn.addEventListener('click', () => this.router.navigate('editor'));
-    rightGroup.appendChild(editorBtn);
+    this.editorBtn = document.createElement('button');
+    this.editorBtn.className = 'playground-btn';
+    this.editorBtn.textContent = 'Editor \u2192';
+    this.editorBtn.addEventListener('click', this.boundHandleEditorClick);
+    rightGroup.appendChild(this.editorBtn);
 
     header.appendChild(rightGroup);
     this.overlay.appendChild(header);
@@ -147,41 +164,44 @@ export class PlaygroundPage {
     bottomBar.className = 'playground-bottom-bar';
 
     // Clear button
-    const clearBtn = document.createElement('button');
-    clearBtn.className = 'playground-btn playground-clear-btn';
-    clearBtn.textContent = 'Clear';
-    clearBtn.addEventListener('click', () => {
+    this.clearBtn = document.createElement('button');
+    this.clearBtn.className = 'playground-btn playground-clear-btn';
+    this.clearBtn.textContent = 'Clear';
+    this.boundHandleClearClick = () => {
       this.sequencer?.clearAll();
       if (this.callbacks) this.callbacks.onClear();
-    });
-    bottomBar.appendChild(clearBtn);
+    };
+    this.clearBtn.addEventListener('click', this.boundHandleClearClick);
+    bottomBar.appendChild(this.clearBtn);
 
     // Play/pause
     this.playBtn = document.createElement('button');
     this.playBtn.className = 'playground-transport-btn';
     this.playBtn.textContent = '\u25B6';
     this.playBtn.title = 'Play / Pause';
-    this.playBtn.addEventListener('click', () => {
+    this.boundHandlePlayClick = () => {
       if (this.callbacks) {
         this.callbacks.onPlayPause();
         this.updatePlayState(this.callbacks.isPlaying());
       }
-    });
+    };
+    this.playBtn.addEventListener('click', this.boundHandlePlayClick);
     bottomBar.appendChild(this.playBtn);
 
     // Stop
-    const stopBtn = document.createElement('button');
-    stopBtn.className = 'playground-transport-btn';
-    stopBtn.textContent = '\u25A0';
-    stopBtn.title = 'Stop';
-    stopBtn.addEventListener('click', () => {
+    this.stopBtn = document.createElement('button');
+    this.stopBtn.className = 'playground-transport-btn';
+    this.stopBtn.textContent = '\u25A0';
+    this.stopBtn.title = 'Stop';
+    this.boundHandleStopClick = () => {
       if (this.callbacks) {
         this.callbacks.onStop();
         this.updatePlayState(false);
         this.sequencer?.updatePlayhead(-1);
       }
-    });
-    bottomBar.appendChild(stopBtn);
+    };
+    this.stopBtn.addEventListener('click', this.boundHandleStopClick);
+    bottomBar.appendChild(this.stopBtn);
 
     this.overlay.appendChild(bottomBar);
 
@@ -212,13 +232,29 @@ export class PlaygroundPage {
 
   /** Tear down the playground page. */
   destroy(): void {
+    // Remove event listeners before clearing DOM
+    if (this.backBtn) this.backBtn.removeEventListener('click', this.boundHandleBackClick);
+    if (this.editorBtn) this.editorBtn.removeEventListener('click', this.boundHandleEditorClick);
+    if (this.clearBtn && this.boundHandleClearClick) this.clearBtn.removeEventListener('click', this.boundHandleClearClick);
+    if (this.playBtn && this.boundHandlePlayClick) this.playBtn.removeEventListener('click', this.boundHandlePlayClick);
+    if (this.stopBtn && this.boundHandleStopClick) this.stopBtn.removeEventListener('click', this.boundHandleStopClick);
+    for (let i = 0; i < this.barButtons.length; i++) {
+      if (this.boundBarHandlers[i]) {
+        this.barButtons[i].removeEventListener('click', this.boundBarHandlers[i]);
+      }
+    }
     this.container.innerHTML = '';
     this.sequencer = null;
     this.canvasContainer = null;
     this.overlay = null;
     this.sequencerWrapper = null;
     this.playBtn = null;
+    this.clearBtn = null;
+    this.stopBtn = null;
+    this.backBtn = null;
+    this.editorBtn = null;
     this.barButtons = [];
+    this.boundBarHandlers = [];
     this.built = false;
   }
 

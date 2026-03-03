@@ -47,17 +47,45 @@ Curves: linear (default), exponential (good for frequency), smooth (ease in/out)
       points: z.array(automationPointSchema).min(1).max(MAX_ARRAY).describe('Automation points (beat + value pairs)'),
     },
     async (args: { trackId: string; param: AutomatableParam; points: { beat: number; value: number; curve: InterpolationMode }[] }) => {
-      const lane = state.addAutomation(args.trackId, args.param, args.points);
+      // Per-parameter range validation with clamping + warning
+      const paramRanges: Record<string, [number, number]> = {
+        volume: [0, 1],
+        pan: [-1, 1],
+        filterCutoff: [20, 20000],
+        filterResonance: [0, 20],
+        reverbWet: [0, 1],
+        delayWet: [0, 1],
+        delayFeedback: [0, 0.95],
+        distortion: [0, 1],
+        chorusWet: [0, 1],
+        tempo: [20, 300],
+      };
+      const range = paramRanges[args.param];
+      let clampedCount = 0;
+      const validatedPoints = args.points.map(p => {
+        if (range) {
+          const clamped = Math.max(range[0], Math.min(range[1], p.value));
+          if (clamped !== p.value) clampedCount++;
+          return { ...p, value: clamped };
+        }
+        return p;
+      });
+
+      const lane = state.addAutomation(args.trackId, args.param, validatedPoints);
+      const result: Record<string, unknown> = {
+        success: true,
+        laneId: lane.id,
+        trackId: lane.trackId,
+        param: lane.param,
+        pointCount: lane.points.length,
+      };
+      if (clampedCount > 0 && range) {
+        result.warning = `${clampedCount} point(s) had values clamped to ${args.param} range [${range[0]}, ${range[1]}]`;
+      }
       return {
         content: [{
           type: 'text' as const,
-          text: JSON.stringify({
-            success: true,
-            laneId: lane.id,
-            trackId: lane.trackId,
-            param: lane.param,
-            pointCount: lane.points.length,
-          }),
+          text: JSON.stringify(result),
         }],
       };
     },

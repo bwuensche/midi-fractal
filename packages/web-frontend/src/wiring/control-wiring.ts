@@ -294,6 +294,9 @@ export function wireControls(ctx: AppContext): () => void {
           navigator.clipboard.writeText(result.url).then(() => {
             copyBtn.textContent = 'Copied!';
             setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+          }).catch(() => {
+            copyBtn.textContent = 'Failed';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
           });
         });
         urlBox.appendChild(urlInput); urlBox.appendChild(copyBtn); modal.appendChild(urlBox);
@@ -310,6 +313,9 @@ export function wireControls(ctx: AppContext): () => void {
         copyBtn.addEventListener('click', () => {
           navigator.clipboard.writeText(textarea.value).then(() => {
             copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 2000);
+          }).catch(() => {
+            copyBtn.textContent = 'Failed';
             setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 2000);
           });
         });

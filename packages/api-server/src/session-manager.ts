@@ -252,6 +252,12 @@ export class SessionManager {
       return;
     }
 
+    // Validate composition has required fields
+    if (!composition || typeof composition !== 'object' || !Array.isArray(composition.tracks)) {
+      this.send(ws, { type: 'error', message: 'Composition must have a tracks array' });
+      return;
+    }
+
     // Composition size cap
     const compositionStr = JSON.stringify(composition);
     if (compositionStr.length > MAX_COMPOSITION_SIZE) {
@@ -485,7 +491,11 @@ export class SessionManager {
     }
 
     // Apply changes to session composition
-    this.applyTrackChanges(session, trackId, changes);
+    const error = this.applyTrackChanges(session, trackId, changes);
+    if (error) {
+      this.send(ws, { type: 'error', message: error });
+      return;
+    }
 
     // Broadcast to all other participants
     this.broadcastToOthers(session, participant.id, {
@@ -496,14 +506,46 @@ export class SessionManager {
     });
   }
 
-  private applyTrackChanges(session: JamSession, trackId: string, changes: any): void {
-    if (!session.composition || !Array.isArray(session.composition.tracks)) return;
+  private applyTrackChanges(session: JamSession, trackId: string, changes: any): string | null {
+    if (!session.composition || !Array.isArray(session.composition.tracks)) return 'Composition has no tracks';
 
     const tracks = session.composition.tracks as any[];
     const trackIndex = tracks.findIndex((t: any) => t.id === trackId);
-    if (trackIndex === -1) return;
+    if (trackIndex === -1) return 'Track not found in composition';
 
-    // Merge changes into the track
+    // Type-check changes before applying
+    if (changes.volume !== undefined) {
+      if (typeof changes.volume !== 'number' || changes.volume < 0 || changes.volume > 1) {
+        return 'volume must be a number between 0 and 1';
+      }
+    }
+    if (changes.muted !== undefined) {
+      if (typeof changes.muted !== 'boolean') {
+        return 'muted must be a boolean';
+      }
+    }
+    if (changes.name !== undefined) {
+      if (typeof changes.name !== 'string' || changes.name.length === 0 || changes.name.length > 100) {
+        return 'name must be a non-empty string (max 100 chars)';
+      }
+    }
+    if (changes.instrument !== undefined) {
+      if (typeof changes.instrument !== 'string' || changes.instrument.length === 0) {
+        return 'instrument must be a non-empty string';
+      }
+    }
+    if (changes.notes !== undefined) {
+      if (!Array.isArray(changes.notes)) {
+        return 'notes must be an array';
+      }
+    }
+    if (changes.expression !== undefined) {
+      if (typeof changes.expression !== 'object' || changes.expression === null) {
+        return 'expression must be an object';
+      }
+    }
+
+    // Merge validated changes into the track
     if (changes.notes !== undefined) {
       tracks[trackIndex].notes = changes.notes;
     }
@@ -522,6 +564,8 @@ export class SessionManager {
     if (changes.expression !== undefined) {
       tracks[trackIndex].expression = changes.expression;
     }
+
+    return null; // success
   }
 
   // ── Cursor Updates ───────────────────────────────────────────

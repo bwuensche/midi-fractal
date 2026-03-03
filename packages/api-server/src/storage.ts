@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import type { GalleryItem, MomentItem } from './types.js';
 
 const DATA_DIR = path.resolve('./data');
@@ -189,7 +190,8 @@ export async function listMoments(options?: {
 // --- Helpers ---
 
 async function atomicWriteFile(filePath: string, data: string): Promise<void> {
-  const tmpPath = filePath + '.tmp';
+  const dir = path.dirname(filePath);
+  const tmpPath = path.join(dir, `.tmp-${crypto.randomUUID()}`);
   await fs.writeFile(tmpPath, data, 'utf-8');
   await fs.rename(tmpPath, filePath);
 }

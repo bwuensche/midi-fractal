@@ -38,6 +38,7 @@ export class Theremin {
   private handlePointerMove: (e: PointerEvent) => void;
   private handlePointerUp: (e: PointerEvent) => void;
   private handlePointerLeave: (e: PointerEvent) => void;
+  private handleToggleClick: () => void;
 
   constructor() {
     this.injectStyles();
@@ -57,7 +58,8 @@ export class Theremin {
       <path d="M4.93 19.07l2.83-2.83"/>
       <path d="M16.24 7.76l2.83-2.83"/>
     </svg>`;
-    this.toggleBtn.addEventListener('click', () => this.toggle());
+    this.handleToggleClick = () => this.toggle();
+    this.toggleBtn.addEventListener('click', this.handleToggleClick);
 
     // Floating note label
     this.labelEl = document.createElement('div');
@@ -103,6 +105,18 @@ export class Theremin {
   /** Register a callback that receives synthetic Note objects for particle spawning. */
   onNoteEmit(cb: NoteEmitCallback): void {
     this.noteCallback = cb;
+  }
+
+  /** Clean up all event listeners and DOM elements. */
+  destroy(): void {
+    if (this.active && this.canvas) {
+      this.detachCanvasListeners(this.canvas);
+    }
+    this.toggleBtn.removeEventListener('click', this.handleToggleClick);
+    this.labelEl.remove();
+    this.active = false;
+    this.canvas = null;
+    this.synth = null;
   }
 
   /** Whether the theremin is currently active/listening. */

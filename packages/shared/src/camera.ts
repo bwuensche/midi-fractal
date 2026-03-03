@@ -1,27 +1,6 @@
-import type { CameraKeyframe, CameraPath, CameraPathStyle, EnergyPoint, Section, InterpolationMode } from './types.js';
+import type { CameraKeyframe, CameraPath, CameraPathStyle, EnergyPoint, Section } from './types.js';
 import { getEnergyAtBeat } from './music-theory.js';
-
-// ── Camera Path Evaluation ──────────────────────────────────
-
-function interpolateValue(a: number, b: number, t: number, curve: InterpolationMode): number {
-  switch (curve) {
-    case 'step':
-      return a;
-    case 'linear':
-      return a + (b - a) * t;
-    case 'exponential': {
-      const safeA = Math.max(0.001, a);
-      const safeB = Math.max(0.001, b);
-      return safeA * Math.pow(safeB / safeA, t);
-    }
-    case 'smooth': {
-      const s = t * t * (3 - 2 * t);
-      return a + (b - a) * s;
-    }
-    default:
-      return a + (b - a) * t;
-  }
-}
+import { interpolateValue } from './interpolation.js';
 
 /**
  * Evaluate a camera path at a given beat position.

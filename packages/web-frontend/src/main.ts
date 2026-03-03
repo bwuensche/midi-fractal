@@ -207,6 +207,8 @@ function main() {
   // Invoke cleanup functions on page unload
   window.addEventListener('beforeunload', () => {
     for (const fn of ctx.cleanupFns) fn();
+    particleSystem.destroy();
+    analyzer.dispose();
   });
 
   // Initial still frame

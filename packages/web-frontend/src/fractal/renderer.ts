@@ -161,7 +161,8 @@ export class FractalRenderer {
     // Re-acquire GL context
     const newGl = this.canvas.getContext('webgl', { preserveDrawingBuffer: true }) as WebGLRenderingContext;
     if (!newGl) {
-      console.error('Failed to re-acquire WebGL context');
+      console.error('[FractalRenderer] Failed to re-acquire WebGL context — rendering permanently disabled');
+      // contextLost stays true, preventing any future render() calls
       return;
     }
     this.gl = newGl;

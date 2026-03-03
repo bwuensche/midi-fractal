@@ -106,17 +106,17 @@ describe('saveComposition', () => {
     const data = makeCompositionData();
     await saveComposition('abc-123', data);
 
-    // Atomic write: first writes to .tmp, then renames
+    // Atomic write: first writes to UUID-based .tmp- file, then renames
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
     const [tmpPath, content, encoding] = mockWriteFile.mock.calls[0];
-    expect(tmpPath).toContain('abc-123.json.tmp');
+    expect(tmpPath).toContain('.tmp-');
     expect(tmpPath).toContain('compositions');
     expect(encoding).toBe('utf-8');
     expect(JSON.parse(content)).toEqual(data);
 
     expect(mockRename).toHaveBeenCalledTimes(1);
     const [from, to] = mockRename.mock.calls[0];
-    expect(from).toContain('abc-123.json.tmp');
+    expect(from).toContain('.tmp-');
     expect(to).toContain('abc-123.json');
     expect(to).not.toContain('.tmp');
   });
@@ -406,19 +406,19 @@ describe('saveMoment', () => {
     const data = makeMomentData();
     await saveMoment('moment-1', data);
 
-    // Atomic write: first writes to .tmp, then renames
+    // Atomic write: first writes to UUID-based .tmp- file, then renames
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
     const [tmpPath, content, encoding] = mockWriteFile.mock.calls[0];
-    expect(tmpPath).toContain('moment-1.json.tmp');
+    expect(tmpPath).toContain('.tmp-');
     expect(tmpPath).toContain('moments');
     expect(encoding).toBe('utf-8');
     expect(JSON.parse(content)).toEqual(data);
 
     expect(mockRename).toHaveBeenCalledTimes(1);
     const [from, to] = mockRename.mock.calls[0];
-    expect(from).toContain('moment-1.json.tmp');
+    expect(from).toContain('.tmp-');
     expect(to).toContain('moment-1.json');
-    expect(to).not.toContain('.tmp');
+    expect(to).not.toContain('.tmp-');
   });
 });
 
@@ -639,13 +639,14 @@ describe('Atomic file writes (structural)', () => {
     expect(storageSrc).toContain('async function atomicWriteFile(');
   });
 
-  it('atomicWriteFile writes to .tmp then renames', () => {
+  it('atomicWriteFile writes to UUID-based .tmp- file then renames', () => {
     const helperMatch = storageSrc.match(
-      /async function atomicWriteFile[\s\S]*?\}/
+      /async function atomicWriteFile[\s\S]*?\n\}/
     );
     expect(helperMatch).toBeTruthy();
     const body = helperMatch![0];
-    expect(body).toContain('.tmp');
+    expect(body).toContain('.tmp-');
+    expect(body).toContain('crypto.randomUUID');
     expect(body).toContain('fs.writeFile');
     expect(body).toContain('fs.rename');
   });

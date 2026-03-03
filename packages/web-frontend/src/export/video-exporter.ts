@@ -141,6 +141,8 @@ export class VideoExporter {
       // Initialize encoder
       await encoder.init(audioBuffer !== null);
 
+      if (this.cancelled) throw new ExportCancelledError();
+
       // Encode audio first (non-blocking, queued in encoder)
       if (audioBuffer) {
         onProgress('Encoding audio...', 0);
@@ -232,6 +234,8 @@ export class VideoExporter {
       if (composition.cameraPath) {
         this.mapper.setCameraPath(composition.cameraPath);
       }
+
+      if (this.cancelled) throw new ExportCancelledError();
 
       // Start recording
       recorderEncoder.start();

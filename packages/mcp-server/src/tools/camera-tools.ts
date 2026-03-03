@@ -102,6 +102,18 @@ export function registerCameraTools(
 
       // Compute total beats from sections or composition
       const composition = state.getComposition();
+      const hasNotes = composition.tracks.some(t => t.notes.length > 0);
+
+      if (sections.length === 0 && !hasNotes) {
+        return {
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({ error: 'Cannot auto-generate camera path: composition has no sections and no notes. Add sections or notes first.' }),
+          }],
+          isError: true,
+        };
+      }
+
       let totalBeats = 64; // default
       if (sections.length > 0) {
         totalBeats = Math.max(...sections.map(s => s.endBeat));

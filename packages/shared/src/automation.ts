@@ -1,4 +1,5 @@
-import type { AutomationLane, AutomationPoint, AutomatableParam } from './types.js';
+import type { AutomationLane, AutomatableParam } from './types.js';
+import { interpolateValue } from './interpolation.js';
 
 /**
  * Evaluate a single automation lane at a given beat position.
@@ -36,30 +37,7 @@ export function evaluateAutomation(lane: AutomationLane, beat: number): number |
 
   const t = (beat - p0.beat) / span;
 
-  return interpolate(p0.value, p1.value, t, p1.curve);
-}
-
-function interpolate(a: number, b: number, t: number, mode: AutomationPoint['curve']): number {
-  switch (mode) {
-    case 'step':
-      return a;
-    case 'linear':
-      return a + (b - a) * t;
-    case 'exponential': {
-      // Exponential interpolation (useful for frequency/volume)
-      // Clamp to avoid log(0)
-      const safeA = Math.max(0.001, a);
-      const safeB = Math.max(0.001, b);
-      return safeA * Math.pow(safeB / safeA, t);
-    }
-    case 'smooth': {
-      // Smoothstep (cubic Hermite)
-      const s = t * t * (3 - 2 * t);
-      return a + (b - a) * s;
-    }
-    default:
-      return a + (b - a) * t;
-  }
+  return interpolateValue(p0.value, p1.value, t, p1.curve);
 }
 
 /**

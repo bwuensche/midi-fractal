@@ -175,17 +175,27 @@ export function registerNoteTools(
         };
       }
 
-      const clonedNotes = sourceNotes.map(n => ({
-        pitch: Math.max(0, Math.min(127, n.pitch + transpose)),
-        startBeat: n.startBeat + beatOffset,
-        duration: n.duration,
-        velocity: n.velocity,
-        ...(n.articulation ? { articulation: n.articulation } : {}),
-      }));
+      let clampedCount = 0;
+      const clonedNotes = sourceNotes.map(n => {
+        const rawPitch = n.pitch + transpose;
+        const clampedPitch = Math.max(0, Math.min(127, rawPitch));
+        if (clampedPitch !== rawPitch) clampedCount++;
+        return {
+          pitch: clampedPitch,
+          startBeat: n.startBeat + beatOffset,
+          duration: n.duration,
+          velocity: n.velocity,
+          ...(n.articulation ? { articulation: n.articulation } : {}),
+        };
+      });
 
       const added = state.addNotes(destTrackId, clonedNotes);
+      const result: Record<string, unknown> = { cloned: added.length, sourceTrackId: args.trackId, targetTrackId: destTrackId, transpose };
+      if (clampedCount > 0) {
+        result.warning = `${clampedCount} note(s) had pitch clamped to 0-127 range after transposition`;
+      }
       return {
-        content: [{ type: 'text' as const, text: JSON.stringify({ cloned: added.length, sourceTrackId: args.trackId, targetTrackId: destTrackId, transpose }) }],
+        content: [{ type: 'text' as const, text: JSON.stringify(result) }],
       };
     },
   );

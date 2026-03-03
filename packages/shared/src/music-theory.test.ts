@@ -14,6 +14,8 @@ import {
   resolveChord,
   applyMotifVariation,
   getEnergyAtBeat,
+  getPhraseAtBeat,
+  getTensionAtBeat,
   generateVoicing,
   analyzeHarmony,
   generateMelody,
@@ -34,6 +36,7 @@ import type {
   Note,
   EmotionalIntent,
   HarmonicEvent,
+  PhraseSpec,
 } from './types.js';
 
 // ── Note Conversion ──────────────────────────────────────────
@@ -331,9 +334,27 @@ describe('getEnergyAtBeat', () => {
     { beat: 33, energy: 0.4, curve: 'linear' },
   ];
 
-  it('returns first point energy at/before first beat', () => {
+  it('returns first point energy before first beat', () => {
     expect(getEnergyAtBeat(curve, 0)).toBe(0.2);
-    expect(getEnergyAtBeat(curve, 1)).toBe(0.2);
+  });
+
+  it('interpolates at exactly the first keyframe beat (Bug #8 regression)', () => {
+    // beat === curve[0].beat should NOT short-circuit to first energy.
+    // With two points at beat 1 (energy 0.2) and beat 17 (energy 0.8),
+    // beat 1 is at lo=0 with t=0, so it should still be 0.2 — but via interpolation path.
+    // The key test is a 3-point curve where the first beat IS a segment boundary.
+    const threePointCurve: EnergyPoint[] = [
+      { beat: 1, energy: 0.0, curve: 'linear' },
+      { beat: 5, energy: 1.0, curve: 'linear' },
+      { beat: 10, energy: 0.5, curve: 'linear' },
+    ];
+    // At beat 1, it should enter the interpolation path (not short-circuit)
+    // Since t=0 between points 0 and 1, result is still 0.0
+    expect(getEnergyAtBeat(threePointCurve, 1)).toBe(0.0);
+    // At beat 5, it should be 1.0 (the second point)
+    expect(getEnergyAtBeat(threePointCurve, 5)).toBeCloseTo(1.0, 5);
+    // The original bug: beat <= curve[0].beat would return curve[0].energy
+    // even when beat === curve[0].beat and should interpolate
   });
 
   it('returns last point energy at/after last beat', () => {
@@ -770,5 +791,111 @@ describe('generateTexture', () => {
       expect(note.pitch).toBeGreaterThanOrEqual(0);
       expect(note.pitch).toBeLessThanOrEqual(127);
     }
+  });
+});
+
+// ── Phrase Evaluation (Bug #9) ──────────────────────────────
+
+describe('getPhraseAtBeat', () => {
+  const phrases: PhraseSpec[] = [
+    { id: 'p1', startBeat: 1, endBeat: 5, intent: 'yearning', tensionArc: [0.2, 0.8] },
+    { id: 'p2', startBeat: 9, endBeat: 17, intent: 'triumphant', tensionArc: [0.5, 1.0] },
+    { id: 'p3', startBeat: 17, endBeat: 21, intent: 'resolving', tensionArc: [0.8, 0.1] },
+  ];
+
+  it('returns the phrase containing the beat', () => {
+    expect(getPhraseAtBeat(phrases, 3)?.id).toBe('p1');
+    expect(getPhraseAtBeat(phrases, 12)?.id).toBe('p2');
+  });
+
+  it('includes startBeat (closed start)', () => {
+    expect(getPhraseAtBeat(phrases, 1)?.id).toBe('p1');
+    expect(getPhraseAtBeat(phrases, 9)?.id).toBe('p2');
+  });
+
+  it('excludes endBeat (open end)', () => {
+    expect(getPhraseAtBeat(phrases, 5)?.id).not.toBe('p1');
+    // endBeat 5 is not in p1, and not in p2 (starts at 9), so null
+    expect(getPhraseAtBeat(phrases, 5)).toBeNull();
+  });
+
+  it('returns null for beat outside all phrases', () => {
+    expect(getPhraseAtBeat(phrases, 0)).toBeNull();
+    expect(getPhraseAtBeat(phrases, 6)).toBeNull();
+    expect(getPhraseAtBeat(phrases, 100)).toBeNull();
+  });
+
+  it('returns null for empty phrases array', () => {
+    expect(getPhraseAtBeat([], 5)).toBeNull();
+  });
+
+  it('returns the first matching phrase for overlapping phrases', () => {
+    const overlapping: PhraseSpec[] = [
+      { id: 'a', startBeat: 1, endBeat: 10, intent: 'yearning', tensionArc: [0, 1] },
+      { id: 'b', startBeat: 5, endBeat: 15, intent: 'playful', tensionArc: [0.5, 0.5] },
+    ];
+    // Beat 7 is in both; should return first match
+    expect(getPhraseAtBeat(overlapping, 7)?.id).toBe('a');
+  });
+
+  it('handles adjacent phrases correctly', () => {
+    // p2 ends at 17, p3 starts at 17
+    expect(getPhraseAtBeat(phrases, 16.99)?.id).toBe('p2');
+    expect(getPhraseAtBeat(phrases, 17)?.id).toBe('p3');
+  });
+});
+
+describe('getTensionAtBeat', () => {
+  const phrases: PhraseSpec[] = [
+    { id: 'p1', startBeat: 1, endBeat: 5, intent: 'building', tensionArc: [0.0, 1.0] },
+    { id: 'p2', startBeat: 10, endBeat: 14, intent: 'resolving', tensionArc: [0.8, 0.2] },
+  ];
+
+  it('returns 0 when no phrase is active', () => {
+    expect(getTensionAtBeat(phrases, 0)).toBe(0);
+    expect(getTensionAtBeat(phrases, 7)).toBe(0);
+    expect(getTensionAtBeat(phrases, 20)).toBe(0);
+  });
+
+  it('returns start tension at phrase start', () => {
+    expect(getTensionAtBeat(phrases, 1)).toBeCloseTo(0.0, 5);
+    expect(getTensionAtBeat(phrases, 10)).toBeCloseTo(0.8, 5);
+  });
+
+  it('linearly interpolates tension within a phrase', () => {
+    // p1: beat 1 to 5, tension 0.0 to 1.0
+    // At beat 3 (midpoint): t = (3-1)/(5-1) = 0.5 → 0.5
+    expect(getTensionAtBeat(phrases, 3)).toBeCloseTo(0.5, 5);
+  });
+
+  it('interpolates decreasing tension', () => {
+    // p2: beat 10 to 14, tension 0.8 to 0.2
+    // At beat 12 (midpoint): t = (12-10)/(14-10) = 0.5 → 0.8 + (0.2-0.8)*0.5 = 0.5
+    expect(getTensionAtBeat(phrases, 12)).toBeCloseTo(0.5, 5);
+  });
+
+  it('approaches end tension near phrase end', () => {
+    // p1: just before endBeat 5: t ≈ 1.0 → tension ≈ 1.0
+    expect(getTensionAtBeat(phrases, 4.99)).toBeCloseTo(1.0, 1);
+  });
+
+  it('returns 0 for empty phrases array', () => {
+    expect(getTensionAtBeat([], 5)).toBe(0);
+  });
+
+  it('handles single-beat phrase (zero span)', () => {
+    const singleBeat: PhraseSpec[] = [
+      { id: 's1', startBeat: 5, endBeat: 5, intent: 'serene', tensionArc: [0.3, 0.9] },
+    ];
+    // A zero-span phrase never matches (beat >= start && beat < end is impossible when start == end)
+    expect(getTensionAtBeat(singleBeat, 5)).toBe(0);
+  });
+
+  it('handles very short phrase', () => {
+    const shortPhrase: PhraseSpec[] = [
+      { id: 'short', startBeat: 5, endBeat: 5.01, intent: 'urgent', tensionArc: [0.0, 1.0] },
+    ];
+    expect(getTensionAtBeat(shortPhrase, 5)).toBeCloseTo(0.0, 1);
+    expect(getTensionAtBeat(shortPhrase, 5.005)).toBeCloseTo(0.5, 1);
   });
 });

@@ -26,6 +26,8 @@ export class WebSocketBridge {
       }
     } catch (err) {
       console.warn('WebSocket send failed for client:', err);
+      // Clean up rate limit entry for dead clients
+      this.rateLimits.delete(ws);
     }
   }
 
@@ -274,6 +276,8 @@ export class WebSocketBridge {
           sent++;
         } catch {
           failed++;
+          // Clean up rate limit entry for dead clients
+          this.rateLimits.delete(client);
         }
       }
     }

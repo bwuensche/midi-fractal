@@ -184,6 +184,13 @@ export class JamSession {
   }
 
   private cleanup(): void {
+    // Close WebSocket if still open
+    if (this.ws && (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN)) {
+      this.ws.onclose = null; // Prevent recursive cleanup via onclose handler
+      this.ws.close();
+      this.ws = null;
+    }
+    this.reconnectAttempts = 0;
     this.sessionId = null;
     this.participantId = null;
     this.isHost = false;

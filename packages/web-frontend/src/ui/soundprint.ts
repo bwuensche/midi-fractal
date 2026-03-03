@@ -48,7 +48,8 @@ export async function generateSoundprint(
   const offscreen = document.createElement('canvas');
   offscreen.width = size;
   offscreen.height = size;
-  const ctx = offscreen.getContext('2d')!;
+  const ctx = offscreen.getContext('2d');
+  if (!ctx) throw new Error('Failed to get 2D canvas context for soundprint');
 
   // Draw fractal background
   ctx.drawImage(img, 0, 0, size, size);
@@ -141,7 +142,8 @@ export async function generateThumbnail(
   const offscreen = document.createElement('canvas');
   offscreen.width = width;
   offscreen.height = height;
-  const ctx = offscreen.getContext('2d')!;
+  const ctx = offscreen.getContext('2d');
+  if (!ctx) throw new Error('Failed to get 2D canvas context for thumbnail');
   ctx.drawImage(img, 0, 0, width, height);
 
   return offscreen.toDataURL('image/jpeg', 0.75);

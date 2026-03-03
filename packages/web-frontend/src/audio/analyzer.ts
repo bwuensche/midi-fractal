@@ -104,6 +104,15 @@ export class AudioAnalyzer {
     }
   }
 
+  /**
+   * Perform FFT + waveform analysis and return audio feature data.
+   *
+   * IMPORTANT: The returned object is REUSED across calls to avoid GC pressure.
+   * The `bands` and `bandOnsets` arrays within it are freshly written each call,
+   * but callers must NOT store references to the returned object or its arrays
+   * across frames. If you need to persist a snapshot, clone it:
+   *   const snapshot = { ...analyzer.analyze(), bands: [...result.bands] };
+   */
   analyze(): AudioAnalysis {
     const spectrum = this.fft.getValue() as Float32Array;
     const waveformData = this.waveform.getValue() as Float32Array;

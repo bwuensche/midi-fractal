@@ -116,6 +116,8 @@ export class CompositionState extends EventEmitter {
 
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private savePending = false;
+  private saveInProgress = false;
+  private saveQueued = false;
 
   private saveToDisk(): void {
     this.savePending = true;
@@ -134,6 +136,25 @@ export class CompositionState extends EventEmitter {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
+    // Write lock: if a save is already in progress, queue another
+    if (this.saveInProgress) {
+      this.saveQueued = true;
+      return;
+    }
+    this.saveInProgress = true;
+    try {
+      this._writeToDisk();
+    } finally {
+      this.saveInProgress = false;
+      // If another save was requested while we were writing, run it now
+      if (this.saveQueued) {
+        this.saveQueued = false;
+        this.saveToDiskNow();
+      }
+    }
+  }
+
+  private _writeToDisk(): void {
     const maxRetries = 3;
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -414,7 +435,8 @@ export class CompositionState extends EventEmitter {
   // ── Agent Visuals ──────────────────────────────────────────
 
   getAgentVisuals(): AgentVisuals {
-    return this.composition.visuals!;
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    return this.composition.visuals;
   }
 
   setTrackAvatar(trackId: string, avatar: Omit<AgentAvatar, 'trackId'>): void {
@@ -433,7 +455,8 @@ export class CompositionState extends EventEmitter {
       animation: avatar.animation,
     };
 
-    const visuals = this.composition.visuals!;
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    const visuals = this.composition.visuals;
     const idx = visuals.avatars.findIndex(a => a.trackId === trackId);
     if (idx >= 0) {
       visuals.avatars[idx] = full;
@@ -457,7 +480,8 @@ export class CompositionState extends EventEmitter {
       intensity: influence.intensity,
     };
 
-    const visuals = this.composition.visuals!;
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    const visuals = this.composition.visuals;
     const idx = visuals.fractalInfluences.findIndex(f => f.trackId === trackId);
     if (idx >= 0) {
       visuals.fractalInfluences[idx] = full;
@@ -473,7 +497,8 @@ export class CompositionState extends EventEmitter {
     const track = this.composition.tracks.find(t => t.id === trackId);
     if (!track) throw new Error(`Track not found: ${trackId}`);
 
-    const visuals = this.composition.visuals!;
+    this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+    const visuals = this.composition.visuals;
     visuals.avatars = visuals.avatars.filter(a => a.trackId !== trackId);
     visuals.fractalInfluences = visuals.fractalInfluences.filter(f => f.trackId !== trackId);
 

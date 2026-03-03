@@ -47,6 +47,10 @@ export function wireRoutes(ctx: AppContext): () => void {
           ctx.galleryPage.build(); // build() already calls refresh() internally
           ctx.galleryPage.onLoad(loadCompositionIntoApp);
           galleryPageEl.style.display = '';
+        }).catch((err) => {
+          console.error('[route-wiring] Failed to load gallery module:', err);
+          galleryPageEl.style.display = '';
+          galleryPageEl.innerHTML = '<div style="padding:24px;color:rgba(220,210,190,0.6)">Failed to load gallery.</div>';
         });
       } else {
         ctx.galleryPage.refresh();
@@ -60,7 +64,7 @@ export function wireRoutes(ctx: AppContext): () => void {
         import('../playground/playground-page').then(({ PlaygroundPage }) => {
           ctx.playgroundPage = new PlaygroundPage(playgroundPageEl, router);
           ctx.playgroundPage.build();
-          ctx.playgroundPage.setCallbacks({
+          ctx.playgroundPage!.setCallbacks({
             onPlayPause() {
               if (playback.playing) {
                 player.pause(); playback.playing = false; ctx.stopRenderLoop();
@@ -111,6 +115,10 @@ export function wireRoutes(ctx: AppContext): () => void {
           renderer.resize();
           const comp = state.getComposition();
           if (comp) ctx.playgroundPage.updateComposition(comp);
+        }).catch((err) => {
+          console.error('[route-wiring] Failed to load playground module:', err);
+          playgroundPageEl.style.display = '';
+          playgroundPageEl.innerHTML = '<div style="padding:24px;color:rgba(220,210,190,0.6)">Failed to load playground.</div>';
         });
       } else {
         const canvasContainer = ctx.playgroundPage.setCanvas(canvas);

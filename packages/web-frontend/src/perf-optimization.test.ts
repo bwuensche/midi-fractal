@@ -58,7 +58,7 @@ describe('P1: AudioAnalyzer per-frame allocation elimination', () => {
     });
 
     it('binToBand is built once in constructor from BARK_BANDS', () => {
-      const constructorBody = analyzerSrc.match(/constructor\(\) \{([\s\S]*?)\n  \}\n\n  analyze/);
+      const constructorBody = analyzerSrc.match(/constructor\(\) \{([\s\S]*?)\n  \}\n\n  (?:\/\*\*[\s\S]*?\*\/\n  )?analyze/);
       expect(constructorBody).toBeTruthy();
       expect(constructorBody![1]).toContain('binToBand');
       expect(constructorBody![1]).toContain('BARK_BANDS');
@@ -104,7 +104,7 @@ describe('P1: AudioAnalyzer per-frame allocation elimination', () => {
   describe('structural: constants computed once', () => {
     it('binHz is computed once in constructor, not per frame', () => {
       expect(analyzerSrc).toContain('private readonly binHz: number');
-      const constructorBody = analyzerSrc.match(/constructor\(\) \{([\s\S]*?)\n  \}\n\n  analyze/);
+      const constructorBody = analyzerSrc.match(/constructor\(\) \{([\s\S]*?)\n  \}\n\n  (?:\/\*\*[\s\S]*?\*\/\n  )?analyze/);
       expect(constructorBody).toBeTruthy();
       expect(constructorBody![1]).toContain('this.binHz =');
     });

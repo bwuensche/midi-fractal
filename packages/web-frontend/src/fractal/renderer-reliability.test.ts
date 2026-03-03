@@ -42,7 +42,7 @@ describe('WebGL context re-acquisition on restore (2.4)', () => {
     expect(restoreMatch).toBeTruthy();
     const beforeResourceCleanup = restoreMatch![1];
     expect(beforeResourceCleanup).toContain('if (!newGl)');
-    expect(beforeResourceCleanup).toContain("console.error('Failed to re-acquire WebGL context')");
+    expect(beforeResourceCleanup).toContain('Failed to re-acquire WebGL context');
     expect(beforeResourceCleanup).toContain('return');
   });
 

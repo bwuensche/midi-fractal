@@ -49,6 +49,23 @@ const server = createServer(app);
 const sessionManager = new SessionManager();
 sessionManager.attachToServer(server);
 
+function gracefulShutdown(signal: string): void {
+  console.log(`[api] Received ${signal}, shutting down gracefully...`);
+  sessionManager.destroy();
+  server.close(() => {
+    console.log('[api] Server closed');
+    process.exit(0);
+  });
+  // Force exit after 5 seconds if server hasn't closed
+  setTimeout(() => {
+    console.error('[api] Forced shutdown after timeout');
+    process.exit(1);
+  }, 5000).unref();
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 async function start(): Promise<void> {
   await initStorage();
 
@@ -56,6 +73,9 @@ async function start(): Promise<void> {
     console.log(`midi-fractal API server listening on port ${PORT}`);
   });
 }
+
+// Export for testing
+export { gracefulShutdown, server, sessionManager };
 
 start().catch((err) => {
   console.error('Failed to start API server:', err);

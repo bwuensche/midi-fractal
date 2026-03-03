@@ -13,19 +13,57 @@ import type { PublishRequest, MomentSaveRequest, CompositionProvenance } from '.
 
 export const router = Router();
 
+const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+
 // --- Composition Endpoints ---
 
 router.post('/api/compositions', async (req, res) => {
   try {
     const body = req.body as PublishRequest;
 
-    if (!body.composition) {
+    if (!body.composition || typeof body.composition !== 'object') {
       res.status(400).json({ error: 'Missing composition data' });
       return;
     }
 
-    if (body.title && typeof body.title === 'string' && body.title.length > 200) {
-      res.status(400).json({ error: 'Title must be 200 characters or fewer' });
+    // Validate composition has required structure
+    const comp = body.composition as Record<string, unknown>;
+    if (!Array.isArray(comp.tracks)) {
+      res.status(400).json({ error: 'Composition must have a tracks array' });
+      return;
+    }
+    if (comp.tempo !== undefined && (typeof comp.tempo !== 'number' || comp.tempo < 1 || comp.tempo > 999)) {
+      res.status(400).json({ error: 'Composition tempo must be a number between 1 and 999' });
+      return;
+    }
+
+    // Validate title
+    if (body.title !== undefined) {
+      if (typeof body.title !== 'string') {
+        res.status(400).json({ error: 'Title must be a string' });
+        return;
+      }
+      if (body.title.length > 200) {
+        res.status(400).json({ error: 'Title must be 200 characters or fewer' });
+        return;
+      }
+    }
+
+    // Validate author
+    if (body.author !== undefined) {
+      if (typeof body.author !== 'string') {
+        res.status(400).json({ error: 'Author must be a string' });
+        return;
+      }
+      if (body.author.length > 100) {
+        res.status(400).json({ error: 'Author must be 100 characters or fewer' });
+        return;
+      }
+    }
+
+    // Validate thumbnail size (500KB limit)
+    if (body.thumbnail && typeof body.thumbnail === 'string' && body.thumbnail.length > 500 * 1024) {
+      res.status(413).json({ error: 'Thumbnail exceeds 500KB limit' });
       return;
     }
 
@@ -42,6 +80,7 @@ router.post('/api/compositions', async (req, res) => {
     };
 
     await saveComposition(id, data);
+    console.log(`[api] Published composition ${id}`);
     res.status(201).json({ id, publishedAt });
   } catch (err) {
     console.error('Error saving composition:', err);
@@ -52,10 +91,15 @@ router.post('/api/compositions', async (req, res) => {
 router.get('/api/compositions', async (req, res) => {
   try {
     const limit = Math.max(1, Math.min(parseInt(req.query.limit as string) || 20, 100));
-    const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
+    const offset = Math.min(Math.max(0, parseInt(req.query.offset as string) || 0), 100000);
     let search = req.query.search as string | undefined;
-    if (search && search.length > 100) {
-      search = search.slice(0, 100);
+    if (search) {
+      search = search.trim();
+      if (search.length === 0) {
+        search = undefined;
+      } else if (search.length > 100) {
+        search = search.slice(0, 100);
+      }
     }
 
     const result = await listCompositions({ limit, offset, search });
@@ -68,6 +112,10 @@ router.get('/api/compositions', async (req, res) => {
 
 router.get('/api/compositions/:id', async (req, res) => {
   try {
+    if (!SAFE_ID_PATTERN.test(req.params.id)) {
+      res.status(400).json({ error: 'Invalid composition ID format' });
+      return;
+    }
     const data = await getComposition(req.params.id);
     if (!data) {
       res.status(404).json({ error: 'Composition not found' });
@@ -82,7 +130,12 @@ router.get('/api/compositions/:id', async (req, res) => {
 
 router.delete('/api/compositions/:id', async (req, res) => {
   try {
+    if (!SAFE_ID_PATTERN.test(req.params.id)) {
+      res.status(400).json({ error: 'Invalid composition ID format' });
+      return;
+    }
     await deleteComposition(req.params.id);
+    console.log(`[api] Deleted composition ${req.params.id}`);
     res.status(204).send();
   } catch (err) {
     console.error('Error deleting composition:', err);
@@ -94,9 +147,21 @@ router.delete('/api/compositions/:id', async (req, res) => {
 
 router.post('/api/compositions/:id/fork', async (req, res) => {
   try {
+    if (!SAFE_ID_PATTERN.test(req.params.id)) {
+      res.status(400).json({ error: 'Invalid composition ID format' });
+      return;
+    }
+
     const original = await getComposition(req.params.id);
     if (!original) {
       res.status(404).json({ error: 'Original composition not found' });
+      return;
+    }
+
+    // Validate original has required structure before forking
+    const originalComp = original.composition as Record<string, unknown> | undefined;
+    if (!originalComp || typeof originalComp !== 'object' || !Array.isArray(originalComp.tracks)) {
+      res.status(400).json({ error: 'Original composition has invalid structure (missing tracks array)' });
       return;
     }
 
@@ -122,6 +187,7 @@ router.post('/api/compositions/:id/fork', async (req, res) => {
     forked.publishedAt = new Date().toISOString();
 
     await saveComposition(newId, forked);
+    console.log(`[api] Forked composition ${req.params.id} -> ${newId}`);
     res.status(201).json(forked);
   } catch (err) {
     console.error('Error forking composition:', err);
@@ -143,6 +209,12 @@ router.post('/api/moments', async (req, res) => {
     // 5MB limit on videoData string length (~5 million chars)
     if (typeof body.videoData === 'string' && body.videoData.length > 5 * 1024 * 1024) {
       res.status(413).json({ error: 'videoData exceeds 5MB limit' });
+      return;
+    }
+
+    // 2MB limit on thumbnailData
+    if (body.thumbnailData && typeof body.thumbnailData === 'string' && body.thumbnailData.length > 2 * 1024 * 1024) {
+      res.status(413).json({ error: 'thumbnailData exceeds 2MB limit' });
       return;
     }
 
@@ -170,7 +242,7 @@ router.post('/api/moments', async (req, res) => {
 router.get('/api/moments', async (req, res) => {
   try {
     const limit = Math.max(1, Math.min(parseInt(req.query.limit as string) || 20, 100));
-    const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
+    const offset = Math.min(Math.max(0, parseInt(req.query.offset as string) || 0), 100000);
     const compositionId = req.query.compositionId as string | undefined;
 
     const result = await listMoments({ compositionId, limit, offset });
@@ -183,6 +255,10 @@ router.get('/api/moments', async (req, res) => {
 
 router.get('/api/moments/:id', async (req, res) => {
   try {
+    if (!SAFE_ID_PATTERN.test(req.params.id)) {
+      res.status(400).json({ error: 'Invalid moment ID format' });
+      return;
+    }
     const data = await getMoment(req.params.id);
     if (!data) {
       res.status(404).json({ error: 'Moment not found' });

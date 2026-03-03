@@ -15,6 +15,39 @@ export class JamUI {
 
   private isVisible = false;
 
+  // Bound handlers for removable event listeners
+  private boundSessionIdClick = () => {
+    const id = this.session.getSessionId();
+    if (id) {
+      navigator.clipboard.writeText(id).catch(() => {});
+      this.sessionIdDisplayEl!.classList.add('jam-panel-session-id--copied');
+      setTimeout(() => {
+        this.sessionIdDisplayEl?.classList.remove('jam-panel-session-id--copied');
+      }, 1500);
+    }
+  };
+  private boundChatKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      const text = this.chatInputEl!.value.trim();
+      if (text) {
+        this.session.sendChat(text);
+        this.chatInputEl!.value = '';
+      }
+    }
+    e.stopPropagation();
+  };
+  private boundChatSendClick = () => {
+    const text = this.chatInputEl!.value.trim();
+    if (text) {
+      this.session.sendChat(text);
+      this.chatInputEl!.value = '';
+    }
+  };
+  private boundLeaveClick = () => {
+    this.session.leaveSession();
+    this.hide();
+  };
+
   constructor(container: HTMLElement, session: JamSession) {
     this.container = container;
     this.session = session;
@@ -259,16 +292,7 @@ export class JamUI {
     this.sessionIdDisplayEl = document.createElement('span');
     this.sessionIdDisplayEl.className = 'jam-panel-session-id';
     this.sessionIdDisplayEl.title = 'Click to copy session code';
-    this.sessionIdDisplayEl.addEventListener('click', () => {
-      const id = this.session.getSessionId();
-      if (id) {
-        navigator.clipboard.writeText(id).catch(() => {});
-        this.sessionIdDisplayEl!.classList.add('jam-panel-session-id--copied');
-        setTimeout(() => {
-          this.sessionIdDisplayEl?.classList.remove('jam-panel-session-id--copied');
-        }, 1500);
-      }
-    });
+    this.sessionIdDisplayEl.addEventListener('click', this.boundSessionIdClick);
 
     header.appendChild(title);
     header.appendChild(this.sessionIdDisplayEl);
@@ -309,27 +333,12 @@ export class JamUI {
     this.chatInputEl.placeholder = 'Type a message...';
     this.chatInputEl.maxLength = 500;
 
-    this.chatInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const text = this.chatInputEl!.value.trim();
-        if (text) {
-          this.session.sendChat(text);
-          this.chatInputEl!.value = '';
-        }
-      }
-      e.stopPropagation(); // Prevent keyboard shortcuts from firing
-    });
+    this.chatInputEl.addEventListener('keydown', this.boundChatKeydown);
 
     const sendBtn = document.createElement('button');
     sendBtn.className = 'jam-chat-send';
     sendBtn.innerHTML = '&#9654;'; // right-pointing triangle
-    sendBtn.addEventListener('click', () => {
-      const text = this.chatInputEl!.value.trim();
-      if (text) {
-        this.session.sendChat(text);
-        this.chatInputEl!.value = '';
-      }
-    });
+    sendBtn.addEventListener('click', this.boundChatSendClick);
 
     chatInputRow.appendChild(this.chatInputEl);
     chatInputRow.appendChild(sendBtn);
@@ -343,10 +352,7 @@ export class JamUI {
     this.leaveBtn = document.createElement('button');
     this.leaveBtn.className = 'jam-leave-btn';
     this.leaveBtn.textContent = 'Leave Session';
-    this.leaveBtn.addEventListener('click', () => {
-      this.session.leaveSession();
-      this.hide();
-    });
+    this.leaveBtn.addEventListener('click', this.boundLeaveClick);
     this.panelEl.appendChild(this.leaveBtn);
 
     this.container.appendChild(this.panelEl);
@@ -472,10 +478,25 @@ export class JamUI {
   }
 
   destroy(): void {
+    // Remove event listeners before removing DOM
+    if (this.sessionIdDisplayEl) {
+      this.sessionIdDisplayEl.removeEventListener('click', this.boundSessionIdClick);
+    }
+    if (this.chatInputEl) {
+      this.chatInputEl.removeEventListener('keydown', this.boundChatKeydown);
+    }
+    if (this.leaveBtn) {
+      this.leaveBtn.removeEventListener('click', this.boundLeaveClick);
+    }
     if (this.panelEl) {
       this.panelEl.remove();
       this.panelEl = null;
     }
+    this.sessionIdDisplayEl = null;
+    this.chatInputEl = null;
+    this.chatMessagesEl = null;
+    this.participantsListEl = null;
+    this.leaveBtn = null;
     // Remove styles
     const style = document.getElementById('jam-styles');
     if (style) style.remove();

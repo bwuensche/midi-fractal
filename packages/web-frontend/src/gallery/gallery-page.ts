@@ -8,6 +8,7 @@ export class GalleryPage {
   private container: HTMLElement;
   private router: Router;
   private built = false;
+  private destroyed = false;
 
   private gridEl: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
@@ -24,6 +25,11 @@ export class GalleryPage {
 
   private searchTimeout: ReturnType<typeof setTimeout> | null = null;
   private onLoadCallback: ((composition: any) => void) | null = null;
+
+  // Bound event handlers for proper cleanup
+  private boundHandleSearchInput = () => this.handleSearchInput();
+  private boundHandleBackClick = () => this.router.navigate('viewer');
+  private boundHandleLoadMore = () => this.loadMore();
 
   constructor(container: HTMLElement, router: Router) {
     this.container = container;
@@ -49,7 +55,7 @@ export class GalleryPage {
     const backBtn = document.createElement('button');
     backBtn.className = 'gallery-btn';
     backBtn.textContent = '\u2190 Viewer';
-    backBtn.addEventListener('click', () => this.router.navigate('viewer'));
+    backBtn.addEventListener('click', this.boundHandleBackClick);
     leftGroup.appendChild(backBtn);
 
     const title = document.createElement('div');
@@ -72,7 +78,7 @@ export class GalleryPage {
     this.searchInput.className = 'gallery-search';
     this.searchInput.type = 'text';
     this.searchInput.placeholder = 'Search compositions...';
-    this.searchInput.addEventListener('input', () => this.handleSearchInput());
+    this.searchInput.addEventListener('input', this.boundHandleSearchInput);
     searchWrap.appendChild(this.searchInput);
 
     header.appendChild(searchWrap);
@@ -120,7 +126,7 @@ export class GalleryPage {
     this.loadMoreBtn.className = 'gallery-load-more';
     this.loadMoreBtn.textContent = 'Load More';
     this.loadMoreBtn.style.display = 'none';
-    this.loadMoreBtn.addEventListener('click', () => this.loadMore());
+    this.loadMoreBtn.addEventListener('click', this.boundHandleLoadMore);
     page.appendChild(this.loadMoreBtn);
 
     this.container.appendChild(page);
@@ -148,6 +154,14 @@ export class GalleryPage {
   }
 
   destroy(): void {
+    this.destroyed = true;
+    // Remove event listeners before clearing DOM
+    if (this.searchInput) {
+      this.searchInput.removeEventListener('input', this.boundHandleSearchInput);
+    }
+    if (this.loadMoreBtn) {
+      this.loadMoreBtn.removeEventListener('click', this.boundHandleLoadMore);
+    }
     this.container.innerHTML = '';
     this.gridEl = null;
     this.searchInput = null;
@@ -194,6 +208,9 @@ export class GalleryPage {
         offset,
         search: this.searchQuery || undefined,
       });
+
+      // If destroyed during the fetch, bail out without updating DOM
+      if (this.destroyed) return;
 
       if (offset === 0) {
         this.items = res.items;
