@@ -41,7 +41,7 @@ export function wireControls(ctx: AppContext): () => void {
 
   // ── A1: Gravity Well — pointer listeners on canvas ────
   let gravityActive = false;
-  canvas.addEventListener('pointerdown', (e) => {
+  const onPointerDown = (e: PointerEvent) => {
     // Only activate gravity well when no other interaction mode is active
     if (theremin.isActive() || beatStomp.isActive()) return;
     if (mapper.isJuliaCOverrideActive()) return;
@@ -51,37 +51,41 @@ export function wireControls(ctx: AppContext): () => void {
     const y = 1.0 - (e.clientY - rect.top) / rect.height; // flip Y for GL
     mapper.setGravityWell(x, y);
     if (!playback.playing) ctx.renderIdleFrame();
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!gravityActive) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = 1.0 - (e.clientY - rect.top) / rect.height;
-    mapper.setGravityWell(x, y);
-    if (!playback.playing) ctx.renderIdleFrame();
-  });
-  canvas.addEventListener('pointerup', () => {
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    // A1: Gravity well drag
+    if (gravityActive) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = 1.0 - (e.clientY - rect.top) / rect.height;
+      mapper.setGravityWell(x, y);
+      if (!playback.playing) ctx.renderIdleFrame();
+    }
+    // B1: Conductor wand
+    if (mapper.isJuliaCOverrideActive()) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = 1.0 - (e.clientY - rect.top) / rect.height;
+      mapper.setJuliaCOverride(x, y);
+      if (!playback.playing) ctx.renderIdleFrame();
+    }
+  };
+  const onPointerUp = () => {
     if (gravityActive) {
       gravityActive = false;
       mapper.releaseGravityWell();
     }
-  });
-  canvas.addEventListener('pointerleave', () => {
+  };
+  const onPointerLeave = () => {
     if (gravityActive) {
       gravityActive = false;
       mapper.releaseGravityWell();
     }
-  });
-
-  // ── B1: Conductor Wand — pointer listeners when active ──
-  canvas.addEventListener('pointermove', (e) => {
-    if (!mapper.isJuliaCOverrideActive()) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = 1.0 - (e.clientY - rect.top) / rect.height;
-    mapper.setJuliaCOverride(x, y);
-    if (!playback.playing) ctx.renderIdleFrame();
-  });
+  };
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointerleave', onPointerLeave);
 
   // ── B2: Beat Stomp — wire callbacks ──────────────────
   beatStomp.onNoteEmit((note) => {
@@ -315,10 +319,10 @@ export function wireControls(ctx: AppContext): () => void {
       footer.className = 'share-modal-footer';
       const closeBtn = document.createElement('button');
       closeBtn.textContent = 'Close';
-      closeBtn.addEventListener('click', () => overlay.remove());
+      closeBtn.addEventListener('click', () => overlay.remove(), { once: true });
       footer.appendChild(closeBtn); modal.appendChild(footer);
       overlay.appendChild(modal);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); }, { once: true });
       document.body.appendChild(overlay);
     },
     async onVideoExport() {
@@ -475,5 +479,9 @@ export function wireControls(ctx: AppContext): () => void {
   return () => {
     document.removeEventListener('keydown', handleKeydown);
     document.removeEventListener('keyup', handleKeyup);
+    canvas.removeEventListener('pointerdown', onPointerDown);
+    canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerup', onPointerUp);
+    canvas.removeEventListener('pointerleave', onPointerLeave);
   };
 }
