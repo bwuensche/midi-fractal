@@ -2,6 +2,8 @@ import { VISUAL_THEMES } from '@midi-fractal/shared';
 import type { VisualizationType, ClientMessage } from '../types';
 import type { FractalMapper, MoodPreset } from '../fractal/mapper';
 import type { ParticleSystem } from '../particles/particle-system';
+import { createHelpIcon } from './editor-styles';
+import { attachSliderFill } from '../ui/slider-fill';
 
 export interface VisualEditorDeps {
   mapper: FractalMapper;
@@ -26,12 +28,12 @@ interface SliderConfig {
   defaultValue: number;
 }
 
-const POST_PROCESS_SLIDERS: SliderConfig[] = [
-  { param: 'bloomIntensity',  label: 'Bloom',         min: 0, max: 1,    step: 0.01,  defaultValue: 0.15 },
-  { param: 'trailAmount',     label: 'Motion Trails',  min: 0, max: 1,    step: 0.01,  defaultValue: 0 },
-  { param: 'vignetteStrength', label: 'Vignette',      min: 0, max: 1,    step: 0.01,  defaultValue: 0.50 },
-  { param: 'chromaticAmount', label: 'Chromatic',      min: 0, max: 0.01, step: 0.001, defaultValue: 0 },
-  { param: 'anamorphicStreak', label: 'Anam. Streak',  min: 0, max: 0.5,  step: 0.01,  defaultValue: 0 },
+const POST_PROCESS_SLIDERS: (SliderConfig & { tooltip?: string })[] = [
+  { param: 'bloomIntensity',  label: 'Glow',           min: 0, max: 1,    step: 0.01,  defaultValue: 0.15, tooltip: 'Soft light around bright areas' },
+  { param: 'trailAmount',     label: 'Motion Trails',  min: 0, max: 1,    step: 0.01,  defaultValue: 0,    tooltip: 'Ghostly echoes of movement' },
+  { param: 'vignetteStrength', label: 'Edge Darkening', min: 0, max: 1,    step: 0.01,  defaultValue: 0.50, tooltip: 'Cinematic darkened corners' },
+  { param: 'chromaticAmount', label: 'Color Split',    min: 0, max: 0.01, step: 0.001, defaultValue: 0,    tooltip: 'Rainbow fringing for dreamy look' },
+  { param: 'anamorphicStreak', label: 'Light Streaks',  min: 0, max: 0.5,  step: 0.01,  defaultValue: 0,    tooltip: 'Horizontal flares on highlights' },
 ];
 
 let stylesInjected = false;
@@ -192,6 +194,7 @@ export class VisualEditor {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Visuals';
+    title.appendChild(createHelpIcon('Control how the visuals look and respond to music.'));
     header.addEventListener('click', () => this.toggle());
     header.appendChild(title);
     this.panelEl.appendChild(header);
@@ -252,10 +255,15 @@ export class VisualEditor {
     this.modeSelect.className = 'editor-select';
     this.modeSelect.style.flex = '1';
 
+    const MODE_FRIENDLY: Record<string, string> = {
+      julia: 'Fractal', mandelbrot: 'Deep Zoom', 'domain-warp': 'Aurora',
+      voronoi: 'Glass', 'flow-field': 'Wind', kaleidoscope: 'Mandala',
+      'reaction-diffusion': 'Organic', constellation: 'Stars', 'eq-landscape': 'Mountains',
+    };
     for (const mode of VISUALIZATION_MODES) {
       const opt = document.createElement('option');
       opt.value = mode;
-      opt.textContent = mode;
+      opt.textContent = MODE_FRIENDLY[mode] || mode;
       this.modeSelect.appendChild(opt);
     }
 
@@ -271,6 +279,10 @@ export class VisualEditor {
 
     for (const cfg of POST_PROCESS_SLIDERS) {
       const { row, input, readout } = this.createSliderRow(cfg);
+      if (cfg.tooltip) {
+        const labelEl = row.querySelector('.visual-slider-label') as HTMLElement;
+        if (labelEl) labelEl.title = cfg.tooltip;
+      }
       input.addEventListener('input', () => {
         const value = parseFloat(input.value);
         readout.textContent = formatValue(value, cfg.step);
@@ -302,6 +314,10 @@ export class VisualEditor {
 
     // ── AUDIO REACTIVITY ──
     body.appendChild(this.createSubheading('Audio Reactivity'));
+    const arSubtitle = document.createElement('div');
+    arSubtitle.style.cssText = 'font-size: 9px; color: rgba(255,255,255,0.25); margin-bottom: 6px;';
+    arSubtitle.textContent = 'How strongly visuals respond to the music';
+    body.appendChild(arSubtitle);
 
     const arCfg: SliderConfig = {
       param: 'audioReactivity', label: 'Master', min: 0, max: 1, step: 0.01, defaultValue: 1.0,
@@ -457,6 +473,7 @@ export class VisualEditor {
     input.max = String(cfg.max);
     input.step = String(cfg.step);
     input.value = String(cfg.defaultValue);
+    attachSliderFill(input);
     row.appendChild(input);
 
     const readout = document.createElement('span');

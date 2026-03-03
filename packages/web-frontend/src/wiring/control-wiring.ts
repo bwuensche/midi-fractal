@@ -212,6 +212,21 @@ export function wireControls(ctx: AppContext): () => void {
     },
     getCurrentMode() { return renderer.getMode(); },
     isPlaying() { return playback.playing; },
+    onVibeSelect(vibe) {
+      mapper.setTheme(vibe.theme);
+      sanskritLayer.setTheme(vibe.theme);
+      state.send({ type: 'set_theme', themeId: vibe.theme });
+      renderer.setMode(vibe.mode);
+      mapper.setVisualizationMode(vibe.mode);
+      state.send({ type: 'set_visualization_mode', mode: vibe.mode });
+      mapper.setMoodPreset(vibe.mood);
+      mapper.setAudioReactivityScale(vibe.reactivity);
+      particleSystem.setIntensity(vibe.particleIntensity);
+      visualPanel.updateTheme(vibe.theme);
+      visualPanel.updateMode(vibe.mode);
+      ctx.controls.updateMode(vibe.mode);
+      if (!playback.playing) ctx.renderIdleFrame();
+    },
     onSave(name) { state.send({ type: 'save_composition', name }); },
     onLoad(name) { state.send({ type: 'load_composition', name }); },
     onDelete(name) { state.send({ type: 'delete_composition', name }); },

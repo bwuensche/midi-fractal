@@ -92,6 +92,26 @@ class ToastManager {
         color: rgba(255, 255, 255, 0.8);
       }
 
+      .toast-action {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 2px 10px;
+        background: transparent;
+        border: 1px solid rgba(196, 164, 65, 0.3);
+        border-radius: 4px;
+        color: rgba(196, 164, 65, 0.8);
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .toast-action:hover {
+        background: rgba(196, 164, 65, 0.1);
+        border-color: rgba(196, 164, 65, 0.5);
+        color: rgba(196, 164, 65, 1);
+      }
+
       /* Type-specific borders */
       .toast--success { border-color: rgba(196, 164, 65, 0.4); }
       .toast--error   { border-color: rgba(220, 50, 50, 0.5); }
@@ -113,7 +133,7 @@ class ToastManager {
     document.body.appendChild(this.ensureContainer());
   }
 
-  show(message: string, type: ToastType = 'info'): void {
+  show(message: string, type: ToastType = 'info', action?: { label: string; onClick: () => void }): void {
     this.ensureStyles();
 
     const icons: Record<ToastType, string> = {
@@ -134,6 +154,19 @@ class ToastManager {
     const body = document.createElement('span');
     body.className = 'toast-body';
     body.textContent = message;
+
+    if (action) {
+      const actionBtn = document.createElement('button');
+      actionBtn.className = 'toast-action';
+      actionBtn.textContent = action.label;
+      actionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        action.onClick();
+        this.remove(entry);
+      });
+      body.appendChild(actionBtn);
+    }
+
     el.appendChild(body);
 
     const dismiss = document.createElement('button');

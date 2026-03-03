@@ -125,9 +125,21 @@ export class GalleryPage {
     this.emptyEl.className = 'gallery-empty';
     this.emptyEl.innerHTML = `
       <div class="gallery-empty-icon">\u{266B}</div>
-      <div class="gallery-empty-title">No compositions found</div>
-      <div class="gallery-empty-sub">Published compositions will appear here</div>
+      <div class="gallery-empty-title">No compositions yet</div>
+      <div class="gallery-empty-sub" style="line-height: 2; max-width: 300px;">
+        <div style="margin-bottom: 8px;">How to get started:</div>
+        <div>1. Open the Editor and create a composition</div>
+        <div>2. Save it with a name</div>
+        <div>3. Click the Publish button in the Viewer</div>
+        <div>4. Your creation appears here!</div>
+      </div>
     `;
+    const openEditorBtn = document.createElement('button');
+    openEditorBtn.className = 'gallery-btn';
+    openEditorBtn.textContent = 'Open Editor';
+    openEditorBtn.style.marginTop = '16px';
+    openEditorBtn.addEventListener('click', () => this.router.navigate('editor'));
+    this.emptyEl.appendChild(openEditorBtn);
     this.emptyEl.style.display = 'none';
     page.appendChild(this.emptyEl);
 

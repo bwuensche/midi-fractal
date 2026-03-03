@@ -1,6 +1,19 @@
 import { toast } from '../ui/toast';
 import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
 import { LayerBuilder } from './layer-builder';
+import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
+import { createHelpIcon } from './editor-styles';
+
+const INSTRUMENT_GROUPS: { label: string; category: string }[] = [
+  { label: 'Keys', category: 'keys' },
+  { label: 'Strings', category: 'strings' },
+  { label: 'Bass', category: 'bass' },
+  { label: 'Synth', category: 'synth' },
+  { label: 'Percussion', category: 'percussion' },
+  { label: 'Wind', category: 'wind' },
+  { label: 'Vocal', category: 'vocal' },
+  { label: 'World', category: 'world' },
+];
 
 const INSTRUMENTS: InstrumentType[] = [
   'piano', 'strings', 'bass', 'synth', 'drums',
@@ -63,6 +76,7 @@ export class TrackEditor {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Tracks';
+    title.appendChild(createHelpIcon('Each track is one instrument voice. Click a track to edit its notes.'));
     header.addEventListener('click', () => this.toggle());
 
     const headerActions = document.createElement('div');
@@ -114,6 +128,12 @@ export class TrackEditor {
 
   getSelectedTrackId(): string | null {
     return this.selectedTrackId;
+  }
+
+  selectTrack(trackId: string): void {
+    this.selectedTrackId = trackId;
+    this.trackSelectCallback?.(trackId);
+    this.renderList();
   }
 
   updateFromComposition(comp: Composition): void {
@@ -196,17 +216,24 @@ export class TrackEditor {
       const actions = document.createElement('div');
       actions.className = 'track-actions';
 
-      // Instrument select
+      // Instrument select (grouped)
       const instSelect = document.createElement('select');
       instSelect.className = 'editor-select';
       instSelect.style.fontSize = '10px';
       instSelect.style.padding = '2px 4px';
-      for (const inst of INSTRUMENTS) {
-        const opt = document.createElement('option');
-        opt.value = inst;
-        opt.textContent = inst;
-        if (inst === track.instrument) opt.selected = true;
-        instSelect.appendChild(opt);
+      for (const group of INSTRUMENT_GROUPS) {
+        const groupInsts = INSTRUMENTS.filter(i => INSTRUMENT_METADATA[i]?.category === group.category);
+        if (groupInsts.length === 0) continue;
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group.label;
+        for (const inst of groupInsts) {
+          const opt = document.createElement('option');
+          opt.value = inst;
+          opt.textContent = INSTRUMENT_METADATA[inst]?.name || inst;
+          if (inst === track.instrument) opt.selected = true;
+          optgroup.appendChild(opt);
+        }
+        instSelect.appendChild(optgroup);
       }
       instSelect.addEventListener('click', (e) => e.stopPropagation());
       instSelect.addEventListener('change', (e) => {
@@ -247,12 +274,9 @@ export class TrackEditor {
       // Solo toggle
       const isSoloed = this.soloedTracks.has(track.id);
       const soloBtn = document.createElement('button');
-      soloBtn.className = 'editor-btn small';
-      soloBtn.textContent = 'S';
-      soloBtn.style.opacity = isSoloed ? '1' : '0.4';
-      soloBtn.style.color = isSoloed ? 'rgba(218,165,32,0.95)' : '';
-      soloBtn.style.fontWeight = isSoloed ? '700' : '';
-      soloBtn.title = isSoloed ? 'Unsolo' : 'Solo';
+      soloBtn.className = 'editor-btn small' + (isSoloed ? ' track-solo-active' : '');
+      soloBtn.textContent = 'Solo';
+      soloBtn.title = isSoloed ? 'Remove solo from this track' : 'Listen to only this track';
       soloBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.soloedTracks.has(track.id)) {
@@ -267,11 +291,9 @@ export class TrackEditor {
 
       // Mute toggle
       const muteBtn = document.createElement('button');
-      muteBtn.className = 'editor-btn small';
-      muteBtn.textContent = track.muted ? 'M✕' : 'M';
-      muteBtn.style.opacity = track.muted ? '1' : '0.4';
-      muteBtn.style.color = track.muted ? 'rgba(200,60,60,0.9)' : '';
-      muteBtn.title = track.muted ? 'Unmute' : 'Mute';
+      muteBtn.className = 'editor-btn small' + (track.muted ? ' track-mute-active' : '');
+      muteBtn.textContent = track.muted ? 'Unmute' : 'Mute';
+      muteBtn.title = track.muted ? 'Unmute this track' : 'Silence this track';
       muteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.send({ type: 'mute_track', trackId: track.id, muted: !track.muted });
@@ -281,7 +303,8 @@ export class TrackEditor {
       // Clear button
       const clearBtn = document.createElement('button');
       clearBtn.className = 'editor-btn small';
-      clearBtn.textContent = 'Clear';
+      clearBtn.textContent = 'Clear Notes';
+      clearBtn.title = 'Remove all notes from this track';
       clearBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.send({ type: 'clear_track', trackId: track.id });
@@ -291,7 +314,8 @@ export class TrackEditor {
       // Delete button
       const delBtn = document.createElement('button');
       delBtn.className = 'editor-btn small danger';
-      delBtn.textContent = 'Del';
+      delBtn.textContent = 'Remove';
+      delBtn.title = 'Delete this track entirely';
       let confirmTimer: ReturnType<typeof setTimeout> | null = null;
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -306,7 +330,7 @@ export class TrackEditor {
         } else {
           delBtn.textContent = 'Sure?';
           confirmTimer = setTimeout(() => {
-            delBtn.textContent = 'Del';
+            delBtn.textContent = 'Remove';
             confirmTimer = null;
           }, 3000);
         }
@@ -318,7 +342,7 @@ export class TrackEditor {
     }
   }
 
-  private async showAddForm(): Promise<void> {
+  async showAddForm(): Promise<void> {
     // Show guided layer builder modal
     const result = await this.layerBuilder.show();
     if (!result) return;

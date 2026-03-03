@@ -1,6 +1,7 @@
 import { resolveRomanNumeral, generateVoicing, getChordPitches } from '@midi-fractal/shared';
 import type { KeySignature, RomanNumeral } from '@midi-fractal/shared';
 import type { ClientMessage } from '../types';
+import { createHelpIcon } from './editor-styles';
 
 const ROMAN_NUMERALS_MAJOR: RomanNumeral[] = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii'];
 const ROMAN_NUMERALS_MINOR: RomanNumeral[] = ['i', 'ii', 'III', 'iv', 'v', 'VI', 'VII'];
@@ -34,6 +35,7 @@ export class ChordHelper {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Chord Palette';
+    title.appendChild(createHelpIcon('Explore chords in your key. Click to hear, double-click to add.'));
     header.addEventListener('click', () => this.panelEl.classList.toggle('collapsed'));
     header.appendChild(title);
     this.panelEl.appendChild(header);
@@ -121,6 +123,8 @@ export class ChordHelper {
     this.renderGrid();
     this.updateDisabledState();
   }
+
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
 
   setKey(key: KeySignature): void {
     if (key.root === this.key.root && key.mode === this.key.mode) return;

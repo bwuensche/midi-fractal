@@ -1,16 +1,19 @@
 import * as Tone from 'tone';
 import type { SavedCompositionInfo, VisualizationType } from '../types';
+import { attachRipple } from './ripple';
+import { VIBE_PRESETS } from './visual-panel';
+import type { VibePreset } from './visual-panel';
 
 const MODE_LABELS: Record<VisualizationType, string> = {
-  julia: 'Julia',
-  mandelbrot: 'Mandelbrot',
-  'domain-warp': 'Warp',
-  voronoi: 'Voronoi',
-  'flow-field': 'Flow',
-  kaleidoscope: 'Kaleid',
-  'reaction-diffusion': 'R-D',
+  julia: 'Fractal',
+  mandelbrot: 'Deep Zoom',
+  'domain-warp': 'Aurora',
+  voronoi: 'Glass',
+  'flow-field': 'Wind',
+  kaleidoscope: 'Mandala',
+  'reaction-diffusion': 'Organic',
   'constellation': 'Stars',
-  'eq-landscape': 'EQ Land',
+  'eq-landscape': 'Mountains',
 };
 
 export interface ControlsCallbacks {
@@ -33,6 +36,7 @@ export interface ControlsCallbacks {
   onGalleryOpen?: () => void;
   onPublish?: () => void;
   onJamSession?: () => void;
+  onVibeSelect?: (vibe: VibePreset) => void;
 }
 
 // ── Tooltip helper ──────────────────────────────────────────
@@ -171,6 +175,59 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     .ctrl-icon:hover:not(:disabled) svg {
       opacity: 1;
       transform: scale(1.1);
+    }
+
+    /* ── Icon button hover labels ──────── */
+    .ctrl-icon-label {
+      display: inline-block;
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      white-space: nowrap;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      transition: max-width 0.3s, opacity 0.3s, margin 0.3s;
+      vertical-align: middle;
+    }
+    .ctrl-icon:hover .ctrl-icon-label {
+      max-width: 80px;
+      opacity: 1;
+      margin-left: 5px;
+    }
+
+    /* ── Mode label crossfade ──────────── */
+    .mode-label-exit {
+      display: inline-block;
+      animation: modeLabelExit 150ms ease-out forwards;
+    }
+    .mode-label-enter {
+      display: inline-block;
+      animation: modeLabelEnter 200ms ease-out forwards;
+    }
+    @keyframes modeLabelExit {
+      to { transform: translateY(-8px); opacity: 0; }
+    }
+    @keyframes modeLabelEnter {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes modePulse {
+      0% { border-color: rgba(65, 105, 225, 0.4); }
+      50% { border-color: rgba(65, 105, 225, 0.7); }
+      100% { border-color: rgba(196, 164, 65, 0.15); }
+    }
+
+    /* ── Vibe preset buttons ────────────── */
+    .ctrl-vibe-btn {
+      font-size: 16px;
+      padding: 4px 6px;
+      min-width: 28px;
+      border-radius: 6px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .ctrl-vibe-btn:hover {
+      transform: scale(1.2);
+      background: rgba(196, 164, 65, 0.12);
     }
 
     @keyframes screenshotFlash {
@@ -580,21 +637,56 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   const modeGroup = makeGroup('mode');
 
   const modeBtn = document.createElement('button');
-  modeBtn.textContent = 'Julia';
   modeBtn.setAttribute('aria-label', 'Cycle visualization mode');
+  const modeLabelSpan = document.createElement('span');
+  modeLabelSpan.textContent = 'Fractal';
+  modeBtn.appendChild(modeLabelSpan);
+  const animateModeLabel = (newText: string) => {
+    modeLabelSpan.className = 'mode-label-exit';
+    setTimeout(() => {
+      modeLabelSpan.textContent = newText;
+      modeLabelSpan.className = 'mode-label-enter';
+      modeBtn.style.animation = 'modePulse 0.6s ease-out';
+      setTimeout(() => { modeBtn.style.animation = ''; }, 600);
+    }, 150);
+  };
   const updateModeStyle = () => {
     const mode = callbacks.getCurrentMode();
-    modeBtn.textContent = MODE_LABELS[mode] ?? mode;
+    const label = MODE_LABELS[mode] ?? mode;
+    animateModeLabel(label);
     modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
   };
-  updateModeStyle();
+  // Initial (no animation)
+  modeLabelSpan.textContent = MODE_LABELS[callbacks.getCurrentMode()] ?? callbacks.getCurrentMode();
+  modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
   modeBtn.addEventListener('click', () => {
     callbacks.onCycleMode();
     updateModeStyle();
   });
+  attachRipple(modeBtn);
   modeGroup.appendChild(modeBtn);
 
   container.appendChild(modeGroup);
+
+  container.appendChild(createDivider());
+
+  // ═══════════════════════════════════════════════════════════
+  // Vibe presets (top 5 quick-access)
+  // ═══════════════════════════════════════════════════════════
+  const vibeGroup = makeGroup('vibes');
+  vibeGroup.style.gap = '2px';
+  const TOP_VIBES = VIBE_PRESETS.slice(0, 5);
+  for (const vibe of TOP_VIBES) {
+    const vibeBtn = document.createElement('button');
+    vibeBtn.className = 'ctrl-icon ctrl-vibe-btn';
+    vibeBtn.textContent = vibe.emoji;
+    vibeBtn.title = vibe.label;
+    vibeBtn.addEventListener('click', () => {
+      callbacks.onVibeSelect?.(vibe);
+    });
+    vibeGroup.appendChild(vibeBtn);
+  }
+  container.appendChild(vibeGroup);
 
   container.appendChild(createDivider());
 
@@ -620,7 +712,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <line x1="3" y1="16" x2="10" y2="14"/>
     <line x1="5" y1="7" x2="10.5" y2="12"/>
   </svg>`;
-  addTooltip(screenshotBtn, 'Screenshot');
+  const screenshotLabel = document.createElement('span');
+  screenshotLabel.className = 'ctrl-icon-label';
+  screenshotLabel.textContent = 'Screenshot';
+  screenshotBtn.appendChild(screenshotLabel);
+  addTooltip(screenshotBtn, 'Capture fractal as image');
   screenshotBtn.addEventListener('click', () => {
     screenshotBtn.classList.add('screenshot-flash');
     setTimeout(() => screenshotBtn.classList.remove('screenshot-flash'), 600);
@@ -635,7 +731,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <circle cx="9" cy="9" r="2"/>
     <path d="M21 15l-5-5L5 21"/>
   </svg>`;
-  addTooltip(albumArtBtn, 'Album Art');
+  const albumArtLabel = document.createElement('span');
+  albumArtLabel.className = 'ctrl-icon-label';
+  albumArtLabel.textContent = 'Album Art';
+  albumArtBtn.appendChild(albumArtLabel);
+  addTooltip(albumArtBtn, 'Generate album art from current view');
   albumArtBtn.addEventListener('click', () => {
     albumArtBtn.classList.add('screenshot-flash');
     setTimeout(() => albumArtBtn.classList.remove('screenshot-flash'), 600);
@@ -654,7 +754,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <line x1="18" y1="4" x2="18" y2="8"/>
     <polygon points="10,12 10,18 16,15" fill="currentColor" stroke="none"/>
   </svg>`;
-  addTooltip(videoBtn, 'Export Video');
+  const videoLabel = document.createElement('span');
+  videoLabel.className = 'ctrl-icon-label';
+  videoLabel.textContent = 'Video';
+  videoBtn.appendChild(videoLabel);
+  addTooltip(videoBtn, 'Export composition as video');
   videoBtn.addEventListener('click', () => {
     callbacks.onVideoExport?.();
   });
@@ -666,7 +770,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
   </svg>`;
-  addTooltip(shareBtn, 'Share Link');
+  const shareLabel = document.createElement('span');
+  shareLabel.className = 'ctrl-icon-label';
+  shareLabel.textContent = 'Share';
+  shareBtn.appendChild(shareLabel);
+  addTooltip(shareBtn, 'Share composition via link');
   shareBtn.addEventListener('click', () => {
     callbacks.onShare?.();
   });
@@ -682,11 +790,20 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <circle cx="8" cy="16" r="1.5" fill="currentColor" stroke="none"/>
     <circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none"/>
   </svg>`;
-  addTooltip(remixBtn, 'Remix');
+  const remixLabel = document.createElement('span');
+  remixLabel.className = 'ctrl-icon-label';
+  remixLabel.textContent = 'Remix';
+  remixBtn.appendChild(remixLabel);
+  addTooltip(remixBtn, 'Create a remix variation');
   remixBtn.addEventListener('click', () => {
     callbacks.onRemix?.();
   });
   createGrp.appendChild(remixBtn);
+
+  // Attach ripple effects to icon buttons
+  for (const btn of [screenshotBtn, albumArtBtn, videoBtn, shareBtn, remixBtn]) {
+    attachRipple(btn);
+  }
 
   container.appendChild(createGrp);
 
@@ -836,7 +953,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     <polyline points="17 8 12 3 7 8"/>
     <line x1="12" y1="3" x2="12" y2="15"/>
   </svg>`;
-  addTooltip(publishBtn, 'Publish');
+  const publishLabel = document.createElement('span');
+  publishLabel.className = 'ctrl-icon-label';
+  publishLabel.textContent = 'Publish';
+  publishBtn.appendChild(publishLabel);
+  addTooltip(publishBtn, 'Publish to community gallery');
   publishBtn.addEventListener('click', () => {
     callbacks.onPublish?.();
   });
@@ -1017,7 +1138,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       renderList();
     },
     updateMode(mode: VisualizationType) {
-      modeBtn.textContent = MODE_LABELS[mode] ?? mode;
+      animateModeLabel(MODE_LABELS[mode] ?? mode);
       modeBtn.style.boxShadow = 'inset 0 0 10px rgba(65, 105, 225, 0.1)';
     },
     /** Get a group element by name for external button injection */

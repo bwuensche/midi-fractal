@@ -1,6 +1,7 @@
 import type { Section, SectionType, VisualizationType, VisualTransitionType } from '../types';
 import type { StoryCard, StoryTemplate } from '../data/story-templates';
 import { STORY_TEMPLATES } from '../data/story-templates';
+import { createHelpIcon } from './editor-styles';
 
 // ── Constants ──────────────────────────────────────────────
 
@@ -92,6 +93,8 @@ export class StoryArcBuilder {
 
   // ── Public API ──────────────────────────────────────────
 
+  collapse(): void { this.panelEl.classList.add('collapsed'); }
+
   loadTemplate(template: StoryTemplate): void {
     this.cards = template.cards.map(c => ({
       uid: nextUid(),
@@ -169,6 +172,7 @@ export class StoryArcBuilder {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Story Arc';
+    title.appendChild(createHelpIcon('Choose a template to auto-generate song structure with one click.'));
     header.addEventListener('click', () => this.panelEl.classList.toggle('collapsed'));
 
     const headerActions = document.createElement('div');

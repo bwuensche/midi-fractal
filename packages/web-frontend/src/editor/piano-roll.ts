@@ -450,7 +450,13 @@ export class PianoRoll {
     // Empty state overlay
     this.emptyStateEl = document.createElement('div');
     this.emptyStateEl.style.cssText = 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2;';
-    this.emptyStateEl.innerHTML = '<div style="text-align: center; color: rgba(196,164,65,0.2); font-size: 14px; font-family: \'Cormorant Garamond\', serif;">Select a track in the left panel to begin editing</div>';
+    this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(196,164,65,0.25); font-family: 'Cormorant Garamond', serif; line-height: 2;">
+      <div style="font-size: 28px; margin-bottom: 8px; opacity: 0.3;">\u266B</div>
+      <div style="font-size: 14px; color: rgba(196,164,65,0.35);">Select a track to start editing</div>
+      <div style="font-size: 11px; margin-top: 8px; color: rgba(196,164,65,0.2);">1. Click a track in the left panel</div>
+      <div style="font-size: 11px; color: rgba(196,164,65,0.2);">2. Click to draw notes</div>
+      <div style="font-size: 11px; color: rgba(196,164,65,0.2);">3. Drag edges to change length</div>
+    </div>`;
 
     // Canvas
     const canvasContainer = document.createElement('div');
@@ -767,7 +773,14 @@ export class PianoRoll {
     this.redoStack = [];
 
     if (track) {
-      this.emptyStateEl.style.display = 'none';
+      if (track.notes.length === 0) {
+        this.emptyStateEl.style.display = 'flex';
+        this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(196,164,65,0.25); font-family: 'Cormorant Garamond', serif;">
+          <div style="font-size: 13px; color: rgba(196,164,65,0.3);">Click anywhere to place your first note</div>
+        </div>`;
+      } else {
+        this.emptyStateEl.style.display = 'none';
+      }
       this.infoEl.textContent = `${track.name} - ${track.notes.length} notes`;
       if (track.notes.length > 0) {
         // Auto-calculate total beats

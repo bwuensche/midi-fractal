@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import { STICKER_LIBRARY, getStickerCategories, getStickersByCategory } from '../data/sticker-library';
 import type { SoundSticker, StickerNote } from '../data/sticker-library';
 import type { ClientMessage, KeySignature } from '../types';
+import { createHelpIcon } from './editor-styles';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -42,6 +43,7 @@ export class StickerPanel {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Sound Stickers';
+    title.appendChild(createHelpIcon('Pre-made musical phrases. Click to preview, double-click to add.'));
     header.addEventListener('click', () => this.toggle());
     header.appendChild(title);
     this.panelEl.appendChild(header);

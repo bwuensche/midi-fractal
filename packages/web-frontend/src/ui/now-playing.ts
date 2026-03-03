@@ -122,16 +122,17 @@ export class NowPlayingBar {
       .np-progress-wrapper {
         width: 320px;
         cursor: pointer;
-        padding: 4px 0;
+        padding: 12px 0;
         touch-action: none;
       }
 
       .np-track {
         position: relative;
         width: 100%;
-        height: 2px;
+        height: 4px;
         background: rgba(196, 164, 65, 0.12);
-        border-radius: 1px;
+        border-radius: 2px;
+        transition: height 0.2s ease;
       }
 
       .np-fill {
@@ -141,31 +142,35 @@ export class NowPlayingBar {
         height: 100%;
         width: 0%;
         background: linear-gradient(90deg, rgba(196, 164, 65, 0.4), rgba(196, 164, 65, 0.8));
-        border-radius: 1px;
+        border-radius: 2px;
         transition: width 0.05s linear;
+        box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
       }
 
       .np-glow {
         position: absolute;
         top: 50%;
         left: 0%;
-        width: 6px;
-        height: 6px;
+        width: 10px;
+        height: 10px;
         border-radius: 50%;
         background: rgba(196, 164, 65, 0.9);
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.5);
+        box-shadow: 0 0 10px rgba(196, 164, 65, 0.6);
         transform: translate(-50%, -50%);
         opacity: 0;
         transition: opacity 0.3s ease;
       }
 
-      #now-playing.playing .np-glow,
+      #now-playing.playing .np-glow {
+        opacity: 1;
+      }
+
       .np-progress-wrapper:hover .np-glow {
         opacity: 1;
       }
 
       .np-progress-wrapper:hover .np-track {
-        height: 3px;
+        height: 6px;
       }
 
       .np-times {

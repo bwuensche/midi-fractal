@@ -7,6 +7,7 @@ import type {
   BassStyle, DrumGenre, TextureType, InstrumentType,
 } from '@midi-fractal/shared';
 import type { ClientMessage, Composition, Track } from '../types';
+import { attachRipple } from '../ui/ripple';
 
 type InstrumentCategory = 'drums' | 'bass' | 'melodic' | 'texture';
 
@@ -184,7 +185,13 @@ export class GenerationToolbar {
     const genBtn = document.createElement('button');
     genBtn.className = 'editor-btn primary gen-btn';
     genBtn.textContent = 'Generate';
-    genBtn.addEventListener('click', () => this.generate());
+    genBtn.addEventListener('click', () => {
+      this.generate();
+      // Brief success flash
+      genBtn.style.boxShadow = '0 0 12px rgba(100, 200, 120, 0.4)';
+      setTimeout(() => { genBtn.style.boxShadow = ''; }, 600);
+    });
+    attachRipple(genBtn);
     this.controlsEl.appendChild(genBtn);
 
     // Re-roll button

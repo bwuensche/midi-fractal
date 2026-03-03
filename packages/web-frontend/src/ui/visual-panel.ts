@@ -3,6 +3,7 @@ import type { VisualizationType } from '../types';
 import type { MoodPreset } from '../fractal/mapper';
 import { PaletteEditor } from './palette-editor';
 import type { PaletteStop } from './palette-editor';
+import { attachSliderFill } from './slider-fill';
 
 type ThemeCallback = (themeId: string) => void;
 type ModeCallback = (mode: VisualizationType) => void;
@@ -24,7 +25,7 @@ type PaletteChangeCallback = (stops: PaletteStop[]) => void;
 type SymmetryCallback = (mode: number, amount: number) => void;
 type VibeCallback = (vibe: VibePreset) => void;
 
-const VIBE_PRESETS: VibePreset[] = [
+export const VIBE_PRESETS: VibePreset[] = [
   { id: 'club-night', label: 'Club Night', emoji: '\u{1F3B6}', theme: 'neon-electric', mode: 'flow-field', mood: 'intense', reactivity: 1.0, particleIntensity: 1.5 },
   { id: 'deep-space', label: 'Deep Space', emoji: '\u{1F30C}', theme: 'cosmic', mode: 'julia', mood: 'cinematic', reactivity: 0.7, particleIntensity: 0.8 },
   { id: 'campfire', label: 'Campfire', emoji: '\u{1F525}', theme: 'fire-forge', mode: 'domain-warp', mood: 'dreamy', reactivity: 0.5, particleIntensity: 1.0 },
@@ -37,24 +38,24 @@ const VIBE_PRESETS: VibePreset[] = [
   { id: 'zen', label: 'Zen', emoji: '\u{1F9D8}', theme: 'earth-ambient', mode: 'domain-warp', mood: 'clean', reactivity: 0.3, particleIntensity: 0.4 },
 ];
 
-const MODES: { id: VisualizationType; label: string }[] = [
-  { id: 'julia', label: 'Julia' },
-  { id: 'mandelbrot', label: 'Mandel' },
-  { id: 'domain-warp', label: 'Warp' },
-  { id: 'voronoi', label: 'Voronoi' },
-  { id: 'flow-field', label: 'Flow' },
-  { id: 'kaleidoscope', label: 'Kaleid' },
-  { id: 'reaction-diffusion', label: 'RD' },
-  { id: 'constellation', label: 'Stars' },
-  { id: 'eq-landscape', label: 'EQ Land' },
+const MODES: { id: VisualizationType; label: string; description: string }[] = [
+  { id: 'julia', label: 'Fractal', description: 'Swirling mathematical shapes' },
+  { id: 'mandelbrot', label: 'Deep Zoom', description: 'Infinite fractal detail' },
+  { id: 'domain-warp', label: 'Aurora', description: 'Flowing watercolor waves' },
+  { id: 'voronoi', label: 'Glass', description: 'Stained glass cells' },
+  { id: 'flow-field', label: 'Wind', description: 'Streaming light trails' },
+  { id: 'kaleidoscope', label: 'Mandala', description: 'Radial symmetry mirror' },
+  { id: 'reaction-diffusion', label: 'Organic', description: 'Living cell patterns' },
+  { id: 'constellation', label: 'Stars', description: 'Starfield with nebulas' },
+  { id: 'eq-landscape', label: 'Mountains', description: 'Audio-driven terrain' },
 ];
 
-const MOOD_PRESETS: { id: MoodPreset; label: string }[] = [
-  { id: 'clean', label: 'Clean' },
-  { id: 'cinematic', label: 'Cinematic' },
-  { id: 'dreamy', label: 'Dreamy' },
-  { id: 'intense', label: 'Intense' },
-  { id: 'reactive', label: 'Reactive' },
+const MOOD_PRESETS: { id: MoodPreset; label: string; description: string }[] = [
+  { id: 'clean', label: 'Clean', description: 'Minimal effects, crisp visuals' },
+  { id: 'cinematic', label: 'Cinematic', description: 'Film-like bloom and vignette' },
+  { id: 'dreamy', label: 'Dreamy', description: 'Heavy trails and soft glow' },
+  { id: 'intense', label: 'Intense', description: 'High energy light effects' },
+  { id: 'reactive', label: 'Reactive', description: 'Auto-driven by music energy' },
 ];
 
 function colorToCSS(c: [number, number, number]): string {
@@ -233,16 +234,34 @@ export class VisualPanel {
 
     // Theme swatches
     for (const [id, theme] of VISUAL_THEMES) {
+      const wrapper = document.createElement('span');
+      wrapper.className = 'visual-theme-swatch-wrapper';
+
       const btn = document.createElement('button');
       btn.className = 'visual-theme-swatch';
-      btn.title = theme.name;
       btn.style.background = paletteToConicGradient(theme.palette);
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveTheme(id);
         this.themeCallback?.(id);
       });
-      grid.appendChild(btn);
+
+      // Tooltip with name + palette strip
+      const tip = document.createElement('span');
+      tip.className = 'visual-theme-tooltip';
+      const tipName = document.createElement('span');
+      tipName.className = 'visual-theme-tooltip-name';
+      tipName.textContent = theme.name;
+      tip.appendChild(tipName);
+      const tipStrip = document.createElement('span');
+      tipStrip.className = 'visual-theme-tooltip-strip';
+      const colors = theme.palette.map(s => colorToCSS(s.color));
+      tipStrip.style.background = `linear-gradient(to right, ${colors.join(', ')})`;
+      tip.appendChild(tipStrip);
+
+      wrapper.appendChild(btn);
+      wrapper.appendChild(tip);
+      grid.appendChild(wrapper);
       this.themeSwatches.set(id, btn);
     }
 
@@ -275,6 +294,7 @@ export class VisualPanel {
       const btn = document.createElement('button');
       btn.className = 'visual-pill' + (mode.id === this.activeModeId ? ' visual-pill--active' : '');
       btn.textContent = mode.label;
+      btn.title = mode.description;
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveMode(mode.id);
@@ -300,6 +320,7 @@ export class VisualPanel {
       const btn = document.createElement('button');
       btn.className = 'visual-pill visual-pill--mood' + (mood.id === this.activeMoodId ? ' visual-pill--mood-active' : '');
       btn.textContent = mood.label;
+      btn.title = mood.description;
       btn.addEventListener('click', () => {
         this.setActiveVibe(null);
         this.setActiveMood(mood.id);
@@ -374,6 +395,7 @@ export class VisualPanel {
       this.symmetryCallback?.(activeMode, activeAmount);
     });
 
+    attachSliderFill(slider);
     sliderRow.appendChild(slider);
     sliderRow.appendChild(readout);
     section.appendChild(sliderRow);
@@ -385,6 +407,11 @@ export class VisualPanel {
     const section = document.createElement('div');
     section.className = 'visual-section';
     section.appendChild(this.buildSectionTitle('Audio Reactivity'));
+
+    const subtitle = document.createElement('div');
+    subtitle.style.cssText = 'font-size: 10px; color: rgba(255,255,255,0.3); margin-bottom: 6px;';
+    subtitle.textContent = 'How strongly visuals respond to the music';
+    section.appendChild(subtitle);
 
     const row = document.createElement('div');
     row.className = 'visual-slider-row';
@@ -409,6 +436,7 @@ export class VisualPanel {
       this.reactivityCallback?.(val / 100);
     });
 
+    attachSliderFill(slider);
     row.appendChild(slider);
     row.appendChild(readout);
     section.appendChild(row);
@@ -735,12 +763,49 @@ export class VisualPanel {
         transition: border-color 0.2s, transform 0.15s;
         flex-shrink: 0;
       }
+      .visual-theme-swatch-wrapper {
+        position: relative;
+        display: inline-block;
+      }
       .visual-theme-swatch:hover {
-        transform: scale(1.15);
+        transform: scale(1.25);
         border-color: rgba(196, 164, 65, 0.4);
       }
       .visual-theme-swatch--active {
         border-color: rgba(196, 164, 65, 0.8);
+      }
+      .visual-theme-tooltip {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px;
+        background: rgba(5, 8, 16, 0.92);
+        border: 1px solid rgba(196, 164, 65, 0.2);
+        border-radius: 6px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 120;
+        white-space: nowrap;
+      }
+      .visual-theme-swatch-wrapper:hover .visual-theme-tooltip {
+        opacity: 1;
+      }
+      .visual-theme-tooltip-name {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(196, 164, 65, 0.8);
+      }
+      .visual-theme-tooltip-strip {
+        width: 120px;
+        height: 6px;
+        border-radius: 3px;
       }
       .visual-theme-auto-label {
         position: absolute;

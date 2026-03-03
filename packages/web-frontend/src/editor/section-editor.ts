@@ -1,4 +1,6 @@
 import { toast } from '../ui/toast';
+import { createHelpIcon } from './editor-styles';
+import { attachSliderFill } from '../ui/slider-fill';
 import type { Section, SectionType, VisualizationType, VisualTransitionType, ClientMessage } from '../types';
 
 const VIZ_MODES: VisualizationType[] = [
@@ -51,6 +53,7 @@ export class SectionEditor {
     const title = document.createElement('div');
     title.className = 'editor-panel-title';
     title.innerHTML = '<span class="editor-panel-chevron">\u25BC</span> Sections';
+    title.appendChild(createHelpIcon('Sections define song structure (intro, verse, chorus). They drive visual transitions.'));
     header.addEventListener('click', () => this.toggle());
 
     const headerActions = document.createElement('div');
@@ -273,6 +276,7 @@ export class SectionEditor {
     energySlider.max = '100';
     energySlider.value = '50';
     energySlider.style.cssText = 'width: 60px; height: 4px; -webkit-appearance: none; appearance: none; background: rgba(255,255,255,0.1); border-radius: 2px; outline: none; cursor: pointer;';
+    attachSliderFill(energySlider);
     row3.appendChild(energySlider);
 
     const energyValue = document.createElement('span');

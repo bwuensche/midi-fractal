@@ -7,6 +7,7 @@ import type {
 } from '@midi-fractal/shared';
 import type { ClientMessage, Composition } from '../types';
 import type { StateManager } from '../state';
+import { attachRipple } from '../ui/ripple';
 
 const GENRES = ['Jazz', 'Electronic', 'Ambient', 'Rock', 'Classical', 'Hip-Hop', 'World'];
 const MOODS = ['Calm', 'Neutral', 'Energetic'];
@@ -109,6 +110,7 @@ export class QuickStart {
     this.createBtn.className = 'editor-btn primary qs-create-btn';
     this.createBtn.textContent = 'Create';
     this.createBtn.addEventListener('click', () => this.create());
+    attachRipple(this.createBtn);
     modal.appendChild(this.createBtn);
 
     // Close button

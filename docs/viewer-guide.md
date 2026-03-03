@@ -40,16 +40,24 @@ The bottom control bar provides transport, creation, sharing, and navigation con
 | **Play / Pause** | Toggle music playback |
 | **Stop** | Stop playback and reset to the beginning |
 
-### Visualization and Capture
+### Visualization and Vibe
 
 | Button | Action |
 |--------|--------|
-| **Mode** | Cycle through 9 visualization modes (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, RD, Stars, EQ Land) |
-| **Capture** (aperture icon) | Save the current fractal frame as a PNG image |
+| **Mode** | Cycle through 9 visualization modes with friendly names (Fractal, Deep Zoom, Aurora, Glass, Wind, Mandala, Organic, Stars, Mountains). The current mode name animates with a crossfade on change |
+| **Vibe presets** | 5 quick-access emoji buttons between the mode button and capture tools: Club Night, Deep Space, Campfire, Sunrise, Zen. Click "More..." to open the full visual panel |
+
+### Capture and Share
+
+| Button | Action |
+|--------|--------|
+| **Screenshot** (aperture icon) | Save the current fractal frame as a PNG image. Tooltip label appears on hover |
 | **Album Art** (framed image icon) | Generate a high-resolution 2048px square album art image with title and metadata overlay |
 | **Video** (film icon) | Open the video export modal to render the full composition as MP4 or WebM |
 | **Share** (link icon) | Generate a compressed shareable URL for the current composition |
 | **Remix** (dice icon) | Generate a randomized variation of the current composition with accept/retry/cancel |
+
+All icon-only buttons expand to show text labels on hover (e.g., hovering the aperture icon reveals "Screenshot").
 
 ### Performance Controls
 
@@ -122,23 +130,23 @@ A grid of circular color swatches. Each swatch shows the theme's palette as a co
 
 ### Mode
 
-9 pill buttons to switch the visualization algorithm.
+9 pill buttons to switch the visualization algorithm. Each mode has a friendly name and a tooltip describing its visual character.
 
-| Mode | Visual Character |
-|------|-----------------|
-| **Julia** | Classic Julia set fractal with smooth orbits |
-| **Mandel** | Classic Mandelbrot fractal exploration |
-| **Warp** | Flowing aurora / watercolor via layered noise warping |
-| **Voronoi** | Stained glass cellular pattern with animated cells |
-| **Flow** | Wind-map streamlines (Starry Night aesthetic) |
-| **Kaleid** | Radial mandala symmetry with angular folding |
-| **RD** | Living organic patterns via Gray-Scott reaction-diffusion simulation |
-| **Stars** | Night sky with constellations forming from music (see [Interactive Guide](interactive-guide.md#constellation-mode)) |
-| **EQ Land** | Synthwave mountain range driven by frequency bands (see [Interactive Guide](interactive-guide.md#spectral-eq-landscape)) |
+| Button Label | Friendly Name | Tooltip | Visual Character |
+|-------------|---------------|---------|-----------------|
+| **Julia** | Fractal | "Swirling mathematical shapes" | Classic Julia set fractal with smooth orbits |
+| **Mandel** | Deep Zoom | "Infinite fractal detail" | Classic Mandelbrot fractal exploration |
+| **Warp** | Aurora | "Flowing watercolor waves" | Flowing aurora / watercolor via layered noise warping |
+| **Voronoi** | Glass | "Stained glass cells" | Stained glass cellular pattern with animated cells |
+| **Flow** | Wind | "Streaming light trails" | Wind-map streamlines (Starry Night aesthetic) |
+| **Kaleid** | Mandala | "Radial symmetry mirror" | Radial mandala symmetry with angular folding |
+| **RD** | Organic | "Living cell patterns" | Living organic patterns via Gray-Scott reaction-diffusion simulation |
+| **Stars** | Stars | "Starfield with nebulas" | Night sky with constellations forming from music (see [Interactive Guide](interactive-guide.md#constellation-mode)) |
+| **EQ Land** | Mountains | "Audio-driven terrain" | Synthwave mountain range driven by frequency bands (see [Interactive Guide](interactive-guide.md#spectral-eq-landscape)) |
 
 ### Mood
 
-5 presets that control the post-processing intensity.
+5 presets that control the post-processing intensity. Each mood has a tooltip description (e.g., "Minimal effects, crisp visuals").
 
 | Mood | Effect |
 |------|--------|
@@ -147,6 +155,8 @@ A grid of circular color swatches. Each swatch shows the theme's palette as a co
 | **Dreamy** | Heavy motion trails and bloom for a soft, ethereal look |
 | **Intense** | High bloom, strong chromatic aberration, anamorphic light streaks |
 | **Reactive** | Energy-driven automatic computation — effects scale with musical intensity |
+
+The editor's Visual Editor panel uses friendly slider labels for post-processing controls: **Glow** (bloom), **Motion Trails**, **Edge Darkening** (vignette), **Color Split** (chromatic aberration), and **Light Streaks** (anamorphic). Each slider has a tooltip explaining what it does.
 
 ### Symmetry (Mirror World)
 
@@ -200,12 +210,12 @@ Mute and volume changes are sent to the server and persist.
 
 ## Now Playing Bar
 
-A progress bar between the canvas and the controls showing playback position.
+An enhanced progress bar between the canvas and the controls showing playback position. The bar is 4px tall (expanding to 6px on hover) with a glowing gold fill and a 10px glow dot at the playback position. The touch target extends to 12px of padding for easy seeking on mobile.
 
 | Interaction | Action |
 |-------------|--------|
 | Click anywhere on the bar | Seek to that position in the composition |
-| Visual display | Current beat number, total duration, progress fill |
+| Visual display | Current beat number, total duration, progress fill with glow effect |
 
 ---
 
@@ -570,6 +580,8 @@ Click the **Gallery** button to navigate to the composition gallery page (`#/gal
 | **Load** | Click a composition card to load it into the viewer for playback |
 | **Fork** | Create your own copy of a published composition to modify |
 
+When the gallery has few or no compositions, an empty state card appears with step-by-step instructions: "Create a new composition in the editor and publish it here" with a link to the editor.
+
 Click the back arrow to return to the viewer.
 
 ---
@@ -626,6 +638,18 @@ Up to 4 musicians can collaborate in a single session. Jam sessions require the 
 
 ---
 
+## Visual Polish
+
+The viewer includes several interaction feedback enhancements:
+
+- **Button ripple effects** — Gold radial ripple animation on all button clicks
+- **Mode crossfade animation** — When cycling modes, the label slides out vertically and the new label slides in, with a brief border pulse
+- **Slider fill tracks** — Audio reactivity and symmetry sliders show a gold gradient fill from left to thumb
+- **Theme swatch hover preview** — Hovering a theme swatch shows the theme name and a horizontal palette gradient strip as a tooltip. The swatch scales up with elastic easing
+- **Vibe preset buttons** — 5 quick-access emoji buttons in the controls bar for instant atmosphere changes
+
+---
+
 ## Keyboard Shortcuts
 
 | Key | Action |
@@ -643,6 +667,8 @@ Up to 4 musicians can collaborate in a single session. Jam sessions require the 
 
 ## Tips
 
+- **Quick vibes from the controls bar** -- 5 vibe presets (Club Night, Deep Space, Campfire, Sunrise, Zen) are accessible directly in the controls bar without opening the visual panel
+- **Hover buttons for labels** -- all icon-only buttons in the controls bar expand to show text labels on hover, so you never have to guess what a button does
 - **Start with a vibe** -- tap a vibe preset to instantly transform the visual experience, then fine-tune individual controls if desired
 - **Capture beautiful moments** -- click the aperture icon to save stunning fractal frames as PNG wallpapers, or use Album Art for a polished square image with title overlay
 - **Match the mood** -- try "Dreamy" mood for ambient music, "Intense" for electronic, "Clean" for classical

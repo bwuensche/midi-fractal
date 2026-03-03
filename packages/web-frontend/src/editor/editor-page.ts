@@ -13,6 +13,7 @@ import { ChordHelper } from './chord-helper';
 import { GenerationToolbar } from './generation-toolbar';
 import { QuickStart } from './quick-start';
 import { StickerPanel } from './sticker-panel';
+import { WelcomeCard } from './welcome-card';
 import { toast } from '../ui/toast';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
@@ -49,6 +50,7 @@ export class EditorPage {
   private quickStart!: QuickStart;
   private visualEditor: VisualEditor | null = null;
   private storyArc!: StoryArcBuilder;
+  private welcomeCard!: WelcomeCard;
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
@@ -116,7 +118,18 @@ export class EditorPage {
     });
     controls.appendChild(stopBtn);
 
-    // Thin separator between transport and save
+    // Preview button (navigate to viewer)
+    const previewBtn = document.createElement('button');
+    previewBtn.className = 'editor-btn small';
+    previewBtn.title = 'Preview in full-screen viewer';
+    previewBtn.textContent = '\u{1F441} Preview';
+    previewBtn.addEventListener('click', () => {
+      if (this.callbacks && !this.callbacks.isPlaying()) this.callbacks.onPlayPause();
+      this.router.navigate('viewer');
+    });
+    controls.appendChild(previewBtn);
+
+    // Thin separator between preview and save
     const sep1 = document.createElement('span');
     sep1.className = 'editor-header-sep';
     controls.appendChild(sep1);
@@ -235,15 +248,27 @@ export class EditorPage {
     // Quick Start modal
     this.quickStart = new QuickStart(send, this.state, () => {
       this.songBrowser.collapse();
+      toast.show('Composition ready!', 'success', {
+        label: 'Preview',
+        onClick: () => {
+          if (this.callbacks && !this.callbacks.isPlaying()) this.callbacks.onPlayPause();
+          this.router.navigate('viewer');
+        },
+      });
     });
     this.container.appendChild(this.quickStart.getElement());
+
+    // ── GROUP: Create ──
+    const createLabel = document.createElement('div');
+    createLabel.className = 'editor-panel-group-label';
+    createLabel.textContent = 'CREATE';
+    this.leftPanel.appendChild(createLabel);
 
     // Song browser
     const browserContainer = document.createElement('div');
     this.songBrowser = new SongBrowser(browserContainer, {
       onLoad: (name) => {
         this.state.send({ type: 'load_composition', name });
-        // Collapse browser so the user can focus on editing
         this.songBrowser.collapse();
       },
       onDelete: (name) => {
@@ -252,7 +277,6 @@ export class EditorPage {
       },
       onNew: () => {
         this.state.send({ type: 'new_composition' });
-        // Collapse browser so the user can focus on editing
         this.songBrowser.collapse();
       },
       onQuickStart: () => {
@@ -260,6 +284,21 @@ export class EditorPage {
       },
     });
     this.leftPanel.appendChild(browserContainer);
+
+    // Welcome card (shown when no tracks)
+    const welcomeContainer = document.createElement('div');
+    this.welcomeCard = new WelcomeCard(welcomeContainer, {
+      onSurpriseMe: () => this.quickStart.open(),
+      onAddTrack: () => this.trackEditor.showAddForm(),
+      onStartEmpty: () => send({ type: 'new_composition' }),
+    });
+    this.leftPanel.appendChild(welcomeContainer);
+
+    // ── GROUP: Compose ──
+    const composeLabel = document.createElement('div');
+    composeLabel.className = 'editor-panel-group-label';
+    composeLabel.textContent = 'COMPOSE';
+    this.leftPanel.appendChild(composeLabel);
 
     // Metadata editor
     const metaContainer = document.createElement('div');
@@ -271,10 +310,21 @@ export class EditorPage {
     this.trackEditor = new TrackEditor(trackContainer, send);
     this.leftPanel.appendChild(trackContainer);
 
+    // Chord helper
+    const chordContainer = document.createElement('div');
+    this.chordHelper = new ChordHelper(chordContainer, send);
+    this.leftPanel.appendChild(chordContainer);
+
     // Sound sticker panel
     const stickerContainer = document.createElement('div');
     this.stickerPanel = new StickerPanel(stickerContainer, send);
     this.leftPanel.appendChild(stickerContainer);
+
+    // ── GROUP: Structure & Visuals ──
+    const structureLabel = document.createElement('div');
+    structureLabel.className = 'editor-panel-group-label';
+    structureLabel.textContent = 'STRUCTURE & VISUALS';
+    this.leftPanel.appendChild(structureLabel);
 
     // Section editor
     const sectionContainer = document.createElement('div');
@@ -285,12 +335,16 @@ export class EditorPage {
     const storyArcContainer = document.createElement('div');
     this.storyArc = new StoryArcBuilder(storyArcContainer);
     this.storyArc.onChange((sections) => {
-      // Remove existing sections via server commands, then add new ones
+      // Confirm if replacing existing sections
       const comp = this.state.getComposition();
-      if (comp?.sections) {
-        for (const s of comp.sections) {
-          send({ type: 'remove_section', sectionId: s.id });
-        }
+      const existing = comp?.sections ?? [];
+      if (existing.length > 0) {
+        const ok = confirm(`Replace ${existing.length} existing section${existing.length > 1 ? 's' : ''} with ${sections.length} new section${sections.length > 1 ? 's' : ''}?`);
+        if (!ok) return;
+      }
+      // Remove existing sections via server commands, then add new ones
+      for (const s of existing) {
+        send({ type: 'remove_section', sectionId: s.id });
       }
       for (const s of sections) {
         const { id: _id, ...sectionData } = s;
@@ -299,10 +353,11 @@ export class EditorPage {
     });
     this.leftPanel.appendChild(storyArcContainer);
 
-    // Chord helper
-    const chordContainer = document.createElement('div');
-    this.chordHelper = new ChordHelper(chordContainer, send);
-    this.leftPanel.appendChild(chordContainer);
+    // Auto-collapse secondary panels (2.1)
+    this.stickerPanel.collapse();
+    this.sectionEditor.collapse();
+    this.storyArc.collapse();
+    this.chordHelper.collapse();
 
     body.appendChild(this.leftPanel);
 
@@ -387,6 +442,8 @@ export class EditorPage {
     this.state.send({ type: 'list_compositions' });
   }
 
+  private previousTrackCount = 0;
+
   private onCompositionUpdate(comp: Composition): void {
     this.metadataEditor.updateFromComposition(comp);
     this.trackEditor.updateFromComposition(comp);
@@ -397,10 +454,29 @@ export class EditorPage {
     this.pianoRoll.setComposition(comp);
     this.generationToolbar.setComposition(comp);
 
+    // Show/hide welcome card based on track count
+    const hasTracks = comp.tracks.length > 0;
+    this.welcomeCard?.setVisible(!hasTracks);
+
+    // Contextual toast when a track is created
+    if (comp.tracks.length > this.previousTrackCount && this.previousTrackCount >= 0) {
+      const newTrack = comp.tracks[comp.tracks.length - 1];
+      if (newTrack) {
+        toast.show(`Track "${newTrack.name}" created!`, 'success', {
+          label: 'Open Piano Roll',
+          onClick: () => {
+            this.trackEditor.selectTrack(newTrack.id);
+            this.rightPanelTabs.switchTab('piano-roll');
+          },
+        });
+      }
+    }
+    this.previousTrackCount = comp.tracks.length;
+
     // Hide preview empty state when composition has tracks
     const emptyEl = this.previewContent?.querySelector('.editor-preview-empty') as HTMLElement | null;
     if (emptyEl) {
-      emptyEl.style.display = comp.tracks.length > 0 ? 'none' : '';
+      emptyEl.style.display = hasTracks ? 'none' : '';
     }
 
     // Update key for chord helper
@@ -488,7 +564,13 @@ export class EditorPage {
       }
       this.callbacks!.onSave(name);
       overlay.remove();
-      toast.show(`Saved "${name}"`, 'success');
+      toast.show(`Saved "${name}"`, 'success', {
+        label: 'Share',
+        onClick: () => {
+          if (this.callbacks && !this.callbacks.isPlaying()) this.callbacks.onPlayPause();
+          this.router.navigate('viewer');
+        },
+      });
     };
 
     confirmBtn.addEventListener('click', doSave);

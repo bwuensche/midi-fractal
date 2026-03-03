@@ -107,10 +107,30 @@ const SHORTCUTS = [
     items: [
       ['Space', 'Play / Pause'],
       ['M', 'Cycle visualization mode'],
-      ['Shift+O', 'Toggle OBS mode'],
+      ['Shift+O', 'Toggle OBS mode (hide UI)'],
       ['Shift+P', 'Toggle FPS monitor'],
       ['?', 'Show keyboard shortcuts'],
       ['Esc', 'Close open panel'],
+    ],
+  },
+  {
+    title: 'Editor',
+    items: [
+      ['Ctrl+S', 'Save composition'],
+      ['Ctrl+Z', 'Undo (piano roll)'],
+      ['Ctrl+Shift+Z', 'Redo (piano roll)'],
+      ['Ctrl+C / V', 'Copy / Paste notes'],
+      ['Delete', 'Delete selected notes'],
+      ['Shift+Click', 'Select multiple notes'],
+    ],
+  },
+  {
+    title: 'Pro Tips',
+    items: [
+      ['?obs=1', 'URL param: OBS mode (no UI)'],
+      ['?c=...', 'URL param: share via link'],
+      ['#/editor', 'Go to editor page'],
+      ['#/gallery', 'Go to gallery page'],
     ],
   },
 ];

@@ -1,5 +1,16 @@
 let injected = false;
 
+export function createHelpIcon(text: string): HTMLElement {
+  const icon = document.createElement('span');
+  icon.className = 'editor-help-icon';
+  icon.textContent = '?';
+  const tooltip = document.createElement('span');
+  tooltip.className = 'editor-help-tooltip';
+  tooltip.textContent = text;
+  icon.appendChild(tooltip);
+  return icon;
+}
+
 export function injectEditorStyles(): void {
   if (injected) return;
   injected = true;
@@ -1129,6 +1140,102 @@ export function injectEditorStyles(): void {
 
     .qs-card-icon {
       margin-right: 4px;
+    }
+
+    /* ===== Help Icons ===== */
+    .editor-help-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      color: rgba(196, 164, 65, 0.4);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: help;
+      position: relative;
+      flex-shrink: 0;
+      font-family: 'Cormorant Garamond', serif;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .editor-help-icon:hover {
+      color: rgba(196, 164, 65, 0.8);
+      border-color: rgba(196, 164, 65, 0.5);
+    }
+    .editor-help-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 12px;
+      background: rgba(5, 8, 16, 0.95);
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 120;
+    }
+    .editor-help-icon:hover .editor-help-tooltip {
+      opacity: 1;
+    }
+
+    /* ===== Panel Group Labels ===== */
+    .editor-panel-group-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(196, 164, 65, 0.3);
+      padding: 0 0 4px 4px;
+    }
+
+    /* ===== Track Button States (Solo/Mute) ===== */
+    .track-solo-active {
+      background: rgba(218, 165, 32, 0.15) !important;
+      border-color: rgba(218, 165, 32, 0.5) !important;
+      color: rgba(218, 165, 32, 0.95) !important;
+      box-shadow: 0 0 8px rgba(218, 165, 32, 0.2);
+      font-weight: 700;
+    }
+    .track-mute-active {
+      background: rgba(200, 60, 60, 0.12) !important;
+      border-color: rgba(200, 60, 60, 0.5) !important;
+      color: rgba(200, 60, 60, 0.9) !important;
+      box-shadow: 0 0 8px rgba(200, 60, 60, 0.15);
+    }
+
+    /* ===== Track Slide-In Animation ===== */
+    @keyframes trackSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .track-item-animate {
+      animation: trackSlideIn 0.25s ease-out both;
+    }
+    .track-item.selected .track-color {
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    /* ===== Button Bounce ===== */
+    @keyframes btnBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.15); }
+      100% { transform: scale(1.05); }
     }
   `;
   document.head.appendChild(style);

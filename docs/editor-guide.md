@@ -8,8 +8,36 @@ The editor is a built-in DAW-like interface for composing music directly in the 
 
 Navigate to the editor by clicking the **Edit** button in the viewer. The editor opens a split-view:
 
-- **Left panel** — Composition browser, metadata, tracks, and sections
+- **Left panel** — Composition browser, metadata, tracks, and sections, organized into workflow groups
 - **Right panel** — Two tabs: **Preview** (live fractal visualization) and **Piano Roll** (note editor)
+
+### Panel Layout
+
+The left panel organizes its sections into three labeled workflow groups:
+
+| Group | Panels | Description |
+|-------|--------|-------------|
+| **Create** | Song Browser | Find and load compositions |
+| **Compose** | Metadata, Tracks, Chord Palette, Sound Stickers | Build your music |
+| **Structure & Visuals** | Sections, Story Arc, Visual Editor | Shape the journey |
+
+On first load, only the essential panels (Song Browser, Metadata, Tracks) are expanded. Secondary panels (Chord Palette, Sound Stickers, Sections, Story Arc) start collapsed to reduce overwhelm. Click any panel header to expand it.
+
+### Welcome Card
+
+When the composition has zero tracks, a welcome card appears with three pathways:
+
+| Option | Action |
+|--------|--------|
+| **Surprise Me** | Generate a full composition with one click |
+| **Add a Track** | Pick an instrument and start building |
+| **Start Empty** | Begin with a blank canvas |
+
+The welcome card hides automatically once tracks are added.
+
+### Contextual Help
+
+Each panel header includes a **?** help icon that shows a tooltip on hover explaining the panel's purpose. For example, the Tracks panel tooltip reads "Each track is one instrument voice. Click a track to edit its notes."
 
 Select a track in the left panel to begin editing its notes in the piano roll.
 
@@ -79,17 +107,29 @@ Manage the composition's instrumental tracks.
 | Control | Description |
 |---------|-------------|
 | Instrument dropdown | Change the instrument (22 types available) |
-| **S** (Solo) | Toggle solo — only soloed tracks play. Multiple tracks can be soloed simultaneously |
-| **M** (Mute) | Toggle mute — silences this track |
-| Clear | Remove all notes from the track (keeps the track) |
-| Del | Delete the entire track (two-click confirmation: first click shows "Sure?", confirm within 3 seconds). A toast notification confirms deletion |
+| **Solo** | Toggle solo — only soloed tracks play. Multiple tracks can be soloed simultaneously. Glows gold when active |
+| **Mute** | Toggle mute — silences this track. Glows red when active |
+| **Clear Notes** | Remove all notes from the track (keeps the track) |
+| **Remove** | Delete the entire track (two-click confirmation: first click shows "Sure?", confirm within 3 seconds). A toast notification confirms deletion |
 
 **Adding a track** — Click **+ Add Track** in the header. The **Guided Layer Builder** modal appears (see [Interactive Guide](interactive-guide.md#guided-layer-builder)), offering three role cards ("Carry the Melody", "Lay Down the Beat", "Fill the Space") with a density slider to auto-generate notes. Or click "Create Blank" for an empty track.
 
 **Selecting a track** — Click a track row to select it. The piano roll tab activates automatically and loads that track's notes. Click again to deselect.
 
 **Available instruments (22):**
-`piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`, `cello`, `flute`, `choir`, `subbass`, `wobble`
+
+Instruments are organized into categories in the dropdown for easy browsing:
+
+| Category | Instruments |
+|----------|------------|
+| **Keys** | piano, organ |
+| **Strings** | strings, harp, guitar, sitar, cello |
+| **Bass** | bass, subbass |
+| **Synth** | synth, lead, pad, wobble |
+| **Percussion** | drums, bells, marimba, kalimba |
+| **Wind** | brass, woodwind, flute |
+| **Vocal** | choir |
+| **Plucked** | pluck |
 
 ### Section Editor
 
@@ -108,7 +148,9 @@ A colored timeline shows all sections at a glance. Each section type has a disti
 
 ### Story Arc Builder
 
-A narrative-driven composition planner that turns song structure into a visual story. Located in the editor left panel below the Section Editor, it lets you design the energy arc and visual journey of your composition before writing any notes.
+A narrative-driven composition planner that turns song structure into a visual story. Located in the editor left panel in the **Structure & Visuals** group, it lets you design the energy arc and visual journey of your composition before writing any notes.
+
+> **Confirmation dialog**: When applying a story arc to a composition that already has sections, a confirmation dialog shows the old and new section names and asks "Replace N existing sections with M new sections?" to prevent accidental overwrites. The dialog is skipped if the composition has no existing sections.
 
 **Template selector** -- A dropdown with 7 pre-built narrative arcs:
 
@@ -208,6 +250,8 @@ Displays the live WebGL fractal visualization. The same renderer canvas used in 
 ### Piano Roll Tab
 
 The main note editing canvas. Pitch rows run vertically (higher pitches at top), beats run horizontally.
+
+**Empty state onboarding**: When no track is selected, the piano roll shows step-by-step instructions: "Select a track from the left panel, then click to draw notes." When a track is selected but has no notes, it shows "Click anywhere to place your first note."
 
 **Layout:**
 ```
@@ -668,6 +712,7 @@ The editor header includes transport buttons:
 |--------|--------|
 | Play / Pause | Toggle playback |
 | Stop | Stop playback and reset position |
+| **Preview** | Open the full-screen fractal viewer to preview your composition. Starts playback automatically if not already playing |
 | Save | Save the current composition. Opens a styled glass-morphism modal with a text input for the composition name, Save and Cancel buttons. Press Enter to save, Escape or click outside to cancel |
 | Export MIDI | Download the composition as a .mid file |
 | Import MIDI | Load a Standard MIDI File into the composition |
@@ -717,9 +762,22 @@ The UI remains responsive during export (frames are rendered in batches of 30 wi
 
 ---
 
+## Visual Polish
+
+The editor includes several subtle visual enhancements for a polished feel:
+
+- **Button ripple effects** — Gold radial ripple animations on button clicks across all panels
+- **Slider fill tracks** — Sliders show a gold gradient fill from left to the thumb position, with the thumb growing on hover
+- **Track slide-in animation** — Tracks animate in with a staggered slide when added or when the list refreshes
+- **Mute/Solo glow states** — Mute buttons glow red when active; Solo buttons glow gold. Both bounce briefly on toggle
+- **Generation loading dots** — Generate buttons show a pulsing dot animation during note generation, followed by a brief checkmark or X feedback
+- **Contextual toast actions** — Some toasts include action buttons (e.g., "Track created! [Open Piano Roll]") for guided workflow
+
+---
+
 ## Tips
 
-- **New to the app? Use "Surprise Me"** — click it in the Song Browser to generate a full composition instantly, then explore and modify the result
+- **New to the app?** — The welcome card appears when your composition is empty, offering three quick-start pathways including "Surprise Me" for instant generation
 - **Start by setting the key** in the metadata editor, then enable snap-to-scale (S) in the piano roll for scale-aware editing
 - **Use the Chord Palette** to quickly lay down a chord progression — click chords sequentially and the beat advances automatically
 - **Generate, then refine** — use the Generation Toolbar to create a baseline for a track (e.g., a drum pattern or bass line), then hand-edit individual notes in the piano roll

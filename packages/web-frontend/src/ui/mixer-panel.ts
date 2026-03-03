@@ -1,4 +1,5 @@
 import type { Composition, Track, InstrumentType } from '../types';
+import { attachSliderFill } from './slider-fill';
 
 type MuteCallback = (trackId: string, muted: boolean) => void;
 type VolumeCallback = (trackId: string, volume: number) => void;
@@ -237,6 +238,13 @@ export class MixerPanel {
         background: rgba(220, 50, 50, 0.3);
         border-color: rgba(220, 50, 50, 0.5);
         color: rgba(255, 100, 100, 0.9);
+        box-shadow: 0 0 8px rgba(220, 50, 50, 0.25);
+        animation: mixerBtnBounce 0.3s ease;
+      }
+      @keyframes mixerBtnBounce {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.15); }
+        100% { transform: scale(1.05); }
       }
       .mixer-volume {
         width: 60px;
@@ -368,6 +376,7 @@ export class MixerPanel {
         vol.title = `Volume: ${Math.round(newVol * 100)}%`;
         this.volumeCallback?.(track.id, newVol);
       });
+      attachSliderFill(vol);
       controls.appendChild(vol);
 
       row.appendChild(controls);
