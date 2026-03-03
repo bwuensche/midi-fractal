@@ -14,11 +14,14 @@ const INSTRUMENT_ORDER: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ];
+const INSTRUMENT_COUNT = INSTRUMENT_ORDER.length;
 const SHAPE_MAP: Record<string, number> = { circle: 0, diamond: 1, star: 2, spark: 3 };
-const INSTRUMENT_COLORS_GPU = new Float32Array(22 * 3);
-const INSTRUMENT_SHAPES_GPU = new Float32Array(22);
-const INSTRUMENT_PHYSICS_GPU = new Float32Array(22 * 3); // vec3: gravity, damping, unused
+const INSTRUMENT_COLORS_GPU = new Float32Array(INSTRUMENT_COUNT * 3);
+const INSTRUMENT_SHAPES_GPU = new Float32Array(INSTRUMENT_COUNT);
+const INSTRUMENT_PHYSICS_GPU = new Float32Array(INSTRUMENT_COUNT * 3); // vec3: gravity, damping, unused
 for (let i = 0; i < INSTRUMENT_ORDER.length; i++) {
   const s = PARTICLE_STYLES[INSTRUMENT_ORDER[i]];
   INSTRUMENT_COLORS_GPU[i * 3] = s.color[0];
@@ -344,7 +347,7 @@ export class ParticleSystem {
               posVelRow[offset + 3] = cmd.vy;
               metaRow[offset] = cmd.life;
               metaRow[offset + 1] = cmd.life;
-              metaRow[offset + 2] = cmd.instrumentIndex / 21.0;
+              metaRow[offset + 2] = cmd.instrumentIndex / (INSTRUMENT_COUNT - 1);
               metaRow[offset + 3] = cmd.size / 20.0;
             }
             const pvView = posVelRow.subarray(0, width * 4);
@@ -363,7 +366,7 @@ export class ParticleSystem {
               posVelRow[offset + 3] = Math.round(((cmd.vy + 1) * 0.5) * 255);
               metaRow[offset] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
               metaRow[offset + 1] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
-              metaRow[offset + 2] = Math.round((cmd.instrumentIndex / 21.0) * 255);
+              metaRow[offset + 2] = Math.round((cmd.instrumentIndex / (INSTRUMENT_COUNT - 1)) * 255);
               metaRow[offset + 3] = Math.round(Math.min(1, cmd.size / 20.0) * 255);
             }
             const pvView = posVelRow.subarray(0, width * 4);
@@ -396,7 +399,7 @@ export class ParticleSystem {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, pv);
       const m = this.singleMeta;
       m[0] = cmd.life; m[1] = cmd.life;
-      m[2] = cmd.instrumentIndex / 21.0;
+      m[2] = cmd.instrumentIndex / (INSTRUMENT_COUNT - 1);
       m[3] = cmd.size / 20.0;
       gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, m);
     } else {
@@ -409,7 +412,7 @@ export class ParticleSystem {
       const m = this.singleMetaU8;
       m[0] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
       m[1] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
-      m[2] = Math.round((cmd.instrumentIndex / 21.0) * 255);
+      m[2] = Math.round((cmd.instrumentIndex / (INSTRUMENT_COUNT - 1)) * 255);
       m[3] = Math.round(Math.min(1, cmd.size / 20.0) * 255);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, m);
     }

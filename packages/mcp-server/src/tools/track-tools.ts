@@ -15,7 +15,7 @@ export function registerTrackTools(
     'Create a new instrument track in the composition',
     {
       name: z.string().max(MAX_STRING).describe('Name for the track'),
-      instrument: z.enum(['piano', 'strings', 'bass', 'synth', 'drums', 'organ', 'bells', 'pluck', 'pad', 'lead', 'brass', 'woodwind', 'marimba', 'harp', 'guitar', 'sitar', 'kalimba', 'cello', 'flute', 'choir', 'subbass', 'wobble']).describe('Instrument type'),
+      instrument: z.enum(['piano', 'strings', 'bass', 'synth', 'drums', 'organ', 'bells', 'pluck', 'pad', 'lead', 'brass', 'woodwind', 'marimba', 'harp', 'guitar', 'sitar', 'kalimba', 'cello', 'flute', 'choir', 'subbass', 'wobble', 'timpani', 'tabla', 'vibraphone', 'clavinet', 'harpsichord', 'steelpan', 'noise', 'accordion']).describe('Instrument type'),
     },
     async (args: { name: string; instrument: InstrumentType }) => {
       const track = state.createTrack(args.name, args.instrument);

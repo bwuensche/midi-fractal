@@ -542,6 +542,14 @@ export class CompositionState extends EventEmitter {
       choir: 330,
       subbass: 230,
       wobble: 140,
+      timpani: 40,
+      tabla: 15,
+      vibraphone: 195,
+      clavinet: 25,
+      harpsichord: 55,
+      steelpan: 65,
+      noise: 210,
+      accordion: 10,
     };
     return hueMap[track.instrument];
   }

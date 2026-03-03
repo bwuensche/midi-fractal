@@ -1,7 +1,7 @@
 /**
  * Tests for TrackEditor data contracts:
- * - INSTRUMENTS array completeness and order (22 instruments)
- * - INSTRUMENT_COLORS maps all 22 instruments to hex colors
+ * - INSTRUMENTS array completeness and order (30 instruments)
+ * - INSTRUMENT_COLORS maps all 30 instruments to hex colors
  * - Color format validation (#RRGGBB)
  * - Color uniqueness
  * - Track interface sidechainSource optional field
@@ -20,13 +20,15 @@ const INSTRUMENTS: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ];
 
 // ── INSTRUMENTS Array ───────────────────────────────────────
 
 describe('INSTRUMENTS array', () => {
-  it('has exactly 22 instruments', () => {
-    expect(INSTRUMENTS.length).toBe(22);
+  it('has exactly 30 instruments', () => {
+    expect(INSTRUMENTS.length).toBe(30);
   });
 
   it('all instruments are unique', () => {
@@ -44,8 +46,8 @@ describe('INSTRUMENTS array', () => {
     expect(INSTRUMENTS[0]).toBe('piano');
   });
 
-  it('ends with wobble', () => {
-    expect(INSTRUMENTS[INSTRUMENTS.length - 1]).toBe('wobble');
+  it('ends with accordion', () => {
+    expect(INSTRUMENTS[INSTRUMENTS.length - 1]).toBe('accordion');
   });
 
   it('includes all original instruments', () => {
@@ -66,21 +68,28 @@ describe('INSTRUMENTS array', () => {
       expect(INSTRUMENTS).toContain(inst);
     }
   });
+
+  it('includes newest instruments (timpani, tabla, vibraphone, clavinet, harpsichord, steelpan, noise, accordion)', () => {
+    const newest: InstrumentType[] = ['timpani', 'tabla', 'vibraphone', 'clavinet', 'harpsichord', 'steelpan', 'noise', 'accordion'];
+    for (const inst of newest) {
+      expect(INSTRUMENTS).toContain(inst);
+    }
+  });
 });
 
 // ── INSTRUMENT_COLORS ───────────────────────────────────────
 
 describe('INSTRUMENT_COLORS', () => {
-  it('maps all 22 instruments', () => {
+  it('maps all 30 instruments', () => {
     const keys = Object.keys(INSTRUMENT_COLORS);
-    expect(keys.length).toBe(22);
+    expect(keys.length).toBe(30);
   });
 
   it.each(INSTRUMENTS)('has a color for "%s"', (inst) => {
     expect(INSTRUMENT_COLORS[inst]).toBeDefined();
   });
 
-  it('has no extra keys beyond the 22 instruments', () => {
+  it('has no extra keys beyond the 30 instruments', () => {
     const keys = Object.keys(INSTRUMENT_COLORS);
     for (const key of keys) {
       expect(INSTRUMENTS).toContain(key as InstrumentType);
@@ -120,7 +129,7 @@ describe('Color format validation', () => {
 // ── Color Uniqueness ────────────────────────────────────────
 
 describe('Color uniqueness', () => {
-  it('all 22 instrument colors are unique', () => {
+  it('all 30 instrument colors are unique', () => {
     const colors = INSTRUMENTS.map(inst => INSTRUMENT_COLORS[inst]);
     expect(new Set(colors).size).toBe(colors.length);
   });

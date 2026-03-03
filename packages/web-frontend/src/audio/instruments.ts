@@ -180,6 +180,65 @@ const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
     filterEnvelope: { attack: 0.01, decay: 0.3, sustain: 0.2, release: 0.3, baseFrequency: 100, octaves: 4 },
     filter: { Q: 8, type: 'lowpass', rolloff: -24 },
   }),
+
+  // Timpani: MembraneSynth for deep resonant pitched drums
+  timpani: () => new Tone.PolySynth(Tone.MembraneSynth, {
+    pitchDecay: 0.15, octaves: 4,
+    envelope: { attack: 0.001, decay: 1.0, sustain: 0, release: 0.8 },
+  }),
+
+  // Tabla: MembraneSynth with quick tight pitch bend
+  tabla: () => new Tone.PolySynth(Tone.MembraneSynth, {
+    pitchDecay: 0.03, octaves: 8,
+    envelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.15 },
+  }),
+
+  // Vibraphone: FM synthesis with warm metallic shimmer
+  vibraphone: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 6, modulationIndex: 8,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 1.5, sustain: 0.3, release: 2.0 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 1.0, sustain: 0.2, release: 1.5 },
+  }),
+
+  // Clavinet: FM synthesis with nasal twangy character
+  clavinet: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 3, modulationIndex: 6,
+    oscillator: { type: 'square' },
+    envelope: { attack: 0.005, decay: 0.3, sustain: 0.15, release: 0.2 },
+    modulation: { type: 'square' },
+    modulationEnvelope: { attack: 0.005, decay: 0.2, sustain: 0.1, release: 0.15 },
+  }),
+
+  // Harpsichord: PluckSynth with bright metallic pluck
+  harpsichord: () => new Tone.PluckSynth({ attackNoise: 2.0, dampening: 6000, resonance: 0.85 }),
+
+  // Steelpan: FM synthesis with bright ringy metallic tone
+  steelpan: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 5.5, modulationIndex: 6,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.8, sustain: 0.1, release: 1.0 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 0.6, sustain: 0.05, release: 0.8 },
+  }),
+
+  // Noise: Dense textural wash with filter sweeps
+  noise: () => new Tone.MonoSynth({
+    oscillator: { type: 'fatsawtooth', spread: 40 },
+    envelope: { attack: 0.5, decay: 0.5, sustain: 0.6, release: 2.0 },
+    filterEnvelope: { attack: 0.3, decay: 0.4, sustain: 0.5, release: 1.5, baseFrequency: 150, octaves: 5 },
+    filter: { Q: 4, type: 'lowpass', rolloff: -24 },
+  }),
+
+  // Accordion: AM synthesis with warm reedy bellows swell
+  accordion: () => new Tone.PolySynth(Tone.AMSynth, {
+    harmonicity: 2,
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.08, decay: 0.3, sustain: 0.7, release: 0.5 },
+    modulation: { type: 'triangle' },
+    modulationEnvelope: { attack: 0.1, decay: 0.3, sustain: 0.7, release: 0.5 },
+  }),
 };
 
 /** All instrument type keys, derived from the factory map */

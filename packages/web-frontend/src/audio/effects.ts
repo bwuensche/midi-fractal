@@ -10,6 +10,8 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   synth: 0.15, bells: 0.3, woodwind: 0.25, harp: 0.35, lead: 0.1,
   guitar: -0.1, sitar: 0.2, kalimba: -0.2,
   cello: -0.25, flute: 0.3, choir: 0, subbass: 0, wobble: 0.05,
+  timpani: 0, tabla: 0.1, vibraphone: 0.15, clavinet: -0.2,
+  harpsichord: -0.15, steelpan: 0.25, noise: 0, accordion: -0.1,
 };
 
 export type ReverbPreset = 'algorithmic' | 'hall' | 'cathedral' | 'plate' | 'room';
@@ -312,6 +314,102 @@ export class EffectsManager {
         wobbleAutoFilter.connect(wobbleDist);
         wobbleDist.connect(wobbleComp);
         wobbleComp.connect(automationFilter);
+        break;
+      }
+      case 'timpani': {
+        const timpComp = new Tone.Compressor({ threshold: -12, ratio: 4 });
+        const timpReverb = new Tone.Reverb({ decay: 3.5, wet: 0.5 });
+        effects.push(timpComp, timpReverb);
+        namedNodes.reverb = timpReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(timpComp);
+        timpComp.connect(timpReverb);
+        timpReverb.connect(automationFilter);
+        break;
+      }
+      case 'tabla': {
+        const tablaBPF = new Tone.Filter({ frequency: 1200, type: 'bandpass', Q: 2 });
+        const tablaReverb = new Tone.Reverb({ decay: 1.5, wet: 0.3 });
+        effects.push(tablaBPF, tablaReverb);
+        namedNodes.reverb = tablaReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(tablaBPF);
+        tablaBPF.connect(tablaReverb);
+        tablaReverb.connect(automationFilter);
+        break;
+      }
+      case 'vibraphone': {
+        const vibTremolo = new Tone.Tremolo({ frequency: 4.5, depth: 0.4 }).start();
+        const vibReverb = new Tone.Reverb({ decay: 3.5, wet: 0.45 });
+        effects.push(vibTremolo, vibReverb);
+        namedNodes.reverb = vibReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(vibTremolo);
+        vibTremolo.connect(vibReverb);
+        vibReverb.connect(automationFilter);
+        break;
+      }
+      case 'clavinet': {
+        const clavAutoFilter = new Tone.AutoFilter({ frequency: 3, baseFrequency: 200, octaves: 3, depth: 0.6 }).start();
+        const clavComp = new Tone.Compressor({ threshold: -15, ratio: 3 });
+        effects.push(clavAutoFilter, clavComp);
+        if (isDrumKit(instrument)) break;
+        instrument.connect(clavAutoFilter);
+        clavAutoFilter.connect(clavComp);
+        clavComp.connect(automationFilter);
+        break;
+      }
+      case 'harpsichord': {
+        const harpsiChorus = new Tone.Chorus({ frequency: 2, delayTime: 2, depth: 0.3, wet: 0.1 }).start();
+        const harpsiReverb = new Tone.Reverb({ decay: 1.5, wet: 0.25 });
+        effects.push(harpsiChorus, harpsiReverb);
+        namedNodes.chorus = harpsiChorus;
+        namedNodes.reverb = harpsiReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(harpsiChorus);
+        harpsiChorus.connect(harpsiReverb);
+        harpsiReverb.connect(automationFilter);
+        break;
+      }
+      case 'steelpan': {
+        const steelReverb = new Tone.Reverb({ decay: 2.5, wet: 0.4 });
+        const steelChorus = new Tone.Chorus({ frequency: 1, delayTime: 3, depth: 0.3, wet: 0.15 }).start();
+        effects.push(steelReverb, steelChorus);
+        namedNodes.reverb = steelReverb;
+        namedNodes.chorus = steelChorus;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(steelReverb);
+        steelReverb.connect(steelChorus);
+        steelChorus.connect(automationFilter);
+        break;
+      }
+      case 'noise': {
+        const noiseDist = new Tone.Distortion({ distortion: 0.15, wet: 0.25 });
+        const noiseDelay = new Tone.FeedbackDelay({ delayTime: '4n', feedback: 0.35, wet: 0.3 });
+        const noiseReverb = new Tone.Reverb({ decay: 4, wet: 0.5 });
+        effects.push(noiseDist, noiseDelay, noiseReverb);
+        namedNodes.distortion = noiseDist;
+        namedNodes.delay = noiseDelay;
+        namedNodes.reverb = noiseReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(noiseDist);
+        noiseDist.connect(noiseDelay);
+        noiseDelay.connect(noiseReverb);
+        noiseReverb.connect(automationFilter);
+        break;
+      }
+      case 'accordion': {
+        const accVibrato = new Tone.Vibrato({ frequency: 5, depth: 0.08 });
+        const accChorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3, depth: 0.5, wet: 0.2 }).start();
+        const accReverb = new Tone.Reverb({ decay: 1.5, wet: 0.25 });
+        effects.push(accVibrato, accChorus, accReverb);
+        namedNodes.chorus = accChorus;
+        namedNodes.reverb = accReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(accVibrato);
+        accVibrato.connect(accChorus);
+        accChorus.connect(accReverb);
+        accReverb.connect(automationFilter);
         break;
       }
       default: {

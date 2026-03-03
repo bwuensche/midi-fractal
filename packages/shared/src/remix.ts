@@ -19,11 +19,11 @@ function mulberry32(seed: number): () => number {
 
 const INSTRUMENT_GROUPS: InstrumentType[][] = [
   // Melodic keyboards / pitched percussion
-  ['piano', 'organ', 'bells', 'marimba', 'kalimba', 'harp'],
+  ['piano', 'organ', 'bells', 'marimba', 'kalimba', 'harp', 'vibraphone', 'clavinet', 'harpsichord'],
   // Sustained melodic
-  ['strings', 'pad', 'choir', 'cello'],
+  ['strings', 'pad', 'choir', 'cello', 'accordion'],
   // Plucked / struck
-  ['pluck', 'guitar', 'sitar', 'harp'],
+  ['pluck', 'guitar', 'sitar', 'harp', 'harpsichord'],
   // Lead / monophonic melodic
   ['lead', 'synth', 'flute', 'woodwind'],
   // Bass
@@ -31,7 +31,11 @@ const INSTRUMENT_GROUPS: InstrumentType[][] = [
   // Brass / wind ensemble
   ['brass', 'woodwind', 'flute'],
   // Electronic / textural
-  ['synth', 'wobble', 'pad', 'lead'],
+  ['synth', 'wobble', 'pad', 'lead', 'noise'],
+  // Pitched percussion
+  ['timpani', 'tabla', 'drums'],
+  // World instruments
+  ['sitar', 'tabla', 'kalimba', 'steelpan', 'accordion'],
   // Drums are never swapped -- they stay as drums
 ];
 
@@ -41,6 +45,8 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ];
 
 const ALL_ARTICULATIONS: Articulation[] = [

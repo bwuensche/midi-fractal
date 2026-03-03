@@ -19,6 +19,8 @@ const InstrumentTypeSchema = z.enum([
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ]);
 
 const VisualizationModeSchema = z.enum([

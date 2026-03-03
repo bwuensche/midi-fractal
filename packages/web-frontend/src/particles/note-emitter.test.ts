@@ -10,6 +10,8 @@ const EXPECTED_INSTRUMENT_LIST: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ];
 
 function makeNote(overrides: Partial<Note> = {}): Note {
@@ -295,7 +297,7 @@ describe('NoteEmitter', () => {
   // ── 7. INSTRUMENT_LIST ────────────────────────────────────────
 
   describe('INSTRUMENT_LIST', () => {
-    it('contains all 22 instrument types', () => {
+    it('contains all 30 instrument types', () => {
       // Verify by checking that every instrument type produces a valid instrumentIndex
       for (const inst of EXPECTED_INSTRUMENT_LIST) {
         emitter.emitExternalNote(makeNote(), inst);

@@ -570,7 +570,7 @@ export function suggestArrangement(genre: string, duration: number, mood: string
 
   const presets: Record<string, GenrePreset> = {
     jazz: {
-      instruments: ['piano', 'bass', 'drums', 'brass'],
+      instruments: ['piano', 'bass', 'drums', 'brass', 'vibraphone'],
       tempo: 120,
       key: { root: 'Bb', mode: 'major' },
       theme: 'warm-jazz',
@@ -632,7 +632,7 @@ export function suggestArrangement(genre: string, duration: number, mood: string
       ],
     },
     classical: {
-      instruments: ['piano', 'strings', 'woodwind', 'harp', 'cello', 'flute'],
+      instruments: ['piano', 'strings', 'woodwind', 'harp', 'cello', 'flute', 'timpani'],
       tempo: 100,
       key: { root: 'C', mode: 'major' },
       theme: 'cosmic',
@@ -664,7 +664,7 @@ export function suggestArrangement(genre: string, duration: number, mood: string
       ],
     },
     world: {
-      instruments: ['sitar', 'kalimba', 'drums', 'pad'],
+      instruments: ['sitar', 'kalimba', 'drums', 'pad', 'tabla', 'steelpan'],
       tempo: 105,
       key: { root: 'D', mode: 'minor' },
       theme: 'world-spice',

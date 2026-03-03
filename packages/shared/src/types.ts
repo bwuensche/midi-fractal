@@ -24,7 +24,9 @@ export type InstrumentType =
   | 'organ' | 'bells' | 'pluck' | 'pad' | 'lead'
   | 'brass' | 'woodwind' | 'marimba' | 'harp'
   | 'guitar' | 'sitar' | 'kalimba'
-  | 'cello' | 'flute' | 'choir' | 'subbass' | 'wobble';
+  | 'cello' | 'flute' | 'choir' | 'subbass' | 'wobble'
+  | 'timpani' | 'tabla' | 'vibraphone' | 'clavinet'
+  | 'harpsichord' | 'steelpan' | 'noise' | 'accordion';
 
 export interface Track {
   id: string;

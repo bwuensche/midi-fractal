@@ -234,6 +234,8 @@ export class ExpressionEngine {
       woodwind: 0.010, marimba: 0.006, guitar: 0.008, sitar: 0.008,
       kalimba: 0.006,
       cello: 0.012, flute: 0.008, choir: 0.015, subbass: 0.004, wobble: 0.004,
+      timpani: 0.004, tabla: 0.004, vibraphone: 0.008, clavinet: 0.006,
+      harpsichord: 0.008, steelpan: 0.006, noise: 0.015, accordion: 0.010,
     };
     const maxJitter = jitterMap[instrument] ?? 0.008;
     const jitter = (Math.random() * 2 - 1) * maxJitter;
@@ -347,6 +349,7 @@ export class ExpressionEngine {
     const fmInstruments: InstrumentType[] = [
       'piano', 'synth', 'bells', 'brass', 'woodwind',
       'marimba', 'sitar', 'kalimba', 'flute',
+      'vibraphone', 'clavinet', 'steelpan',
     ];
     if (!fmInstruments.includes(instrument)) return undefined;
 

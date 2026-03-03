@@ -1,6 +1,6 @@
 /**
  * Tests for the instrument system:
- * - INSTRUMENT_FACTORIES completeness (all 22 types covered)
+ * - INSTRUMENT_FACTORIES completeness (all 30 types covered)
  * - ALL_INSTRUMENT_TYPES consistency
  * - Type guard correctness (isDrumKit, isPluckSynth, isMonoSynth)
  * - createInstrument / createInstruments factory functions
@@ -14,20 +14,22 @@ import type { InstrumentType } from '../types.js';
 
 // ── Constants ────────────────────────────────────────────────
 
-/** The canonical list of all 22 instrument types (from types.ts) */
+/** The canonical list of all 30 instrument types (from types.ts) */
 const ALL_INSTRUMENTS: InstrumentType[] = [
   'piano', 'strings', 'bass', 'synth', 'drums',
   'organ', 'bells', 'pluck', 'pad', 'lead',
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
 ];
 
 /** Instruments that use MonoSynth (not PolySynth) */
-const MONO_SYNTH_INSTRUMENTS: InstrumentType[] = ['bass', 'lead', 'cello', 'subbass', 'wobble'];
+const MONO_SYNTH_INSTRUMENTS: InstrumentType[] = ['bass', 'lead', 'cello', 'subbass', 'wobble', 'noise'];
 
 /** Instruments that use PluckSynth */
-const PLUCK_SYNTH_INSTRUMENTS: InstrumentType[] = ['pluck', 'harp', 'guitar'];
+const PLUCK_SYNTH_INSTRUMENTS: InstrumentType[] = ['pluck', 'harp', 'guitar', 'harpsichord'];
 
 /** The single DrumKit instrument */
 const DRUM_KIT_INSTRUMENTS: InstrumentType[] = ['drums'];
@@ -48,12 +50,12 @@ const instrumentsSource = readFileSync(
 // ── InstrumentType Completeness ─────────────────────────────
 
 describe('InstrumentType completeness', () => {
-  it('has exactly 22 instrument types', () => {
-    expect(ALL_INSTRUMENTS.length).toBe(22);
+  it('has exactly 30 instrument types', () => {
+    expect(ALL_INSTRUMENTS.length).toBe(30);
   });
 
   it('all instrument types are unique', () => {
-    expect(new Set(ALL_INSTRUMENTS).size).toBe(22);
+    expect(new Set(ALL_INSTRUMENTS).size).toBe(30);
   });
 
   it('MonoSynth + PluckSynth + DrumKit + PolySynth = all instruments', () => {
@@ -66,20 +68,20 @@ describe('InstrumentType completeness', () => {
     expect(combined).toEqual([...ALL_INSTRUMENTS].sort());
   });
 
-  it('has 5 MonoSynth instruments', () => {
-    expect(MONO_SYNTH_INSTRUMENTS.length).toBe(5);
+  it('has 6 MonoSynth instruments', () => {
+    expect(MONO_SYNTH_INSTRUMENTS.length).toBe(6);
   });
 
-  it('has 3 PluckSynth instruments', () => {
-    expect(PLUCK_SYNTH_INSTRUMENTS.length).toBe(3);
+  it('has 4 PluckSynth instruments', () => {
+    expect(PLUCK_SYNTH_INSTRUMENTS.length).toBe(4);
   });
 
   it('has 1 DrumKit instrument', () => {
     expect(DRUM_KIT_INSTRUMENTS.length).toBe(1);
   });
 
-  it('has 13 PolySynth instruments', () => {
-    expect(POLY_SYNTH_INSTRUMENTS.length).toBe(13);
+  it('has 19 PolySynth instruments', () => {
+    expect(POLY_SYNTH_INSTRUMENTS.length).toBe(19);
   });
 });
 
@@ -264,7 +266,7 @@ describe('Deduplication verification', () => {
   it('INSTRUMENT_FACTORIES is the single source of instrument configs', () => {
     // Count occurrences of "new Tone.MonoSynth" — should only appear in factories
     const monoSynthCount = (instrumentsSource.match(/new Tone\.MonoSynth/g) || []).length;
-    // 5 MonoSynth instruments = 5 occurrences (one per factory)
+    // 6 MonoSynth instruments = 6 occurrences (one per factory)
     expect(monoSynthCount).toBe(MONO_SYNTH_INSTRUMENTS.length);
   });
 
@@ -290,7 +292,7 @@ describe('Cross-reference with types.ts', () => {
     resolve(__dirname, '../types.ts'), 'utf-8'
   );
 
-  it('types.ts defines InstrumentType with all 22 instruments', () => {
+  it('types.ts defines InstrumentType with all 30 instruments', () => {
     for (const type of ALL_INSTRUMENTS) {
       expect(typesSource).toContain(`'${type}'`);
     }
