@@ -155,8 +155,8 @@ describe('generateRemix', () => {
       for (const track of remix.tracks) {
         if (track.instrument !== 'piano') {
           anySwapped = true;
-          // Piano's compatible group: organ, bells, marimba, kalimba, harp
-          const pianoCompatible = ['organ', 'bells', 'marimba', 'kalimba', 'harp'];
+          // Piano's compatible group: all keyboards / pitched percussion
+          const pianoCompatible = ['organ', 'bells', 'marimba', 'kalimba', 'harp', 'vibraphone', 'clavinet', 'harpsichord', 'glockenspiel', 'musicbox', 'rhodes'];
           expect(pianoCompatible).toContain(track.instrument);
         }
       }

@@ -3,8 +3,8 @@ attribute float a_index;
 uniform sampler2D u_particles;
 uniform vec2 u_texSize;
 uniform float u_pointScale;
-uniform vec3 u_instrumentColors[30];
-uniform float u_instrumentShapes[30];
+uniform vec3 u_instrumentColors[38];
+uniform float u_instrumentShapes[38];
 
 varying float v_life;
 varying float v_instrument;
@@ -33,7 +33,7 @@ void main() {
   v_size = size;
 
   // Look up per-instrument color and shape
-  int instIdx = int(clamp(floor(instrument * 29.0 + 0.5), 0.0, 29.0));
+  int instIdx = int(clamp(floor(instrument * 37.0 + 0.5), 0.0, 37.0));
   v_color = u_instrumentColors[instIdx];
   v_shape = u_instrumentShapes[instIdx];
 

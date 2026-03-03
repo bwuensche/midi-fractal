@@ -550,6 +550,14 @@ export class CompositionState extends EventEmitter {
       steelpan: 65,
       noise: 210,
       accordion: 10,
+      glockenspiel: 185,
+      rain: 215,
+      wind: 200,
+      ocean: 220,
+      musicbox: 42,
+      rhodes: 38,
+      supersaw: 310,
+      didgeridoo: 30,
     };
     return hueMap[track.instrument];
   }

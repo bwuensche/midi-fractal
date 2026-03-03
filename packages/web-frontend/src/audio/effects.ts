@@ -12,6 +12,8 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   cello: -0.25, flute: 0.3, choir: 0, subbass: 0, wobble: 0.05,
   timpani: 0, tabla: 0.1, vibraphone: 0.15, clavinet: -0.2,
   harpsichord: -0.15, steelpan: 0.25, noise: 0, accordion: -0.1,
+  glockenspiel: 0.1, rain: 0, wind: 0, ocean: 0,
+  musicbox: -0.1, rhodes: -0.15, supersaw: 0, didgeridoo: 0,
 };
 
 export type ReverbPreset = 'algorithmic' | 'hall' | 'cathedral' | 'plate' | 'room';
@@ -410,6 +412,117 @@ export class EffectsManager {
         accVibrato.connect(accChorus);
         accChorus.connect(accReverb);
         accReverb.connect(automationFilter);
+        break;
+      }
+      case 'glockenspiel': {
+        const glockReverb = new Tone.Reverb({ decay: 2.5, wet: 0.4 });
+        const glockChorus = new Tone.Chorus({ frequency: 2, delayTime: 2, depth: 0.15, wet: 0.1 }).start();
+        effects.push(glockReverb, glockChorus);
+        namedNodes.reverb = glockReverb;
+        namedNodes.chorus = glockChorus;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(glockReverb);
+        glockReverb.connect(glockChorus);
+        glockChorus.connect(automationFilter);
+        break;
+      }
+      case 'rain': {
+        const rainBPF = new Tone.Filter({ frequency: 3000, type: 'bandpass', Q: 0.8 });
+        const rainAutoFilter = new Tone.AutoFilter({ frequency: 0.3, baseFrequency: 800, octaves: 3, depth: 0.4 }).start();
+        const rainReverb = new Tone.Reverb({ decay: 4, wet: 0.6 });
+        effects.push(rainBPF, rainAutoFilter, rainReverb);
+        namedNodes.reverb = rainReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(rainBPF);
+        rainBPF.connect(rainAutoFilter);
+        rainAutoFilter.connect(rainReverb);
+        rainReverb.connect(automationFilter);
+        break;
+      }
+      case 'wind': {
+        const windBPF = new Tone.Filter({ frequency: 1200, type: 'bandpass', Q: 0.5 });
+        const windAutoFilter = new Tone.AutoFilter({ frequency: 0.15, baseFrequency: 400, octaves: 4, depth: 0.6 }).start();
+        const windReverb = new Tone.Reverb({ decay: 5, wet: 0.5 });
+        effects.push(windBPF, windAutoFilter, windReverb);
+        namedNodes.reverb = windReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(windBPF);
+        windBPF.connect(windAutoFilter);
+        windAutoFilter.connect(windReverb);
+        windReverb.connect(automationFilter);
+        break;
+      }
+      case 'ocean': {
+        const oceanLPF = new Tone.Filter({ frequency: 800, type: 'lowpass', rolloff: -24 });
+        const oceanAutoFilter = new Tone.AutoFilter({ frequency: 0.08, baseFrequency: 200, octaves: 3, depth: 0.7 }).start();
+        const oceanReverb = new Tone.Reverb({ decay: 6, wet: 0.7 });
+        effects.push(oceanLPF, oceanAutoFilter, oceanReverb);
+        namedNodes.reverb = oceanReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(oceanLPF);
+        oceanLPF.connect(oceanAutoFilter);
+        oceanAutoFilter.connect(oceanReverb);
+        oceanReverb.connect(automationFilter);
+        break;
+      }
+      case 'musicbox': {
+        const mbChorus = new Tone.Chorus({ frequency: 0.5, delayTime: 3, depth: 0.3, wet: 0.15 }).start();
+        const mbHPF = new Tone.Filter({ frequency: 500, type: 'highpass' });
+        const mbReverb = new Tone.Reverb({ decay: 2, wet: 0.35 });
+        effects.push(mbChorus, mbHPF, mbReverb);
+        namedNodes.chorus = mbChorus;
+        namedNodes.reverb = mbReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(mbChorus);
+        mbChorus.connect(mbHPF);
+        mbHPF.connect(mbReverb);
+        mbReverb.connect(automationFilter);
+        break;
+      }
+      case 'rhodes': {
+        const rhodesTremolo = new Tone.Tremolo({ frequency: 3.5, depth: 0.3 }).start();
+        const rhodesChorus = new Tone.Chorus({ frequency: 1.2, delayTime: 3, depth: 0.5, wet: 0.2 }).start();
+        const rhodesReverb = new Tone.Reverb({ decay: 2, wet: 0.3 });
+        effects.push(rhodesTremolo, rhodesChorus, rhodesReverb);
+        namedNodes.chorus = rhodesChorus;
+        namedNodes.reverb = rhodesReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(rhodesTremolo);
+        rhodesTremolo.connect(rhodesChorus);
+        rhodesChorus.connect(rhodesReverb);
+        rhodesReverb.connect(automationFilter);
+        break;
+      }
+      case 'supersaw': {
+        const ssChorus = new Tone.Chorus({ frequency: 1, delayTime: 3, depth: 0.6, wet: 0.3 }).start();
+        const ssDist = new Tone.Distortion({ distortion: 0.1, wet: 0.2 });
+        const ssReverb = new Tone.Reverb({ decay: 2, wet: 0.3 });
+        const ssComp = new Tone.Compressor({ threshold: -12, ratio: 3 });
+        effects.push(ssChorus, ssDist, ssReverb, ssComp);
+        namedNodes.chorus = ssChorus;
+        namedNodes.distortion = ssDist;
+        namedNodes.reverb = ssReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(ssChorus);
+        ssChorus.connect(ssDist);
+        ssDist.connect(ssReverb);
+        ssReverb.connect(ssComp);
+        ssComp.connect(automationFilter);
+        break;
+      }
+      case 'didgeridoo': {
+        const didgLPF = new Tone.Filter({ frequency: 600, type: 'lowpass', rolloff: -12 });
+        const didgAutoFilter = new Tone.AutoFilter({ frequency: 2, baseFrequency: 80, octaves: 2, depth: 0.3 }).start();
+        const didgReverb = new Tone.Reverb({ decay: 4, wet: 0.5 });
+        const didgComp = new Tone.Compressor({ threshold: -12, ratio: 3 });
+        effects.push(didgLPF, didgAutoFilter, didgReverb, didgComp);
+        namedNodes.reverb = didgReverb;
+        if (isDrumKit(instrument)) break;
+        instrument.connect(didgLPF);
+        didgLPF.connect(didgAutoFilter);
+        didgAutoFilter.connect(didgReverb);
+        didgReverb.connect(didgComp);
+        didgComp.connect(automationFilter);
         break;
       }
       default: {

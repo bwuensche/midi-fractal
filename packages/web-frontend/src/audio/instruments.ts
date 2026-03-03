@@ -239,6 +239,72 @@ const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
     modulation: { type: 'triangle' },
     modulationEnvelope: { attack: 0.1, decay: 0.3, sustain: 0.7, release: 0.5 },
   }),
+
+  // Glockenspiel: FM synthesis with very high harmonicity for bright icy chime
+  glockenspiel: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 14, modulationIndex: 18,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 1.0, sustain: 0, release: 1.0 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 0.8, sustain: 0, release: 0.8 },
+  }),
+
+  // Rain: Filtered rainfall patter with cyclic ebb/flow
+  rain: () => new Tone.MonoSynth({
+    oscillator: { type: 'fatsawtooth', spread: 60 },
+    envelope: { attack: 0.8, decay: 0.5, sustain: 0.7, release: 2.0 },
+    filterEnvelope: { attack: 0.5, decay: 0.3, sustain: 0.6, release: 1.5, baseFrequency: 800, octaves: 2 },
+    filter: { Q: 0.5, type: 'lowpass', rolloff: -12 },
+  }),
+
+  // Wind: Sweeping gusts with slow LFO filter sweep
+  wind: () => new Tone.MonoSynth({
+    oscillator: { type: 'fatsawtooth', spread: 80 },
+    envelope: { attack: 2.0, decay: 1.0, sustain: 0.5, release: 3.0 },
+    filterEnvelope: { attack: 1.5, decay: 0.8, sustain: 0.4, release: 2.0, baseFrequency: 400, octaves: 3 },
+    filter: { Q: 0.3, type: 'lowpass', rolloff: -12 },
+  }),
+
+  // Ocean: Deep rolling wave surges, very slow cyclic envelope
+  ocean: () => new Tone.MonoSynth({
+    oscillator: { type: 'fatsawtooth', spread: 70 },
+    envelope: { attack: 3.0, decay: 2.0, sustain: 0.6, release: 4.0 },
+    filterEnvelope: { attack: 2.0, decay: 1.5, sustain: 0.5, release: 3.0, baseFrequency: 200, octaves: 2 },
+    filter: { Q: 0.3, type: 'lowpass', rolloff: -12 },
+  }),
+
+  // Music Box: Tiny brittle mechanical tinkle, fast decay
+  musicbox: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 8, modulationIndex: 10,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.4, sustain: 0, release: 0.3 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.2 },
+  }),
+
+  // Rhodes: Warm bell-like electric piano with FM 1:1 ratio
+  rhodes: () => new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 1, modulationIndex: 5,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.008, decay: 0.8, sustain: 0.3, release: 1.2 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.008, decay: 0.6, sustain: 0.2, release: 0.8 },
+  }),
+
+  // Supersaw: Massive detuned wall of sound
+  supersaw: () => new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', spread: 40, count: 5 },
+    envelope: { attack: 0.05, decay: 0.3, sustain: 0.7, release: 0.8 },
+  }),
+
+  // Didgeridoo: Buzzing overtone-rich drone with rhythmic modulation
+  didgeridoo: () => new Tone.PolySynth(Tone.AMSynth, {
+    harmonicity: 1.5,
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.3, decay: 0.5, sustain: 0.8, release: 1.5 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.2, decay: 0.4, sustain: 0.7, release: 1.0 },
+  }),
 };
 
 /** All instrument type keys, derived from the factory map */

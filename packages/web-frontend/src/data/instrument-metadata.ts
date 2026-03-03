@@ -2,7 +2,7 @@ import type { InstrumentType } from '../types';
 
 export interface InstrumentMeta {
   name: string;
-  category: 'keys' | 'strings' | 'bass' | 'synth' | 'percussion' | 'wind' | 'vocal' | 'world';
+  category: 'keys' | 'strings' | 'bass' | 'synth' | 'percussion' | 'wind' | 'vocal' | 'world' | 'nature';
   description: string;
   color: string;
   particleShape: 'diamond' | 'circle' | 'burst' | 'trail' | 'cloud' | 'star';
@@ -280,5 +280,77 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [60, 64, 67, 64, 60, 55],
     previewDurations: [0.4, 0.4, 0.5, 0.4, 0.4, 0.6],
+  },
+  glockenspiel: {
+    name: 'Glockenspiel',
+    category: 'percussion',
+    description: 'Bright icy metallic chime with crystalline ring',
+    color: '#b0e0e6',
+    particleShape: 'star',
+    previewNotes: [79, 84, 86, 88, 91, 88],
+    previewDurations: [0.3, 0.3, 0.3, 0.4, 0.3, 0.4],
+  },
+  rain: {
+    name: 'Rain',
+    category: 'nature',
+    description: 'Filtered rainfall patter with cyclic ebb and flow',
+    color: '#7a8fa6',
+    particleShape: 'burst',
+    previewNotes: [48, 52, 55, 60],
+    previewDurations: [1.0, 0.8, 0.8, 1.5],
+  },
+  wind: {
+    name: 'Wind',
+    category: 'nature',
+    description: 'Sweeping gusts with slow filter modulation',
+    color: '#a3b0b8',
+    particleShape: 'cloud',
+    previewNotes: [36, 43, 48, 55],
+    previewDurations: [1.5, 1.2, 1.2, 2.0],
+  },
+  ocean: {
+    name: 'Ocean',
+    category: 'nature',
+    description: 'Deep rolling wave surges with slow tidal rhythm',
+    color: '#1a6680',
+    particleShape: 'cloud',
+    previewNotes: [28, 36, 40, 43],
+    previewDurations: [2.0, 1.5, 1.5, 2.5],
+  },
+  musicbox: {
+    name: 'Music Box',
+    category: 'keys',
+    description: 'Tiny brittle mechanical tinkle with fast decay',
+    color: '#d4a860',
+    particleShape: 'diamond',
+    previewNotes: [72, 76, 79, 84, 79, 76],
+    previewDurations: [0.2, 0.2, 0.2, 0.3, 0.2, 0.3],
+  },
+  rhodes: {
+    name: 'Rhodes',
+    category: 'keys',
+    description: 'Warm bell-like electric piano with gentle tremolo',
+    color: '#c88a30',
+    particleShape: 'circle',
+    previewNotes: [60, 64, 67, 72, 67, 64],
+    previewDurations: [0.4, 0.4, 0.4, 0.6, 0.4, 0.5],
+  },
+  supersaw: {
+    name: 'Supersaw',
+    category: 'synth',
+    description: 'Massive detuned wall of sound with EDM power',
+    color: '#e63399',
+    particleShape: 'burst',
+    previewNotes: [48, 55, 60, 67, 72],
+    previewDurations: [0.5, 0.5, 0.5, 0.5, 1.0],
+  },
+  didgeridoo: {
+    name: 'Didgeridoo',
+    category: 'world',
+    description: 'Buzzing overtone-rich drone with rhythmic pulse',
+    color: '#8b4513',
+    particleShape: 'circle',
+    previewNotes: [36, 38, 36, 40, 36],
+    previewDurations: [0.8, 0.6, 0.6, 0.8, 1.2],
   },
 };

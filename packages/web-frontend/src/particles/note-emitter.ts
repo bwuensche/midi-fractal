@@ -20,6 +20,8 @@ const INSTRUMENT_LIST: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 export class NoteEmitter {

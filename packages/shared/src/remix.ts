@@ -19,9 +19,9 @@ function mulberry32(seed: number): () => number {
 
 const INSTRUMENT_GROUPS: InstrumentType[][] = [
   // Melodic keyboards / pitched percussion
-  ['piano', 'organ', 'bells', 'marimba', 'kalimba', 'harp', 'vibraphone', 'clavinet', 'harpsichord'],
+  ['piano', 'organ', 'bells', 'marimba', 'kalimba', 'harp', 'vibraphone', 'clavinet', 'harpsichord', 'glockenspiel', 'musicbox', 'rhodes'],
   // Sustained melodic
-  ['strings', 'pad', 'choir', 'cello', 'accordion'],
+  ['strings', 'pad', 'choir', 'cello', 'accordion', 'didgeridoo'],
   // Plucked / struck
   ['pluck', 'guitar', 'sitar', 'harp', 'harpsichord'],
   // Lead / monophonic melodic
@@ -31,11 +31,13 @@ const INSTRUMENT_GROUPS: InstrumentType[][] = [
   // Brass / wind ensemble
   ['brass', 'woodwind', 'flute'],
   // Electronic / textural
-  ['synth', 'wobble', 'pad', 'lead', 'noise'],
+  ['synth', 'wobble', 'pad', 'lead', 'noise', 'supersaw'],
   // Pitched percussion
-  ['timpani', 'tabla', 'drums'],
+  ['timpani', 'tabla', 'drums', 'glockenspiel'],
   // World instruments
-  ['sitar', 'tabla', 'kalimba', 'steelpan', 'accordion'],
+  ['sitar', 'tabla', 'kalimba', 'steelpan', 'accordion', 'didgeridoo'],
+  // Nature textures (only swap with other nature instruments)
+  ['rain', 'wind', 'ocean'],
   // Drums are never swapped -- they stay as drums
 ];
 
@@ -47,6 +49,8 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 const ALL_ARTICULATIONS: Articulation[] = [

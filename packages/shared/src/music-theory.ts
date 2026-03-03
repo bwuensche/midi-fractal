@@ -678,6 +678,20 @@ export function suggestArrangement(genre: string, duration: number, mood: string
         { type: 'outro', startFraction: 0.88, endFraction: 1.0, energy: 0.2 },
       ],
     },
+    meditation: {
+      instruments: ['pad', 'rain', 'wind', 'bells', 'ocean'],
+      tempo: 60,
+      key: { root: 'C', mode: 'major' },
+      theme: 'forest-night',
+      visualizationMode: 'flow-field',
+      sections: [
+        { type: 'intro', startFraction: 0, endFraction: 0.2, energy: 0.1 },
+        { type: 'verse', startFraction: 0.2, endFraction: 0.5, energy: 0.25 },
+        { type: 'chorus', startFraction: 0.5, endFraction: 0.75, energy: 0.35 },
+        { type: 'verse', startFraction: 0.75, endFraction: 0.9, energy: 0.2 },
+        { type: 'outro', startFraction: 0.9, endFraction: 1.0, energy: 0.1 },
+      ],
+    },
   };
 
   const preset = presets[genre.toLowerCase()] ?? {

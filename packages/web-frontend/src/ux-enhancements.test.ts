@@ -43,8 +43,8 @@ const toastTs = readSrc('src/ui/toast.ts');
 
 describe('1.1 Per-instrument particle colors', () => {
   describe('particle-render.vert', () => {
-    it('declares uniform vec3 u_instrumentColors[30]', () => {
-      expect(particleRenderVert).toContain('uniform vec3 u_instrumentColors[30]');
+    it('declares uniform vec3 u_instrumentColors[38]', () => {
+      expect(particleRenderVert).toContain('uniform vec3 u_instrumentColors[38]');
     });
 
     it('declares varying vec3 v_color', () => {
@@ -93,8 +93,8 @@ describe('1.1 Per-instrument particle colors', () => {
 
 describe('1.2 Per-instrument particle shapes', () => {
   describe('particle-render.vert', () => {
-    it('declares uniform float u_instrumentShapes[30]', () => {
-      expect(particleRenderVert).toContain('uniform float u_instrumentShapes[30]');
+    it('declares uniform float u_instrumentShapes[38]', () => {
+      expect(particleRenderVert).toContain('uniform float u_instrumentShapes[38]');
     });
 
     it('declares varying float v_shape', () => {
@@ -129,8 +129,8 @@ describe('1.2 Per-instrument particle shapes', () => {
 
 describe('2.5 Per-instrument particle physics', () => {
   describe('particle-sim.glsl', () => {
-    it('declares uniform vec3 u_instPhysics[30]', () => {
-      expect(particleSimGlsl).toContain('uniform vec3 u_instPhysics[30]');
+    it('declares uniform vec3 u_instPhysics[38]', () => {
+      expect(particleSimGlsl).toContain('uniform vec3 u_instPhysics[38]');
     });
 
     it('contains per-instrument gravity lookup', () => {

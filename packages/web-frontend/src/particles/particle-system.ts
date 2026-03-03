@@ -16,6 +16,8 @@ const INSTRUMENT_ORDER: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 const INSTRUMENT_COUNT = INSTRUMENT_ORDER.length;
 const SHAPE_MAP: Record<string, number> = { circle: 0, diamond: 1, star: 2, spark: 3 };

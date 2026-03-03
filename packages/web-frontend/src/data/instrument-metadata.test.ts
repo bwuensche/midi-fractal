@@ -1,7 +1,7 @@
 /**
  * Tests for Instrument Metadata data integrity.
  *
- * Validates that all 30 instrument types have complete metadata entries with
+ * Validates that all 38 instrument types have complete metadata entries with
  * valid categories, colors, particle shapes, and preview data.
  */
 import { describe, it, expect } from 'vitest';
@@ -17,10 +17,12 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 const VALID_CATEGORIES = new Set([
-  'keys', 'strings', 'bass', 'synth', 'percussion', 'wind', 'vocal', 'world',
+  'keys', 'strings', 'bass', 'synth', 'percussion', 'wind', 'vocal', 'world', 'nature',
 ]);
 
 const VALID_PARTICLE_SHAPES = new Set([
@@ -33,14 +35,14 @@ const RGBA_COLOR_REGEX = /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(,\s*[\d.]+\s*)?\
 // ── Collection-Level Integrity ───────────────────────────────────
 
 describe('Instrument Metadata collection', () => {
-  it('has entries for all 30 instrument types', () => {
+  it('has entries for all 38 instrument types', () => {
     for (const instrument of ALL_INSTRUMENTS) {
       expect(INSTRUMENT_METADATA).toHaveProperty(instrument);
     }
   });
 
-  it('has exactly 30 entries', () => {
-    expect(Object.keys(INSTRUMENT_METADATA).length).toBe(30);
+  it('has exactly 38 entries', () => {
+    expect(Object.keys(INSTRUMENT_METADATA).length).toBe(38);
   });
 
   it('has no duplicate entries (keys are unique by definition of Record)', () => {

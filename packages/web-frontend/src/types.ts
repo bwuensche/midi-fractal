@@ -26,7 +26,9 @@ export type InstrumentType =
   | 'guitar' | 'sitar' | 'kalimba'
   | 'cello' | 'flute' | 'choir' | 'subbass' | 'wobble'
   | 'timpani' | 'tabla' | 'vibraphone' | 'clavinet'
-  | 'harpsichord' | 'steelpan' | 'noise' | 'accordion';
+  | 'harpsichord' | 'steelpan' | 'noise' | 'accordion'
+  | 'glockenspiel' | 'rain' | 'wind' | 'ocean'
+  | 'musicbox' | 'rhodes' | 'supersaw' | 'didgeridoo';
 
 export interface Track {
   id: string;

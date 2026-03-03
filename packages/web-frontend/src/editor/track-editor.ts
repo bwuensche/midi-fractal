@@ -13,6 +13,7 @@ const INSTRUMENT_GROUPS: { label: string; category: string }[] = [
   { label: 'Wind', category: 'wind' },
   { label: 'Vocal', category: 'vocal' },
   { label: 'World', category: 'world' },
+  { label: 'Nature', category: 'nature' },
 ];
 
 const INSTRUMENTS: InstrumentType[] = [
@@ -23,6 +24,8 @@ const INSTRUMENTS: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
@@ -56,6 +59,14 @@ export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
   steelpan: '#e6d466',
   noise: '#9a9a9e',
   accordion: '#c05a3c',
+  glockenspiel: '#b0e0e6',
+  rain: '#7a8fa6',
+  wind: '#a3b0b8',
+  ocean: '#1a6680',
+  musicbox: '#d4a860',
+  rhodes: '#c88a30',
+  supersaw: '#e63399',
+  didgeridoo: '#8b4513',
 };
 
 export class TrackEditor {

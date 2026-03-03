@@ -1,6 +1,6 @@
 /**
  * Tests for the instrument system:
- * - INSTRUMENT_FACTORIES completeness (all 30 types covered)
+ * - INSTRUMENT_FACTORIES completeness (all 38 types covered)
  * - ALL_INSTRUMENT_TYPES consistency
  * - Type guard correctness (isDrumKit, isPluckSynth, isMonoSynth)
  * - createInstrument / createInstruments factory functions
@@ -14,7 +14,7 @@ import type { InstrumentType } from '../types.js';
 
 // ── Constants ────────────────────────────────────────────────
 
-/** The canonical list of all 30 instrument types (from types.ts) */
+/** The canonical list of all 38 instrument types (from types.ts) */
 const ALL_INSTRUMENTS: InstrumentType[] = [
   'piano', 'strings', 'bass', 'synth', 'drums',
   'organ', 'bells', 'pluck', 'pad', 'lead',
@@ -23,10 +23,12 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'cello', 'flute', 'choir', 'subbass', 'wobble',
   'timpani', 'tabla', 'vibraphone', 'clavinet',
   'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 /** Instruments that use MonoSynth (not PolySynth) */
-const MONO_SYNTH_INSTRUMENTS: InstrumentType[] = ['bass', 'lead', 'cello', 'subbass', 'wobble', 'noise'];
+const MONO_SYNTH_INSTRUMENTS: InstrumentType[] = ['bass', 'lead', 'cello', 'subbass', 'wobble', 'noise', 'rain', 'wind', 'ocean'];
 
 /** Instruments that use PluckSynth */
 const PLUCK_SYNTH_INSTRUMENTS: InstrumentType[] = ['pluck', 'harp', 'guitar', 'harpsichord'];
@@ -50,12 +52,12 @@ const instrumentsSource = readFileSync(
 // ── InstrumentType Completeness ─────────────────────────────
 
 describe('InstrumentType completeness', () => {
-  it('has exactly 30 instrument types', () => {
-    expect(ALL_INSTRUMENTS.length).toBe(30);
+  it('has exactly 38 instrument types', () => {
+    expect(ALL_INSTRUMENTS.length).toBe(38);
   });
 
   it('all instrument types are unique', () => {
-    expect(new Set(ALL_INSTRUMENTS).size).toBe(30);
+    expect(new Set(ALL_INSTRUMENTS).size).toBe(38);
   });
 
   it('MonoSynth + PluckSynth + DrumKit + PolySynth = all instruments', () => {
@@ -68,8 +70,8 @@ describe('InstrumentType completeness', () => {
     expect(combined).toEqual([...ALL_INSTRUMENTS].sort());
   });
 
-  it('has 6 MonoSynth instruments', () => {
-    expect(MONO_SYNTH_INSTRUMENTS.length).toBe(6);
+  it('has 9 MonoSynth instruments', () => {
+    expect(MONO_SYNTH_INSTRUMENTS.length).toBe(9);
   });
 
   it('has 4 PluckSynth instruments', () => {
@@ -80,8 +82,8 @@ describe('InstrumentType completeness', () => {
     expect(DRUM_KIT_INSTRUMENTS.length).toBe(1);
   });
 
-  it('has 19 PolySynth instruments', () => {
-    expect(POLY_SYNTH_INSTRUMENTS.length).toBe(19);
+  it('has 24 PolySynth instruments', () => {
+    expect(POLY_SYNTH_INSTRUMENTS.length).toBe(24);
   });
 });
 
@@ -96,7 +98,7 @@ describe('INSTRUMENT_FACTORIES structure (source analysis)', () => {
     }
   });
 
-  it('does not contain extra factory keys beyond the 22 types', () => {
+  it('does not contain extra factory keys beyond the 38 types', () => {
     // Extract all keys from the INSTRUMENT_FACTORIES record
     const factoryKeys: string[] = [];
     const regex = /^\s*(\w+):\s*\(\)\s*=>/gm;
@@ -104,7 +106,7 @@ describe('INSTRUMENT_FACTORIES structure (source analysis)', () => {
     while ((match = regex.exec(instrumentsSource)) !== null) {
       factoryKeys.push(match[1]);
     }
-    // Should match exactly the 22 instrument types
+    // Should match exactly the 38 instrument types
     expect(factoryKeys.sort()).toEqual([...ALL_INSTRUMENTS].sort());
   });
 
@@ -201,8 +203,9 @@ describe('createInstrument function (source analysis)', () => {
 describe('MonoSynth instrument configs (source analysis)', () => {
   it.each(MONO_SYNTH_INSTRUMENTS)('%s factory creates a MonoSynth', (type) => {
     // Find the factory for this type and verify it uses MonoSynth
+    // Use \\b word boundary to prevent 'wind' matching 'woodwind'
     const factoryRegex = new RegExp(
-      `${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
+      `\\b${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
       'm'
     );
     const factoryBody = instrumentsSource.match(factoryRegex)?.[0] ?? '';
@@ -215,7 +218,7 @@ describe('MonoSynth instrument configs (source analysis)', () => {
 describe('PluckSynth instrument configs (source analysis)', () => {
   it.each(PLUCK_SYNTH_INSTRUMENTS)('%s factory creates a PluckSynth', (type) => {
     const factoryRegex = new RegExp(
-      `${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
+      `\\b${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
       'm'
     );
     const factoryBody = instrumentsSource.match(factoryRegex)?.[0] ?? '';
@@ -240,7 +243,7 @@ describe('DrumKit instrument config (source analysis)', () => {
 describe('PolySynth instrument configs (source analysis)', () => {
   it.each(POLY_SYNTH_INSTRUMENTS)('%s factory creates a PolySynth', (type) => {
     const factoryRegex = new RegExp(
-      `${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
+      `\\b${type}:\\s*\\(\\)[\\s\\S]*?(?=\\n\\s*\\/\\/|\\n\\s*\\w+:\\s*\\(\\)\\s*=>|\\n};)`,
       'm'
     );
     const factoryBody = instrumentsSource.match(factoryRegex)?.[0] ?? '';
@@ -292,7 +295,7 @@ describe('Cross-reference with types.ts', () => {
     resolve(__dirname, '../types.ts'), 'utf-8'
   );
 
-  it('types.ts defines InstrumentType with all 30 instruments', () => {
+  it('types.ts defines InstrumentType with all 38 instruments', () => {
     for (const type of ALL_INSTRUMENTS) {
       expect(typesSource).toContain(`'${type}'`);
     }
