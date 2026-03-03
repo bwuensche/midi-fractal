@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { router } from './routes.js';
 import { initStorage } from './storage.js';
@@ -9,8 +10,39 @@ const PORT = parseInt(process.env.PORT ?? '3001', 10);
 
 const app = express();
 
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+// CORS: restrict to known origins
+const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:4173')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
+
+app.use(express.json({ limit: '2mb' }));
+
+// Global rate limiter: 100 requests per 15 minutes
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use(globalLimiter);
+
+// Stricter write limiter for POST/PUT/DELETE: 20 requests per 15 minutes
+const writeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use((req, res, next) => {
+  if (['POST', 'PUT', 'DELETE'].includes(req.method)) {
+    writeLimiter(req, res, next);
+  } else {
+    next();
+  }
+});
+
 app.use(router);
 
 const server = createServer(app);

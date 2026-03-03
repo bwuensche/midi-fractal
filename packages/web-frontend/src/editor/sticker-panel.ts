@@ -27,7 +27,7 @@ export class StickerPanel {
   private currentKey: KeySignature = { root: 'C', mode: 'major' };
   private currentTrackId: string | null = null;
   private previewSynth: Tone.PolySynth | null = null;
-  private selectedCategory: string = 'melody';
+  private selectedCategory: SoundSticker['category'] = 'melody';
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
@@ -92,7 +92,7 @@ export class StickerPanel {
 
   private renderStickers(grid: HTMLElement): void {
     grid.innerHTML = '';
-    const stickers = getStickersByCategory(this.selectedCategory as any);
+    const stickers = getStickersByCategory(this.selectedCategory);
     for (const sticker of stickers) {
       const el = this.createStickerElement(sticker);
       grid.appendChild(el);

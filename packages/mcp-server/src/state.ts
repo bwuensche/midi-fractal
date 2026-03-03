@@ -134,13 +134,20 @@ export class CompositionState extends EventEmitter {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    try {
-      const data = JSON.stringify(this.composition, null, 2);
-      const tmpFile = STATE_FILE + '.tmp';
-      writeFileSync(tmpFile, data);
-      renameSync(tmpFile, STATE_FILE);
-    } catch (e) {
-      console.error('[CompositionState] Failed to save state to disk:', e);
+    const maxRetries = 3;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const data = JSON.stringify(this.composition, null, 2);
+        const tmpFile = STATE_FILE + '.tmp';
+        writeFileSync(tmpFile, data);
+        renameSync(tmpFile, STATE_FILE);
+        return; // success
+      } catch (err) {
+        console.error(`State save attempt ${attempt}/${maxRetries} failed:`, err);
+        if (attempt === maxRetries) {
+          console.error('Failed to save state after all retries');
+        }
+      }
     }
   }
 
@@ -289,7 +296,7 @@ export class CompositionState extends EventEmitter {
   }
 
   saveComposition(name: string): void {
-    const safeName = basename(name).replace(/\.\./g, '');
+    const safeName = basename(name).replace(/\.\./g, '').replace(/[^a-zA-Z0-9_-]/g, '_');
     if (!safeName) throw new Error('Invalid composition name');
     this.composition.metadata.title = name;
     const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
@@ -306,7 +313,12 @@ export class CompositionState extends EventEmitter {
     if (!safeName) throw new Error('Invalid composition name');
     const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
     const data = readFileSync(filePath, 'utf-8');
-    this.composition = JSON.parse(data) as Composition;
+    const parsed = JSON.parse(data);
+    if (!parsed || typeof parsed !== 'object' || !parsed.metadata || !Array.isArray(parsed.tracks) || typeof parsed.metadata.tempo !== 'number') {
+      console.warn(`[state] Invalid composition file: ${filePath}`);
+      throw new Error(`Invalid composition file "${name}": missing required fields (metadata, tracks, tempo)`);
+    }
+    this.composition = parsed as Composition;
     this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
     this.visualizationMode = this.composition.visualizationMode ?? 'julia';
     this.currentTheme = this.composition.theme ?? 'auto';
@@ -352,7 +364,8 @@ export class CompositionState extends EventEmitter {
           };
         });
       return this.compositionListCache;
-    } catch {
+    } catch (err) {
+      console.error('Failed to list compositions:', err);
       return [];
     }
   }

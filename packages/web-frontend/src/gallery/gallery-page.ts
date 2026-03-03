@@ -139,6 +139,14 @@ export class GalleryPage {
     this.onLoadCallback = cb;
   }
 
+  /** Pause background activity when page is not visible. */
+  deactivate(): void {
+    if (this.searchTimeout) {
+      clearTimeout(this.searchTimeout);
+      this.searchTimeout = null;
+    }
+  }
+
   destroy(): void {
     this.container.innerHTML = '';
     this.gridEl = null;

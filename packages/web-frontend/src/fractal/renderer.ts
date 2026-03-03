@@ -157,6 +157,15 @@ export class FractalRenderer {
 
   private handleContextRestored(): void {
     console.info('[FractalRenderer] WebGL context restored — reinitializing resources');
+
+    // Re-acquire GL context
+    const newGl = this.canvas.getContext('webgl', { preserveDrawingBuffer: true }) as WebGLRenderingContext;
+    if (!newGl) {
+      console.error('Failed to re-acquire WebGL context');
+      return;
+    }
+    this.gl = newGl;
+
     // All WebGL resources are already invalid — null out references without calling gl.delete*
     this.programs.clear();
     this.rdFBOs = [];
@@ -196,6 +205,15 @@ export class FractalRenderer {
 
   isContextLost(): boolean {
     return this.contextLost;
+  }
+
+  private checkFBOComplete(gl: WebGLRenderingContext, label: string): boolean {
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      console.warn(`FBO '${label}' incomplete: 0x${status.toString(16)}`);
+      return false;
+    }
+    return true;
   }
 
   private getFragmentSource(mode: VisualizationType): string {
@@ -398,9 +416,8 @@ export class FractalRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
-      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-      if (status !== gl.FRAMEBUFFER_COMPLETE) {
-        console.error(`[FractalRenderer] RD framebuffer ${i} incomplete: ${status}`);
+      if (!this.checkFBOComplete(gl, `reaction-diffusion-${i}`)) {
+        this.rdInitialized = false;
       }
 
       this.rdTextures.push(tex);
@@ -463,9 +480,8 @@ export class FractalRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
-    const fboStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if (fboStatus !== gl.FRAMEBUFFER_COMPLETE) {
-      console.error(`[FractalRenderer] Post-process framebuffer incomplete: ${fboStatus}`);
+    if (!this.checkFBOComplete(gl, 'post-process')) {
+      this.postInitialized = false;
     }
 
     this.postTexture = tex;
@@ -680,9 +696,8 @@ export class FractalRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
-      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-      if (status !== gl.FRAMEBUFFER_COMPLETE) {
-        console.error(`[FractalRenderer] Bloom framebuffer ${i} incomplete: ${status}`);
+      if (!this.checkFBOComplete(gl, `bloom-${i}`)) {
+        this.bloomInitialized = false;
       }
 
       this.bloomTextures.push(tex);
@@ -826,9 +841,8 @@ export class FractalRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
-    const fbStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if (fbStatus !== gl.FRAMEBUFFER_COMPLETE) {
-      console.error(`[FractalRenderer] Feedback framebuffer incomplete: ${fbStatus}`);
+    if (!this.checkFBOComplete(gl, 'feedback')) {
+      this.feedbackInitialized = false;
     }
 
     this.feedbackTexture = tex;
@@ -928,9 +942,8 @@ export class FractalRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
-      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-      if (status !== gl.FRAMEBUFFER_COMPLETE) {
-        console.error(`[FractalRenderer] Layer framebuffer ${i} incomplete: ${status}`);
+      if (!this.checkFBOComplete(gl, `layer-${i}`)) {
+        this.layerInitialized = false;
       }
 
       this.layerTextures.push(tex);

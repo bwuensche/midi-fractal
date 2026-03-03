@@ -3,7 +3,7 @@ import {
   generateMelody, generateTexture, resolveRomanNumeral, getChordPitches,
 } from '@midi-fractal/shared';
 import type {
-  InstrumentType, KeySignature, HarmonicEvent, VisualizationType,
+  InstrumentType, KeySignature, HarmonicEvent, VisualizationType, DrumGenre,
 } from '@midi-fractal/shared';
 import type { ClientMessage, Composition } from '../types';
 import type { StateManager } from '../state';
@@ -280,7 +280,7 @@ export class QuickStart {
         rock: 'rock', classical: 'bossa-nova', 'hip-hop': 'hip-hop', world: 'latin',
       };
       return generateDrumPattern({
-        genre: (genreMap[this.selectedGenre.toLowerCase()] ?? 'rock') as any,
+        genre: (genreMap[this.selectedGenre.toLowerCase()] ?? 'rock') as DrumGenre,
         startBeat,
         beats,
         energy: this.selectedMood === 'Energetic' ? 0.8 : this.selectedMood === 'Calm' ? 0.3 : 0.5,

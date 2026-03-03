@@ -24,6 +24,11 @@ router.post('/api/compositions', async (req, res) => {
       return;
     }
 
+    if (body.title && typeof body.title === 'string' && body.title.length > 200) {
+      res.status(400).json({ error: 'Title must be 200 characters or fewer' });
+      return;
+    }
+
     const id = uuidv4();
     const publishedAt = new Date().toISOString();
 
@@ -48,7 +53,10 @@ router.get('/api/compositions', async (req, res) => {
   try {
     const limit = Math.max(1, Math.min(parseInt(req.query.limit as string) || 20, 100));
     const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
-    const search = req.query.search as string | undefined;
+    let search = req.query.search as string | undefined;
+    if (search && search.length > 100) {
+      search = search.slice(0, 100);
+    }
 
     const result = await listCompositions({ limit, offset, search });
     res.json(result);
@@ -129,6 +137,12 @@ router.post('/api/moments', async (req, res) => {
 
     if (!body.videoData) {
       res.status(400).json({ error: 'Missing videoData' });
+      return;
+    }
+
+    // 5MB limit on videoData string length (~5 million chars)
+    if (typeof body.videoData === 'string' && body.videoData.length > 5 * 1024 * 1024) {
+      res.status(413).json({ error: 'videoData exceeds 5MB limit' });
       return;
     }
 

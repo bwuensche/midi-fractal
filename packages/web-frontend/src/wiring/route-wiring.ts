@@ -1,5 +1,6 @@
 import { EditorPage } from '../editor/editor-page';
 import { decompressComposition } from '../utils/share';
+import type { ReverbPreset } from '../audio/effects';
 import type { AppContext } from './app-context';
 
 /** Wire router, page switching, and URL-based composition loading */
@@ -29,6 +30,11 @@ export function wireRoutes(ctx: AppContext): () => void {
   }
 
   function switchPage(route: 'viewer' | 'editor' | 'playground' | 'gallery') {
+    // Deactivate outgoing pages before hiding them
+    ctx.editorPage?.deactivate?.();
+    ctx.playgroundPage?.deactivate?.();
+    ctx.galleryPage?.deactivate?.();
+
     viewerPage.style.display = 'none';
     editorPageEl.style.display = 'none';
     playgroundPageEl.style.display = 'none';
@@ -164,7 +170,7 @@ export function wireRoutes(ctx: AppContext): () => void {
         mapper,
         particleSystem: ctx.particleSystem,
         onRenderIdle: () => { if (!playback.playing) ctx.renderIdleFrame(); },
-        onReverbPreset: (preset) => { player.setReverbPreset(preset as any); },
+        onReverbPreset: (preset) => { player.setReverbPreset(preset as ReverbPreset); },
         getReverbPreset: () => player.getReverbPreset(),
       });
       editorPageEl.style.display = 'flex';
@@ -185,8 +191,8 @@ export function wireRoutes(ctx: AppContext): () => void {
   const sharedComp = router.getQueryParams().composition;
   if (sharedComp) {
     let sharedCompLoaded = false;
-    try {
-      const composition = decompressComposition(sharedComp);
+    const composition = decompressComposition(sharedComp);
+    if (composition) {
       state.onConnectionChange((connected) => {
         if (connected && !sharedCompLoaded) {
           sharedCompLoaded = true;
@@ -196,8 +202,8 @@ export function wireRoutes(ctx: AppContext): () => void {
           loadCompositionIntoApp(composition);
         }
       });
-    } catch (err) {
-      console.warn('[route-wiring] Failed to load shared composition:', err);
+    } else {
+      console.warn('[route-wiring] Failed to load shared composition: invalid data');
     }
   }
 

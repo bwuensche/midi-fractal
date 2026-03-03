@@ -9,6 +9,7 @@ export interface FractalInfluenceResult {
 
 export class AgentLayer {
   private container: HTMLDivElement;
+  private styleElement: HTMLStyleElement;
   private avatarElements: Map<string, HTMLDivElement> = new Map();
   private visuals: AgentVisuals = { avatars: [], fractalInfluences: [] };
   private composition: Composition | null = null;
@@ -23,10 +24,10 @@ export class AgentLayer {
     this.container.id = 'agent-layer';
     this.container.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden;';
     document.body.appendChild(this.container);
-    this.injectStyles();
+    this.styleElement = this.injectStyles();
   }
 
-  private injectStyles() {
+  private injectStyles(): HTMLStyleElement {
     const style = document.createElement('style');
     style.textContent = `
       .agent-avatar {
@@ -94,6 +95,7 @@ export class AgentLayer {
       }
     `;
     document.head.appendChild(style);
+    return style;
   }
 
   updateVisuals(visuals: AgentVisuals) {
@@ -192,13 +194,68 @@ export class AgentLayer {
     }
   }
 
+  private static readonly SVG_ALLOWED_ELEMENTS = new Set([
+    'svg', 'g', 'path', 'circle', 'rect', 'line', 'ellipse', 'polygon',
+    'polyline', 'text', 'tspan', 'defs', 'lineargradient', 'radialgradient',
+    'stop', 'filter', 'fegaussianblur', 'fecolormatrix', 'clippath', 'mask',
+    'use', 'animate', 'animatetransform',
+  ]);
+
+  private static readonly SVG_ALLOWED_ATTRS = new Set([
+    'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
+    'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'transform', 'viewbox',
+    'xmlns', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y',
+    'x1', 'y1', 'x2', 'y2', 'points', 'font-size', 'font-family',
+    'text-anchor', 'dominant-baseline', 'id', 'class', 'offset', 'stop-color',
+    'stop-opacity', 'gradientunits', 'gradienttransform', 'filterunits',
+    'stddeviation', 'values', 'type', 'clip-path', 'mask', 'dur',
+    'repeatcount', 'attributename', 'from', 'to', 'begin', 'fill-opacity',
+    'stroke-opacity', 'dx', 'dy', 'rotate', 'fx', 'fy', 'spreadmethod',
+  ]);
+
+  private static readonly DANGEROUS_URI_RE = /^\s*(javascript|data)\s*:/i;
+
   private sanitizeSVG(svgContent: string | undefined): string {
     if (!svgContent) return '';
-    // Strip script tags, on* handlers, javascript: URIs
-    let clean = svgContent.replace(/<script[\s\S]*?<\/script>/gi, '');
-    clean = clean.replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '');
-    clean = clean.replace(/javascript\s*:/gi, '');
-    return clean;
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgContent, 'image/svg+xml');
+      // DOMParser signals errors via a <parsererror> element
+      if (doc.querySelector('parsererror')) return '';
+
+      const walk = (node: Element): void => {
+        // Process children first (collect to array since we may remove nodes)
+        const children = Array.from(node.children);
+        for (const child of children) {
+          const tag = child.localName.toLowerCase();
+          if (!AgentLayer.SVG_ALLOWED_ELEMENTS.has(tag)) {
+            child.remove();
+          } else {
+            // Remove disallowed attributes
+            const attrs = Array.from(child.attributes);
+            for (const attr of attrs) {
+              const name = attr.name.toLowerCase();
+              if (name.startsWith('on')) {
+                child.removeAttribute(attr.name);
+              } else if (!AgentLayer.SVG_ALLOWED_ATTRS.has(name)) {
+                child.removeAttribute(attr.name);
+              } else if (
+                (name === 'href' || name === 'xlink:href') &&
+                AgentLayer.DANGEROUS_URI_RE.test(attr.value)
+              ) {
+                child.removeAttribute(attr.name);
+              }
+            }
+            walk(child);
+          }
+        }
+      };
+
+      walk(doc.documentElement);
+      return new XMLSerializer().serializeToString(doc.documentElement);
+    } catch {
+      return '';
+    }
   }
 
   private getTrackActivity(trackId: string): { active: boolean; avgVelocity: number; noteCount: number } {
@@ -237,6 +294,14 @@ export class AgentLayer {
     this.audioRms = 0;
     this.currentBeat = 0;
     this.lastBeatInt = -1;
+  }
+
+  /** Remove all DOM elements and clear internal state. */
+  destroy(): void {
+    this.container.remove();
+    this.styleElement.remove();
+    this.avatarElements.clear();
+    this.trackIntensities.clear();
   }
 
   tick(): FractalInfluenceResult {

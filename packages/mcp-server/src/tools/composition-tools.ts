@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_STRING } from './validation-constants.js';
 
 export function registerCompositionTools(
   server: McpServer,
@@ -12,7 +13,7 @@ export function registerCompositionTools(
     'save_composition',
     'Save the current composition to a file',
     {
-      name: z.string().describe('Name for the saved composition'),
+      name: z.string().max(MAX_STRING).describe('Name for the saved composition'),
     },
     async (args: { name: string }) => {
       state.saveComposition(args.name);
@@ -27,7 +28,7 @@ export function registerCompositionTools(
     'load_composition',
     'Load a previously saved composition by name',
     {
-      name: z.string().describe('Name of composition to load'),
+      name: z.string().max(MAX_STRING).describe('Name of composition to load'),
     },
     async (args: { name: string }) => {
       state.loadComposition(args.name);
@@ -42,7 +43,7 @@ export function registerCompositionTools(
     'delete_composition',
     'Delete a saved composition by name',
     {
-      name: z.string().describe('Name of composition to delete'),
+      name: z.string().max(MAX_STRING).describe('Name of composition to delete'),
     },
     async (args: { name: string }) => {
       state.deleteComposition(args.name);

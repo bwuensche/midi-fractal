@@ -191,7 +191,7 @@ function main() {
     onParticleIntensity(intensity) { particleSystem.setIntensity(intensity); },
     onReactivity(value) { mapper.setAudioReactivityScale(value); },
     onPostOverrides(overrides) {
-      for (const [key, val] of Object.entries(overrides)) mapper.setPostProcessOverride(key, val);
+      for (const [key, val] of Object.entries(overrides)) mapper.setPostProcessOverride(key as keyof import('./fractal/mapper').PostProcessOverrides, val);
       if (!playback.playing) renderIdleFrame();
     },
   });

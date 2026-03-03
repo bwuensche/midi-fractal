@@ -31,6 +31,16 @@ export class StateManager {
 
   private url: string;
 
+  private safeInvoke(fn: Function, ...args: any[]): void {
+    try { fn(...args); } catch (err) { console.error('StateManager listener error:', err); }
+  }
+
+  private safeForEach<T extends any[]>(listeners: Array<(...args: T) => void>, ...args: T): void {
+    for (const listener of listeners) {
+      try { listener(...args); } catch (err) { console.error('StateManager listener error:', err); }
+    }
+  }
+
   constructor(url = 'ws://localhost:9900') {
     this.url = url;
     this.connect();
@@ -108,43 +118,43 @@ export class StateManager {
     switch (msg.type) {
       case 'state_update':
         this.composition = msg.composition;
-        this.stateCallback?.(msg.composition);
+        if (this.stateCallback) this.safeInvoke(this.stateCallback, msg.composition);
         break;
       case 'playback_command':
-        this.playbackListeners.forEach((cb) => cb(msg.command));
+        this.safeForEach(this.playbackListeners, msg.command);
         break;
       case 'beat_position':
         // Beat positions are handled by the audio player directly
         break;
       case 'composition_list':
-        this.compositionListListeners.forEach((cb) => cb(msg.compositions));
+        this.safeForEach(this.compositionListListeners, msg.compositions);
         break;
       case 'agent_visuals_update':
-        this.agentVisualsListeners.forEach((cb) => cb(msg.visuals));
+        this.safeForEach(this.agentVisualsListeners, msg.visuals);
         break;
       case 'theme_update':
-        this.themeListeners.forEach((cb) => cb(msg.themeId));
+        this.safeForEach(this.themeListeners, msg.themeId);
         break;
       case 'visualization_mode':
-        this.visualizationModeListeners.forEach((cb) => cb(msg.mode));
+        this.safeForEach(this.visualizationModeListeners, msg.mode);
         break;
       case 'blueprint_update':
-        this.blueprintListeners.forEach((cb) => cb(msg.blueprint));
+        this.safeForEach(this.blueprintListeners, msg.blueprint);
         break;
       case 'camera_path_update':
-        this.cameraPathListeners.forEach((cb) => cb(msg.cameraPath));
+        this.safeForEach(this.cameraPathListeners, msg.cameraPath);
         break;
       case 'layer_setup_update':
-        this.layerSetupListeners.forEach((cb) => cb(msg.layerSetup));
+        this.safeForEach(this.layerSetupListeners, msg.layerSetup);
         break;
       case 'transition_trigger':
-        this.transitionTriggerListeners.forEach((cb) => cb(msg.transitionType, msg.duration));
+        this.safeForEach(this.transitionTriggerListeners, msg.transitionType, msg.duration);
         break;
     }
   }
 
   private notifyConnection(connected: boolean) {
-    this.connectionListeners.forEach((cb) => cb(connected));
+    this.safeForEach(this.connectionListeners, connected);
   }
 
   getComposition(): Composition | null {

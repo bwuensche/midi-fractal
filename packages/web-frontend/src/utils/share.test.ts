@@ -193,14 +193,16 @@ describe('compressComposition()', () => {
     const comp = makeCompositionWithNotes();
     const compressed = compressComposition(comp);
     const restored = decompressComposition(compressed);
-    expect(restored.history).toEqual([]);
+    expect(restored).not.toBeNull();
+    expect(restored!.history).toEqual([]);
   });
 
   it('preserves non-normal articulations in compressed output', () => {
     const comp = makeFullComposition();
     const compressed = compressComposition(comp);
     const restored = decompressComposition(compressed);
-    const firstNote = restored.tracks[0].notes[0];
+    expect(restored).not.toBeNull();
+    const firstNote = restored!.tracks[0].notes[0];
     expect(firstNote.articulation).toBe('accent');
   });
 
@@ -216,8 +218,9 @@ describe('compressComposition()', () => {
     }];
     const compressed = compressComposition(comp);
     const restored = decompressComposition(compressed);
+    expect(restored).not.toBeNull();
     // 'normal' articulation should be stripped (undefined)
-    expect(restored.tracks[0].notes[0].articulation).toBeUndefined();
+    expect(restored!.tracks[0].notes[0].articulation).toBeUndefined();
   });
 });
 
@@ -228,61 +231,67 @@ describe('decompressComposition()', () => {
     const original = makeMinimalComposition();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.metadata).toEqual(original.metadata);
-    expect(restored.tracks).toEqual([]);
+    expect(restored).not.toBeNull();
+    expect(restored!.metadata).toEqual(original.metadata);
+    expect(restored!.tracks).toEqual([]);
   });
 
   it('round-trips composition with notes', () => {
     const original = makeCompositionWithNotes();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.metadata).toEqual(original.metadata);
-    expect(restored.tracks.length).toBe(1);
-    expect(restored.tracks[0].notes.length).toBe(3);
-    expect(restored.tracks[0].notes[0].pitch).toBe(60);
-    expect(restored.tracks[0].notes[2].velocity).toBe(70);
+    expect(restored).not.toBeNull();
+    expect(restored!.metadata).toEqual(original.metadata);
+    expect(restored!.tracks.length).toBe(1);
+    expect(restored!.tracks[0].notes.length).toBe(3);
+    expect(restored!.tracks[0].notes[0].pitch).toBe(60);
+    expect(restored!.tracks[0].notes[2].velocity).toBe(70);
   });
 
   it('round-trips sections', () => {
     const original = makeFullComposition();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.sections).toBeDefined();
-    expect(restored.sections!.length).toBe(1);
-    expect(restored.sections![0].type).toBe('intro');
-    expect(restored.sections![0].visualMode).toBe('domain-warp');
+    expect(restored).not.toBeNull();
+    expect(restored!.sections).toBeDefined();
+    expect(restored!.sections!.length).toBe(1);
+    expect(restored!.sections![0].type).toBe('intro');
+    expect(restored!.sections![0].visualMode).toBe('domain-warp');
   });
 
   it('round-trips automation', () => {
     const original = makeFullComposition();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.automation).toBeDefined();
-    expect(restored.automation!.length).toBe(1);
-    expect(restored.automation![0].points.length).toBe(2);
+    expect(restored).not.toBeNull();
+    expect(restored!.automation).toBeDefined();
+    expect(restored!.automation!.length).toBe(1);
+    expect(restored!.automation![0].points.length).toBe(2);
   });
 
   it('round-trips visualizationMode', () => {
     const original = makeFullComposition();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.visualizationMode).toBe('julia');
+    expect(restored).not.toBeNull();
+    expect(restored!.visualizationMode).toBe('julia');
   });
 
-  it('throws on invalid base64 input', () => {
-    expect(() => decompressComposition('!!not-valid-base64@@')).toThrow();
+  it('returns null on invalid base64 input', () => {
+    expect(decompressComposition('!!not-valid-base64@@')).toBeNull();
   });
 
-  it('throws on valid base64 but non-compressed data', () => {
-    expect(() => decompressComposition('aGVsbG8gd29ybGQ')).toThrow();
+  it('returns null on valid base64 but non-compressed data', () => {
+    expect(decompressComposition('aGVsbG8gd29ybGQ')).toBeNull();
   });
 
   it('preserves track instrument and volume', () => {
     const original = makeCompositionWithNotes();
     const compressed = compressComposition(original);
     const restored = decompressComposition(compressed);
-    expect(restored.tracks[0].instrument).toBe('piano');
-    expect(restored.tracks[0].volume).toBe(0.8);
+    expect(restored).not.toBeNull();
+    expect(restored!.tracks[0].instrument).toBe('piano');
+    expect(restored!.tracks[0].volume).toBe(0.8);
   });
 });
 
@@ -339,7 +348,8 @@ describe('generateShareUrl()', () => {
     if (result.url) {
       const encoded = result.url.split('?c=')[1].split('#')[0];
       const restored = decompressComposition(encoded);
-      expect(restored.metadata.title).toBe('Song With Notes');
+      expect(restored).not.toBeNull();
+      expect(restored!.metadata.title).toBe('Song With Notes');
     }
   });
 });

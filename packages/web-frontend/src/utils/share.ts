@@ -54,10 +54,37 @@ export function compressComposition(composition: Composition): string {
   return toBase64Url(compressed);
 }
 
-export function decompressComposition(encoded: string): Composition {
-  const bytes = fromBase64Url(encoded);
-  const json = pako.inflateRaw(bytes, { to: 'string' });
-  return JSON.parse(json) as Composition;
+function stripDangerousKeys(obj: unknown): unknown {
+  if (Array.isArray(obj)) {
+    return obj.map(stripDangerousKeys);
+  }
+  if (obj !== null && typeof obj === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      clean[key] = stripDangerousKeys(value);
+    }
+    return clean;
+  }
+  return obj;
+}
+
+export function decompressComposition(encoded: string): Composition | null {
+  try {
+    const bytes = fromBase64Url(encoded);
+    const json = pako.inflateRaw(bytes, { to: 'string' });
+    const parsed = JSON.parse(json);
+
+    // Validate basic structure
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (!parsed.metadata || typeof parsed.metadata !== 'object') return null;
+    if (!Array.isArray(parsed.tracks)) return null;
+    if (parsed.metadata.tempo !== undefined && typeof parsed.metadata.tempo !== 'number') return null;
+
+    return stripDangerousKeys(parsed) as Composition;
+  } catch {
+    return null;
+  }
 }
 
 export function generateShareUrl(composition: Composition): { url: string; fallbackJson: string | null } {

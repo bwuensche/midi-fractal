@@ -274,7 +274,7 @@ export class VisualEditor {
       input.addEventListener('input', () => {
         const value = parseFloat(input.value);
         readout.textContent = formatValue(value, cfg.step);
-        deps.mapper.setPostProcessOverride(cfg.param, value);
+        deps.mapper.setPostProcessOverride(cfg.param as keyof import('../fractal/mapper').PostProcessOverrides, value);
         deps.onRenderIdle();
       });
       this.postSliders.set(cfg.param, { input, readout });

@@ -240,15 +240,20 @@ export class AudioPlayer {
   }
 
   private disposeInstruments() {
-    this.instruments.forEach((inst) => {
-      if (isDrumKit(inst)) {
-        inst.noise.dispose();
-        inst.membrane.dispose();
-        inst.metal.dispose();
-      } else {
-        inst.dispose();
+    for (const [trackId, inst] of this.instruments) {
+      try {
+        if (isDrumKit(inst)) {
+          inst.noise.dispose();
+          inst.membrane.dispose();
+          inst.metal.dispose();
+        } else if ('dispose' in inst) {
+          (inst as any).dispose();
+        }
+      } catch (err) {
+        console.warn(`Failed to dispose instrument for track ${trackId}:`, err);
       }
-    });
+    }
+    this.instruments.clear();
   }
 
   seekToBeat(beat: number) {

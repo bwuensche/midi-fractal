@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { AVATAR_PRESETS, VISUAL_THEMES } from '@midi-fractal/shared';
+import type { VisualizationType } from '@midi-fractal/shared';
 
 export function registerVisualTools(
   server: McpServer,
@@ -183,7 +184,7 @@ export function registerVisualTools(
         .describe('Visualization mode'),
     },
     async (args: { mode: string }) => {
-      state.setVisualizationMode(args.mode as any);
+      state.setVisualizationMode(args.mode as VisualizationType);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ success: true, mode: args.mode }) }],
       };

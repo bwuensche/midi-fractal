@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, TransitionTriggerMessage, CompositionBlueprint, CameraPath, LayerSetup } from '@midi-fractal/shared';
+import type { WSMessage, PlaybackCommandMessage, ClientMessage, CompositionListMessage, AgentVisualsUpdateMessage, ThemeUpdateMessage, VisualizationModeMessage, BlueprintUpdateMessage, CameraPathUpdateMessage, LayerSetupUpdateMessage, TransitionTriggerMessage, CompositionBlueprint, CameraPath, LayerSetup, VisualizationType } from '@midi-fractal/shared';
 import { CompositionState } from './state.js';
 
 const WS_PORT = 9900;
@@ -13,8 +13,8 @@ export class WebSocketBridge {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
-    } catch {
-      // Client disconnected during send
+    } catch (err) {
+      console.warn('WebSocket send failed for client:', err);
     }
   }
 
@@ -156,7 +156,7 @@ export class WebSocketBridge {
             }
           } catch (err) {
             console.error('[ws-bridge] Error handling client message:', err);
-            this.safeSend(ws, JSON.stringify({ type: 'error', message: (err as Error).message }));
+            this.safeSend(ws, JSON.stringify({ type: 'error', message: String((err as Error)?.message ?? err) }));
           }
         } catch (err) {
           console.error('[ws-bridge] Failed to parse client message:', err);
@@ -183,7 +183,7 @@ export class WebSocketBridge {
 
     // Broadcast visualization mode changes
     this.state.on('visualization_mode_change', (mode: string) => {
-      const msg: VisualizationModeMessage = { type: 'visualization_mode', mode: mode as any };
+      const msg: VisualizationModeMessage = { type: 'visualization_mode', mode: mode as VisualizationType };
       this.broadcast(msg);
     });
 
@@ -210,14 +210,20 @@ export class WebSocketBridge {
 
   broadcast(message: WSMessage): void {
     const data = JSON.stringify(message);
+    let sent = 0;
+    let failed = 0;
     for (const client of this.wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
         try {
           client.send(data);
+          sent++;
         } catch {
-          // Client disconnected during send
+          failed++;
         }
       }
+    }
+    if (failed > 0) {
+      console.warn(`WebSocket broadcast: ${sent} sent, ${failed} failed`);
     }
   }
 

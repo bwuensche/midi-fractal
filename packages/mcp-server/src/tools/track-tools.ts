@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { InstrumentType, GrooveTemplate, TrackExpression } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_STRING } from './validation-constants.js';
 
 export function registerTrackTools(
   server: McpServer,
@@ -13,7 +14,7 @@ export function registerTrackTools(
     'create_track',
     'Create a new instrument track in the composition',
     {
-      name: z.string().describe('Name for the track'),
+      name: z.string().max(MAX_STRING).describe('Name for the track'),
       instrument: z.enum(['piano', 'strings', 'bass', 'synth', 'drums', 'organ', 'bells', 'pluck', 'pad', 'lead', 'brass', 'woodwind', 'marimba', 'harp', 'guitar', 'sitar', 'kalimba', 'cello', 'flute', 'choir', 'subbass', 'wobble']).describe('Instrument type'),
     },
     async (args: { name: string; instrument: InstrumentType }) => {

@@ -185,8 +185,9 @@ describe('saveToDisk error logging (regression)', () => {
     state.createTrack('Piano', 'piano');
     state.saveToDiskNow();
 
+    // saveToDiskNow retries 3 times, logging each attempt
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Failed to save state to disk'),
+      expect.stringContaining('State save attempt'),
       expect.any(Error),
     );
 
@@ -344,7 +345,7 @@ describe('Path traversal prevention (regression)', () => {
   it('saveComposition sanitizes directory traversal in name', () => {
     const state = new CompositionState();
     state.createTrack('Piano', 'piano');
-    mockWriteFileSync.mockClear();
+    mockWriteFileSync.mockReset(); // Reset implementation + calls (clear any leftover throwing mock)
 
     // Should not throw — basename strips directory components
     expect(() => state.saveComposition('../../etc/passwd')).not.toThrow();
@@ -353,7 +354,7 @@ describe('Path traversal prevention (regression)', () => {
     expect(mockWriteFileSync).toHaveBeenCalled();
     // Find the call that writes the .tmp file for the composition save
     const compSaveCall = mockWriteFileSync.mock.calls.find(
-      (call: any[]) => (call[0] as string).includes('passwd.json')
+      (call: any[]) => (call[0] as string).includes('passwd')
     );
     expect(compSaveCall).toBeDefined();
     const filePath = compSaveCall![0] as string;

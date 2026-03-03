@@ -31,6 +31,7 @@ import {
 } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_DURATION } from './validation-constants.js';
 
 const chordSchema = z.union([
   z.string().describe('Roman numeral (I, ii, IV, V, vi, etc.)'),
@@ -107,9 +108,9 @@ export function registerGenerationTools(
     {
       trackId: z.string().optional()
         .describe('Track ID to analyze (omit for all tracks)'),
-      startBeat: z.number().positive().optional()
+      startBeat: z.number().positive().max(MAX_BEAT).optional()
         .describe('Start beat to filter notes (inclusive)'),
-      endBeat: z.number().positive().optional()
+      endBeat: z.number().positive().max(MAX_BEAT).optional()
         .describe('End beat to filter notes (exclusive)'),
     },
     async (args: {
@@ -172,7 +173,7 @@ export function registerGenerationTools(
     {
       genre: z.string()
         .describe('Genre (jazz, electronic, ambient, rock, classical, hip-hop, world)'),
-      duration: z.number().positive()
+      duration: z.number().positive().max(MAX_DURATION)
         .describe('Duration in beats'),
       mood: z.string()
         .describe('Mood descriptor (e.g. "energetic", "calm", "dark", "uplifting")'),
@@ -198,8 +199,8 @@ export function registerGenerationTools(
       trackId: z.string().describe('Target track ID'),
       type: z.enum(['pad-sustain', 'drone', 'shimmer', 'evolving-chord', 'granular'])
         .describe('Texture type'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       octave: z.number().int().min(0).max(9).optional()
         .describe('Base octave (default 4)'),
       density: z.number().min(0).max(1).optional()
@@ -290,8 +291,8 @@ export function registerGenerationTools(
       trackId: z.string().describe('Target track ID'),
       contour: z.enum(['arch', 'ascending', 'descending', 'wave', 'plateau', 'valley', 'random'])
         .describe('Melodic contour shape'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       rhythmDensity: z.enum(['sparse', 'moderate', 'dense', 'very-dense']).optional()
         .describe('Note density (default: moderate)'),
       octave: z.number().int().min(0).max(9).optional()
@@ -387,8 +388,8 @@ export function registerGenerationTools(
       trackId: z.string().describe('Target track ID'),
       style: z.enum(['walking', 'root-fifth', 'arpeggio', 'pedal', 'octave'])
         .describe('Bass line style'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       octave: z.number().int().min(0).max(9).optional()
         .describe('Base octave (default 2)'),
     },
@@ -464,8 +465,8 @@ export function registerGenerationTools(
       sourceTrackId: z.string().describe('Source track ID to base the countermelody on'),
       technique: z.enum(['contrary-motion', 'oblique', 'rhythmic-complement', 'imitation'])
         .describe('Countermelody technique'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       interval: z.number().int().min(-24).max(24).optional()
         .describe('Semitone offset (default varies by technique)'),
       octave: z.number().int().min(0).max(9).optional()
@@ -551,8 +552,8 @@ export function registerGenerationTools(
       trackId: z.string().describe('Target track ID (must be a drums track)'),
       genre: z.enum(['rock', 'jazz', 'funk', 'latin', 'electronic', 'hip-hop', 'reggae', 'bossa-nova', 'halftime'])
         .describe('Drum genre preset'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       energy: z.number().min(0).max(1).optional()
         .describe('Complexity/intensity 0-1 (default 0.5)'),
       swing: z.number().min(0).max(100).optional()
@@ -621,8 +622,8 @@ export function registerGenerationTools(
     'Apply swing and syncopation to existing notes in a beat range. Reads notes from the track, adjusts timing, and replaces them. Does not change pitches or velocities.',
     {
       trackId: z.string().describe('Track ID'),
-      startBeat: z.number().positive().describe('Start of beat range (inclusive)'),
-      endBeat: z.number().positive().describe('End of beat range (exclusive)'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start of beat range (inclusive)'),
+      endBeat: z.number().positive().max(MAX_BEAT).describe('End of beat range (exclusive)'),
       swing: z.number().min(0).max(100).describe('Swing amount 0-100 (0=straight, 50=light, 100=full triplet)'),
       syncopation: z.number().min(0).max(1).optional()
         .describe('Timing randomization 0-1 (default 0)'),
@@ -711,8 +712,8 @@ export function registerGenerationTools(
       trackId: z.string().describe('Target track ID (must be a drums track)'),
       type: z.enum(['crash', 'snare-roll', 'tom-cascade', 'buildup', 'breakdown'])
         .describe('Fill type'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Duration in beats'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
       intensity: z.number().min(0).max(1).optional()
         .describe('Fill intensity 0-1 (default 0.7)'),
     },

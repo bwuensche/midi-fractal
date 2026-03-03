@@ -4,6 +4,7 @@ import type { CameraPath, CameraPathStyle } from '@midi-fractal/shared';
 import { generateCameraPath } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_ARRAY } from './validation-constants.js';
 
 const interpolationEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);
 
@@ -30,11 +31,11 @@ export function registerCameraTools(
     'Define a camera journey with keyframes that control center position and zoom over time. Supports loop modes and audio-reactive modulation for bass sway, spectral drift, and beat-synced zoom pulses.',
     {
       keyframes: z.array(z.object({
-        beat: z.number().positive().describe('Beat position for this keyframe (1-based)'),
+        beat: z.number().positive().max(MAX_BEAT).describe('Beat position for this keyframe (1-based)'),
         center: z.tuple([z.number(), z.number()]).describe('Fractal plane center [x, y]'),
         zoom: z.number().positive().describe('Zoom level (smaller = more zoomed in)'),
         curve: interpolationEnum.describe('Interpolation curve to this keyframe'),
-      })).min(1).describe('Camera keyframes defining the journey path'),
+      })).min(1).max(MAX_ARRAY).describe('Camera keyframes defining the journey path'),
       loopMode: z.enum(['none', 'loop', 'pingpong']).optional()
         .describe('How the path behaves after the last keyframe (default: none)'),
       audioModulation: z.object({

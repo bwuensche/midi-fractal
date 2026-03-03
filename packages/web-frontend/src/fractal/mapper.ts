@@ -7,6 +7,14 @@ import { TransitionEngine } from './transition-engine';
 
 export type MoodPreset = 'clean' | 'cinematic' | 'dreamy' | 'intense' | 'reactive';
 
+export type PostProcessOverrides = Partial<{
+  bloomIntensity: number;
+  vignetteStrength: number;
+  chromaticAmount: number;
+  trailAmount: number;
+  anamorphicStreak: number;
+}>;
+
 const MOOD_PRESETS: Record<MoodPreset, Partial<{
   bloomIntensity: number; vignetteStrength: number; chromaticAmount: number;
   trailAmount: number; anamorphicStreak: number;
@@ -144,13 +152,7 @@ export class FractalMapper {
 
   // UI-driven overrides
   private audioReactivityScale = 1.0;
-  private postOverrides: Partial<{
-    bloomIntensity: number;
-    vignetteStrength: number;
-    chromaticAmount: number;
-    trailAmount: number;
-    anamorphicStreak: number;
-  }> = {};
+  private postOverrides: PostProcessOverrides = {};
 
   setTheme(themeId: string): void {
     if (themeId === 'auto') {
@@ -244,11 +246,11 @@ export class FractalMapper {
     this.postOverrides = MOOD_PRESETS[preset] ?? {};
   }
 
-  setPostProcessOverride(param: string, value: number | null): void {
+  setPostProcessOverride(param: keyof PostProcessOverrides, value: number | null): void {
     if (value === null) {
-      delete (this.postOverrides as any)[param];
+      delete this.postOverrides[param];
     } else {
-      (this.postOverrides as any)[param] = value;
+      this.postOverrides[param] = value;
     }
   }
 

@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AutomatableParam, InterpolationMode } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_ARRAY } from './validation-constants.js';
 
 const automatableParamEnum = z.enum([
   'volume', 'pan', 'filterCutoff', 'filterResonance',
@@ -13,7 +14,7 @@ const automatableParamEnum = z.enum([
 const interpolationModeEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);
 
 const automationPointSchema = z.object({
-  beat: z.number().min(1).describe('Beat position (1-based)'),
+  beat: z.number().min(1).max(MAX_BEAT).describe('Beat position (1-based)'),
   value: z.number().describe('Parameter value at this beat'),
   curve: interpolationModeEnum.default('linear').describe('Interpolation curve to the next point'),
 });
@@ -43,7 +44,7 @@ Curves: linear (default), exponential (good for frequency), smooth (ease in/out)
     {
       trackId: z.string().describe('Track ID (use "global" for tempo automation)'),
       param: automatableParamEnum.describe('Parameter to automate'),
-      points: z.array(automationPointSchema).min(1).describe('Automation points (beat + value pairs)'),
+      points: z.array(automationPointSchema).min(1).max(MAX_ARRAY).describe('Automation points (beat + value pairs)'),
     },
     async (args: { trackId: string; param: AutomatableParam; points: { beat: number; value: number; curve: InterpolationMode }[] }) => {
       const lane = state.addAutomation(args.trackId, args.param, args.points);

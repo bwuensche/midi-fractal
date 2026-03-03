@@ -10,6 +10,7 @@ import {
 import type { ChordQuality, RomanNumeral, ChordSpec, Articulation } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_DURATION, MAX_NOTES, MAX_ARRAY } from './validation-constants.js';
 
 export function registerNoteTools(
   server: McpServer,
@@ -23,11 +24,11 @@ export function registerNoteTools(
       trackId: z.string().describe('ID of the track'),
       notes: z.array(z.object({
         pitch: z.number().int().min(0).max(127).describe('MIDI pitch 0-127'),
-        startBeat: z.number().positive().describe('Beat position (1-based)'),
-        duration: z.number().positive().describe('Duration in beats'),
+        startBeat: z.number().positive().max(MAX_BEAT).describe('Beat position (1-based)'),
+        duration: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
         velocity: z.number().int().min(0).max(127).optional().describe('Velocity 0-127, default 80'),
         articulation: z.enum(['normal', 'staccato', 'legato', 'accent', 'tenuto', 'ghost']).optional().describe('Articulation style'),
-      })).describe('Array of notes to add'),
+      })).max(MAX_NOTES).describe('Array of notes to add'),
     },
     async (args: { trackId: string; notes: Array<{ pitch: number; startBeat: number; duration: number; velocity?: number; articulation?: Articulation }> }) => {
       const fullNotes = args.notes.map((n) => ({
@@ -60,11 +61,11 @@ export function registerNoteTools(
             ]).describe('Chord quality'),
           }),
         ]).describe('Chord as Roman numeral string or {root, quality} object'),
-        startBeat: z.number().positive().describe('Beat position (1-based)'),
-        duration: z.number().positive().describe('Duration in beats'),
+        startBeat: z.number().positive().max(MAX_BEAT).describe('Beat position (1-based)'),
+        duration: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
         velocity: z.number().int().min(0).max(127).optional().describe('Velocity 0-127, default 80'),
         octave: z.number().int().min(0).max(9).optional().describe('Octave, default 4'),
-      })).describe('Array of chord entries'),
+      })).max(MAX_ARRAY).describe('Array of chord entries'),
     },
     async (args: {
       trackId: string;
@@ -128,9 +129,9 @@ export function registerNoteTools(
     'Copy notes from one beat range to another with optional transposition. Great for repeating patterns across sections.',
     {
       trackId: z.string().describe('Source track ID'),
-      sourceStart: z.number().positive().describe('Start beat of source range (inclusive)'),
-      sourceEnd: z.number().positive().describe('End beat of source range (exclusive)'),
-      targetStart: z.number().positive().describe('Start beat of target range'),
+      sourceStart: z.number().positive().max(MAX_BEAT).describe('Start beat of source range (inclusive)'),
+      sourceEnd: z.number().positive().max(MAX_BEAT).describe('End beat of source range (exclusive)'),
+      targetStart: z.number().positive().max(MAX_BEAT).describe('Start beat of target range'),
       transpose: z.number().int().min(-48).max(48).optional().describe('Semitones to transpose (default 0)'),
       targetTrackId: z.string().optional().describe('Target track ID (default: same track)'),
     },
@@ -204,10 +205,10 @@ export function registerNoteTools(
           ]).describe('Chord quality'),
         }),
       ]).describe('Chord as Roman numeral or {root, quality}'),
-      startBeat: z.number().positive().describe('Start beat (1-based)'),
-      beats: z.number().positive().describe('Total duration in beats for the arpeggio'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+      beats: z.number().positive().max(MAX_DURATION).describe('Total duration in beats for the arpeggio'),
       pattern: z.enum(['up', 'down', 'updown', 'random']).describe('Arpeggio pattern'),
-      noteDuration: z.number().positive().optional().describe('Duration of each arp note in beats (default 0.25)'),
+      noteDuration: z.number().positive().max(MAX_DURATION).optional().describe('Duration of each arp note in beats (default 0.25)'),
       octave: z.number().int().min(0).max(9).optional().describe('Base octave (default 4)'),
       velocity: z.number().int().min(0).max(127).optional().describe('Velocity (default 80)'),
       octaveSpan: z.number().int().min(1).max(4).optional().describe('Number of octaves to span (default 1)'),

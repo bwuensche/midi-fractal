@@ -24,6 +24,7 @@ import {
 } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_DURATION, MAX_STRING, MAX_ARRAY } from './validation-constants.js';
 
 const chordSchema = z.union([
   z.string().describe('Roman numeral (I, ii, IV, V, vi, etc.)'),
@@ -70,39 +71,39 @@ export function registerBlueprintTools(
     'set_blueprint',
     'Create the compositional blueprint — the master plan for the entire song. Auto-generates sections from arrangement directives + energy curve. Call this BEFORE writing any notes.',
     {
-      description: z.string().describe('Brief description of the composition'),
-      genre: z.string().describe('Genre (e.g. "ambient", "jazz", "electronic")'),
-      mood: z.string().describe('Mood (e.g. "contemplative", "energetic", "dark")'),
+      description: z.string().max(MAX_STRING).describe('Brief description of the composition'),
+      genre: z.string().max(MAX_STRING).describe('Genre (e.g. "ambient", "jazz", "electronic")'),
+      mood: z.string().max(MAX_STRING).describe('Mood (e.g. "contemplative", "energetic", "dark")'),
       harmonicRhythm: z.array(z.object({
         chord: chordSchema.describe('Chord as Roman numeral or {root, quality}'),
-        startBeat: z.number().positive().describe('Start beat (1-based)'),
-        duration: z.number().positive().describe('Duration in beats'),
-      })).describe('Harmonic rhythm — the chord progression over time'),
+        startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based)'),
+        duration: z.number().positive().max(MAX_DURATION).describe('Duration in beats'),
+      })).max(MAX_ARRAY).describe('Harmonic rhythm — the chord progression over time'),
       energyCurve: z.array(z.object({
-        beat: z.number().positive().describe('Beat position'),
+        beat: z.number().positive().max(MAX_BEAT).describe('Beat position'),
         energy: z.number().min(0).max(1).describe('Energy level 0.0-1.0'),
         curve: interpolationEnum.describe('Interpolation mode to this point'),
-      })).describe('Energy arc — controls dynamics, post-processing, and automation'),
+      })).max(MAX_ARRAY).describe('Energy arc — controls dynamics, post-processing, and automation'),
       motifs: z.array(z.object({
-        id: z.string().describe('Unique motif ID'),
-        name: z.string().describe('Motif name (e.g. "main-theme")'),
-        intervals: z.array(z.number()).describe('Semitone intervals from root, e.g. [0, 2, 4, 7]'),
-        rhythm: z.array(z.number().positive()).describe('Durations in beats, e.g. [0.5, 0.5, 1, 1]'),
-        character: z.string().describe('Role: "main-theme", "counter-melody", "riff", "hook", "fill"'),
-      })).describe('Musical motifs — reusable melodic fragments'),
+        id: z.string().max(MAX_STRING).describe('Unique motif ID'),
+        name: z.string().max(MAX_STRING).describe('Motif name (e.g. "main-theme")'),
+        intervals: z.array(z.number()).max(MAX_ARRAY).describe('Semitone intervals from root, e.g. [0, 2, 4, 7]'),
+        rhythm: z.array(z.number().positive()).max(MAX_ARRAY).describe('Durations in beats, e.g. [0.5, 0.5, 1, 1]'),
+        character: z.string().max(MAX_STRING).describe('Role: "main-theme", "counter-melody", "riff", "hook", "fill"'),
+      })).max(MAX_ARRAY).describe('Musical motifs — reusable melodic fragments'),
       arrangement: z.array(z.object({
-        startBeat: z.number().positive().describe('Start beat'),
-        endBeat: z.number().positive().describe('End beat (exclusive)'),
+        startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat'),
+        endBeat: z.number().positive().max(MAX_BEAT).describe('End beat (exclusive)'),
         instruments: z.array(instrumentTypeEnum).describe('Active instruments in this section'),
         density: z.enum(['sparse', 'moderate', 'dense', 'tutti']).describe('Arrangement density'),
         dynamic: z.enum(['pp', 'p', 'mp', 'mf', 'f', 'ff']).describe('Dynamic marking'),
-      })).describe('Arrangement directives — who plays when and how'),
+      })).max(MAX_ARRAY).describe('Arrangement directives — who plays when and how'),
       visualNarrative: z.array(z.object({
-        startBeat: z.number().positive().describe('Start beat'),
-        endBeat: z.number().positive().describe('End beat (exclusive)'),
+        startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat'),
+        endBeat: z.number().positive().max(MAX_BEAT).describe('End beat (exclusive)'),
         mode: visualModeEnum.optional().describe('Visualization mode override'),
-        theme: z.string().optional().describe('Visual theme ID override'),
-      })).describe('Visual narrative — mode and theme changes over time'),
+        theme: z.string().max(MAX_STRING).optional().describe('Visual theme ID override'),
+      })).max(MAX_ARRAY).describe('Visual narrative — mode and theme changes over time'),
     },
     async (args) => {
       const blueprint: CompositionBlueprint = {
@@ -162,8 +163,8 @@ export function registerBlueprintTools(
     'get_harmonic_context',
     'Get the harmonic context for a beat range — chords, scale pitches, motifs, density, dynamic, and energy level. Essential for writing harmonically coherent parts.',
     {
-      startBeat: z.number().positive().describe('Start of beat range (inclusive)'),
-      endBeat: z.number().positive().describe('End of beat range (exclusive)'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start of beat range (inclusive)'),
+      endBeat: z.number().positive().max(MAX_BEAT).describe('End of beat range (exclusive)'),
     },
     async (args: { startBeat: number; endBeat: number }) => {
       const context = state.getHarmonicContext(args.startBeat, args.endBeat);
@@ -180,8 +181,8 @@ export function registerBlueprintTools(
     'Generate notes from a blueprint motif with classical variation techniques. Velocity auto-scales by the energy curve.',
     {
       trackId: z.string().describe('Target track ID'),
-      motifId: z.string().describe('Motif ID from the blueprint'),
-      startBeat: z.number().positive().describe('Start beat for the motif (1-based)'),
+      motifId: z.string().max(MAX_STRING).describe('Motif ID from the blueprint'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat for the motif (1-based)'),
       rootPitch: z.number().int().min(0).max(127).describe('Root MIDI pitch for the motif'),
       variation: z.enum(['exact', 'augmented', 'diminished', 'retrograde', 'inverted'])
         .optional().describe('Variation technique (default: exact)'),
@@ -259,9 +260,9 @@ export function registerBlueprintTools(
     'Auto-generate automation by sampling the energy curve. Maps energy to parameter-appropriate ranges. Solves the problem of nobody using automation manually.',
     {
       trackId: z.string().describe('Track ID (use "global" for tempo)'),
-      startBeat: z.number().positive().describe('Start beat'),
-      endBeat: z.number().positive().describe('End beat'),
-      params: z.array(automatableParamEnum).describe('Parameters to automate'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat'),
+      endBeat: z.number().positive().max(MAX_BEAT).describe('End beat'),
+      params: z.array(automatableParamEnum).max(MAX_ARRAY).describe('Parameters to automate'),
       intensity: z.number().min(0).max(1).optional()
         .describe('How dramatic the automation (0=subtle, 1=full range). Default 0.7'),
     },
@@ -351,8 +352,8 @@ export function registerBlueprintTools(
     'add_phrase',
     'Add a phrase with emotional intent to the composition blueprint. Phrases guide melody generation with specific emotional character.',
     {
-      startBeat: z.number().positive(),
-      endBeat: z.number().positive(),
+      startBeat: z.number().positive().max(MAX_BEAT),
+      endBeat: z.number().positive().max(MAX_BEAT),
       intent: z.enum(['yearning', 'triumphant', 'melancholy', 'playful', 'mysterious', 'resolving', 'building', 'serene', 'urgent', 'contemplative']),
       tensionArc: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
       targetResolution: z.number().int().min(0).max(127).optional(),

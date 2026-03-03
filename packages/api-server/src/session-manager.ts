@@ -185,6 +185,11 @@ export class SessionManager {
   // ── Create Session ───────────────────────────────────────────
 
   private handleCreateSession(ws: WebSocket, name: string, composition: any): void {
+    if (name.length > 50) {
+      this.send(ws, { type: 'error', message: 'Name must be 50 characters or fewer' });
+      return;
+    }
+
     // Check if this ws is already in a session
     const existingPid = this.wsToParticipant.get(ws);
     if (existingPid && this.participantToSession.has(existingPid)) {
@@ -230,6 +235,11 @@ export class SessionManager {
   // ── Join Session ─────────────────────────────────────────────
 
   private handleJoinSession(ws: WebSocket, sessionId: string, name: string): void {
+    if (name.length > 50) {
+      this.send(ws, { type: 'error', message: 'Name must be 50 characters or fewer' });
+      return;
+    }
+
     const existingPid = this.wsToParticipant.get(ws);
     if (existingPid && this.participantToSession.has(existingPid)) {
       this.send(ws, { type: 'error', message: 'Already in a session. Leave first.' });

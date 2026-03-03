@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { SectionType, VisualizationType, VisualTransitionType } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
+import { MAX_BEAT, MAX_STRING } from './validation-constants.js';
 
 const sectionTypeEnum = z.enum([
   'intro', 'verse', 'chorus', 'bridge',
@@ -29,10 +30,10 @@ export function registerSectionTools(
     'add_section',
     'Add a song section with optional visual mode, theme, and transition overrides. Sections define the structure of the composition and can automatically switch visuals at section boundaries.',
     {
-      name: z.string().describe('Display name for the section (e.g. "Verse 1", "Big Drop")'),
+      name: z.string().max(MAX_STRING).describe('Display name for the section (e.g. "Verse 1", "Big Drop")'),
       type: sectionTypeEnum.describe('Section type'),
-      startBeat: z.number().positive().describe('Start beat (1-based, inclusive)'),
-      endBeat: z.number().positive().describe('End beat (exclusive)'),
+      startBeat: z.number().positive().max(MAX_BEAT).describe('Start beat (1-based, inclusive)'),
+      endBeat: z.number().positive().max(MAX_BEAT).describe('End beat (exclusive)'),
       energyLevel: z.number().min(0).max(1).describe('Energy level 0.0-1.0 (drives post-processing intensity)'),
       visualMode: visualModeEnum.optional().describe('Override visualization mode for this section'),
       visualTheme: z.string().optional().describe('Override visual theme ID for this section'),
@@ -97,7 +98,7 @@ export function registerSectionTools(
     'get_section_at_beat',
     'Get the section active at a given beat position',
     {
-      beat: z.number().positive().describe('Beat position to query'),
+      beat: z.number().positive().max(MAX_BEAT).describe('Beat position to query'),
     },
     async (args: { beat: number }) => {
       const section = state.getSectionAtBeat(args.beat);

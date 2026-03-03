@@ -12,17 +12,24 @@ export class Router {
   private current: Route = 'viewer';
   private listener: RouteChangeCallback | null = null;
   private queryParams: QueryParams;
+  private boundHashChangeHandler: () => void;
 
   constructor() {
     this.queryParams = Router.parseQueryParams();
     this.current = this.parseHash();
-    window.addEventListener('hashchange', () => {
+    this.boundHashChangeHandler = () => {
       const route = this.parseHash();
       if (route !== this.current) {
         this.current = route;
         this.listener?.(route);
       }
-    });
+    };
+    window.addEventListener('hashchange', this.boundHashChangeHandler);
+  }
+
+  destroy(): void {
+    window.removeEventListener('hashchange', this.boundHashChangeHandler);
+    this.listener = null;
   }
 
   static parseQueryParams(): QueryParams {

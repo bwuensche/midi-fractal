@@ -78,8 +78,9 @@ describe('StateManager.onStateUpdate single-callback slot (structural)', () => {
     expect(onStateBody![1]).not.toContain('.push(');
   });
 
-  it('dispatch uses optional chaining (not forEach)', () => {
-    expect(stateSrc).toContain('this.stateCallback?.(msg.composition)');
+  it('dispatch uses safeInvoke for stateCallback (not forEach)', () => {
+    // The reliability hardening wraps stateCallback in safeInvoke for exception isolation
+    expect(stateSrc).toContain('this.safeInvoke(this.stateCallback');
     expect(stateSrc).not.toContain('this.stateListeners.forEach');
   });
 
