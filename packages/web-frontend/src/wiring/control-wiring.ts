@@ -444,7 +444,7 @@ export function wireControls(ctx: AppContext): () => void {
   }
 
   // Touch gestures for mobile
-  new GestureManager(canvas, {
+  const gestures = new GestureManager(canvas, {
     onPinchZoom(delta) {
       mapper.adjustZoom(delta);
       if (!playback.playing) ctx.renderIdleFrame();
@@ -483,5 +483,6 @@ export function wireControls(ctx: AppContext): () => void {
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointerleave', onPointerLeave);
+    gestures.destroy();
   };
 }

@@ -387,6 +387,7 @@ export interface Composition {
   visuals?: AgentVisuals;
   automation?: AutomationLane[];
   visualizationMode?: VisualizationType;
+  theme?: string;
   sections?: Section[];
   blueprint?: CompositionBlueprint;
   cameraPath?: CameraPath;

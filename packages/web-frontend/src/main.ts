@@ -204,6 +204,11 @@ function main() {
     wireRoutes(ctx),
   ];
 
+  // Invoke cleanup functions on page unload
+  window.addEventListener('beforeunload', () => {
+    for (const fn of ctx.cleanupFns) fn();
+  });
+
   // Initial still frame
   renderIdleFrame();
 }

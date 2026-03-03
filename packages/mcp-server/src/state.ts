@@ -59,6 +59,7 @@ export class CompositionState extends EventEmitter {
   private composition: Composition;
   private currentTheme: string = 'auto';
   private visualizationMode: VisualizationType = 'julia';
+  private compositionListCache: SavedCompositionInfo[] | null = null;
 
   constructor() {
     super();
@@ -295,6 +296,7 @@ export class CompositionState extends EventEmitter {
     const tmpPath = filePath + '.tmp';
     writeFileSync(tmpPath, JSON.stringify(this.composition, null, 2));
     renameSync(tmpPath, filePath);
+    this.invalidateCompositionListCache();
     this.logAction('save_composition', `Saved composition as "${name}"`);
     this.emitChange();
   }
@@ -307,7 +309,8 @@ export class CompositionState extends EventEmitter {
     this.composition = JSON.parse(data) as Composition;
     this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
     this.visualizationMode = this.composition.visualizationMode ?? 'julia';
-    this.currentTheme = (this.composition as any).theme ?? 'auto';
+    this.currentTheme = this.composition.theme ?? 'auto';
+    this.invalidateCompositionListCache();
     if (this.composition.blueprint) this.emit('blueprint_change', this.composition.blueprint);
     if (this.composition.cameraPath) this.emit('camera_path_change', this.composition.cameraPath);
     if (this.composition.layerSetup) this.emit('layer_setup_change', this.composition.layerSetup);
@@ -321,15 +324,21 @@ export class CompositionState extends EventEmitter {
     const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
     try {
       unlinkSync(filePath);
+      this.invalidateCompositionListCache();
     } catch (err) {
       throw new Error(`Failed to delete composition "${name}": ${(err as Error).message}`);
     }
   }
 
+  private invalidateCompositionListCache(): void {
+    this.compositionListCache = null;
+  }
+
   listCompositions(): SavedCompositionInfo[] {
+    if (this.compositionListCache) return this.compositionListCache;
     try {
       const files = readdirSync(COMPOSITIONS_DIR);
-      return files
+      this.compositionListCache = files
         .filter(f => f.endsWith('.json'))
         .map(f => {
           const data = readFileSync(join(COMPOSITIONS_DIR, f), 'utf-8');
@@ -342,6 +351,7 @@ export class CompositionState extends EventEmitter {
             trackCount: comp.tracks.length,
           };
         });
+      return this.compositionListCache;
     } catch {
       return [];
     }
@@ -506,7 +516,7 @@ export class CompositionState extends EventEmitter {
 
   setTheme(themeId: string): void {
     this.currentTheme = themeId;
-    (this.composition as any).theme = themeId;
+    this.composition.theme = themeId;
     this.logAction('set_theme', `Set visual theme to "${themeId}"`);
     this.saveToDisk();
     this.emit('theme_change', themeId);

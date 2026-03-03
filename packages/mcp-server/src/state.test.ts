@@ -17,11 +17,13 @@ vi.stubGlobal('crypto', {
   randomUUID: () => `test-uuid-${++uuidCounter}`,
 });
 
-import { writeFileSync, readFileSync, renameSync, existsSync } from 'fs';
+import { writeFileSync, readFileSync, renameSync, existsSync, readdirSync, unlinkSync } from 'fs';
 const mockWriteFileSync = vi.mocked(writeFileSync);
 const mockReadFileSync = vi.mocked(readFileSync);
 const mockRenameSync = vi.mocked(renameSync);
 const mockExistsSync = vi.mocked(existsSync);
+const mockReaddirSync = vi.mocked(readdirSync);
+const mockUnlinkSync = vi.mocked(unlinkSync);
 
 const { CompositionState } = await import('./state.js');
 
@@ -631,5 +633,141 @@ describe('loadFromDisk recovery', () => {
     const state = new CompositionState();
     expect(state.getComposition().metadata.title).toBe('Valid');
     expect(state.getComposition().tracks).toHaveLength(1);
+  });
+});
+
+// ── Theme Type Safety ─────────────────────────────────────────
+
+describe('Theme type safety', () => {
+  it('setTheme stores theme on composition.theme (not as any)', () => {
+    const state = new CompositionState();
+    state.setTheme('neon-electric');
+    expect(state.getTheme()).toBe('neon-electric');
+    expect(state.getComposition().theme).toBe('neon-electric');
+  });
+
+  it('getTheme defaults to auto', () => {
+    const state = new CompositionState();
+    expect(state.getTheme()).toBe('auto');
+  });
+
+  it('loadComposition reads theme from composition.theme', () => {
+    const compData = {
+      metadata: { title: 'Themed', tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+      tracks: [],
+      history: [],
+      theme: 'warm-jazz',
+    };
+    const state = new CompositionState();
+    mockReadFileSync.mockReturnValue(JSON.stringify(compData));
+    state.loadComposition('themed');
+    expect(state.getTheme()).toBe('warm-jazz');
+  });
+
+  it('loadComposition defaults theme to auto when missing', () => {
+    const compData = {
+      metadata: { title: 'NoTheme', tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+      tracks: [],
+      history: [],
+    };
+    const state = new CompositionState();
+    mockReadFileSync.mockReturnValue(JSON.stringify(compData));
+    state.loadComposition('notheme');
+    expect(state.getTheme()).toBe('auto');
+  });
+});
+
+// ── listCompositions Cache ─────────────────────────────────────
+
+describe('listCompositions cache', () => {
+  function makeCompJSON(title: string) {
+    return JSON.stringify({
+      metadata: { title, tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+      tracks: [{ id: 't1', name: 'P', instrument: 'piano', notes: [], muted: false, volume: 0.8 }],
+      history: [],
+    });
+  }
+
+  it('returns cached result on second call without re-reading files', () => {
+    const state = new CompositionState();
+    mockReaddirSync.mockReturnValue(['song.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('Song'));
+
+    const first = state.listCompositions();
+    expect(first).toHaveLength(1);
+    expect(first[0].title).toBe('Song');
+
+    // Clear call counts, second call should use cache
+    mockReaddirSync.mockClear();
+    mockReadFileSync.mockImplementation(() => { throw new Error('ENOENT'); });
+
+    const second = state.listCompositions();
+    expect(second).toHaveLength(1);
+    expect(second[0].title).toBe('Song');
+    // readdirSync should NOT have been called again
+    expect(mockReaddirSync).not.toHaveBeenCalled();
+  });
+
+  it('invalidates cache after saveComposition', () => {
+    const state = new CompositionState();
+    mockReaddirSync.mockReturnValue(['a.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('A'));
+
+    state.listCompositions(); // populate cache
+
+    state.saveComposition('b');
+
+    // After save, cache should be invalidated — next call reads files again
+    mockReaddirSync.mockReturnValue(['a.json', 'b.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('B'));
+
+    const result = state.listCompositions();
+    expect(result).toHaveLength(2);
+    expect(mockReaddirSync).toHaveBeenCalled();
+  });
+
+  it('invalidates cache after deleteComposition', () => {
+    const state = new CompositionState();
+    mockReaddirSync.mockReturnValue(['a.json', 'b.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('A'));
+
+    state.listCompositions(); // populate cache
+
+    state.deleteComposition('a');
+
+    // After delete, cache should be invalidated
+    mockReaddirSync.mockReturnValue(['b.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('B'));
+
+    const result = state.listCompositions();
+    expect(result).toHaveLength(1);
+    expect(mockReaddirSync).toHaveBeenCalled();
+  });
+
+  it('invalidates cache after loadComposition', () => {
+    const state = new CompositionState();
+    mockReaddirSync.mockReturnValue(['a.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('A'));
+
+    state.listCompositions(); // populate cache
+
+    // loadComposition reads a file, then invalidates cache
+    const loadData = makeCompJSON('Loaded');
+    mockReadFileSync.mockReturnValue(loadData);
+    state.loadComposition('a');
+
+    // Clear counts to verify next listCompositions re-reads
+    mockReaddirSync.mockClear();
+    mockReaddirSync.mockReturnValue(['a.json'] as any);
+    mockReadFileSync.mockReturnValue(makeCompJSON('A'));
+
+    state.listCompositions();
+    expect(mockReaddirSync).toHaveBeenCalled();
+  });
+
+  it('returns empty array when compositions dir does not exist', () => {
+    const state = new CompositionState();
+    mockReaddirSync.mockImplementation(() => { throw new Error('ENOENT'); });
+    expect(state.listCompositions()).toEqual([]);
   });
 });

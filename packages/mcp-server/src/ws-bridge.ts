@@ -20,7 +20,7 @@ export class WebSocketBridge {
 
   constructor(state: CompositionState) {
     this.state = state;
-    this.wss = new WebSocketServer({ port: WS_PORT });
+    this.wss = new WebSocketServer({ port: WS_PORT, maxPayload: 10 * 1024 * 1024 });
 
     this.wss.on('connection', (ws) => {
       // Send full state to newly connected client

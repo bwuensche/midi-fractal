@@ -68,6 +68,44 @@ const PARTICIPANT_COLORS = [
 const MAX_PARTICIPANTS = 4;
 const CURSOR_THROTTLE_MS = 100; // 10Hz max
 
+// ── Message Validation ───────────────────────────────────────
+
+function validateMessage(data: unknown): JamClientMessage | null {
+  if (!data || typeof data !== 'object' || !('type' in data)) return null;
+  const msg = data as Record<string, unknown>;
+  switch (msg.type) {
+    case 'create_session':
+      if (typeof msg.name !== 'string' || !msg.composition) return null;
+      return msg as unknown as JamClientMessage;
+    case 'join_session':
+      if (typeof msg.sessionId !== 'string' || typeof msg.name !== 'string') return null;
+      return msg as unknown as JamClientMessage;
+    case 'lock_track':
+    case 'unlock_track':
+      if (typeof msg.trackId !== 'string') return null;
+      return msg as unknown as JamClientMessage;
+    case 'edit_track':
+      if (typeof msg.trackId !== 'string' || !msg.changes) return null;
+      return msg as unknown as JamClientMessage;
+    case 'cursor_update':
+      if (typeof msg.beat !== 'number') return null;
+      return msg as unknown as JamClientMessage;
+    case 'chat_message':
+      if (typeof msg.text !== 'string') return null;
+      return msg as unknown as JamClientMessage;
+    case 'transport_command':
+      if (!['play', 'pause', 'stop'].includes(msg.command as string)) return null;
+      return msg as unknown as JamClientMessage;
+    case 'leave_session':
+      return msg as unknown as JamClientMessage;
+    default:
+      return null;
+  }
+}
+
+// Export for testing
+export { validateMessage };
+
 // ── Session Manager ──────────────────────────────────────────
 
 export class SessionManager {
@@ -80,15 +118,21 @@ export class SessionManager {
     const wss = new WebSocketServer({
       server: httpServer,
       path: '/ws/jam',
+      maxPayload: 1 * 1024 * 1024,
     });
 
     wss.on('connection', (ws: WebSocket, _req: IncomingMessage) => {
       ws.on('message', (raw) => {
         try {
-          const message = JSON.parse(String(raw)) as JamClientMessage;
+          const parsed = JSON.parse(String(raw));
+          const message = validateMessage(parsed);
+          if (!message) {
+            this.send(ws, { type: 'error', message: 'Invalid message format' });
+            return;
+          }
           this.handleMessage(ws, message);
-        } catch (err) {
-          this.send(ws, { type: 'error', message: 'Invalid message format' });
+        } catch {
+          this.send(ws, { type: 'error', message: 'Invalid JSON' });
         }
       });
 
