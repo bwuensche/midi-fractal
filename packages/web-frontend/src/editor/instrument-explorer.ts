@@ -12,6 +12,7 @@ import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
 import type { InstrumentMeta } from '../data/instrument-metadata';
 import { createInstrument, isDrumKit } from '../audio/instruments';
 import { attachSliderFill } from '../ui/slider-fill';
+import { createHelpIcon } from './editor-styles';
 
 // ── Types ──────────────────────────────────────────────────
 
@@ -67,6 +68,9 @@ const ROLES: Record<TrackRole, { label: string; icon: string; description: strin
   fill: { label: 'Fill', icon: '\u2601', description: 'Atmosphere & texture' },
 };
 
+const RECENT_KEY = 'midi-fractal-recent-instruments';
+const MAX_RECENT = 8;
+
 // ── Pure helpers ───────────────────────────────────────────
 
 export function filterInstruments(query: string): InstrumentType[] {
@@ -77,40 +81,82 @@ export function filterInstruments(query: string): InstrumentType[] {
     return inst.includes(q)
       || meta.name.toLowerCase().includes(q)
       || meta.description.toLowerCase().includes(q)
-      || meta.category.includes(q);
+      || meta.category.includes(q)
+      || meta.genres.some(g => g.includes(q))
+      || meta.moods.some(m => m.includes(q));
   });
 }
 
 export function suggestInstruments(composition: Composition): InstrumentType[] {
   const usedCategories = new Set<Category>();
+  const usedInstruments = new Set(composition.tracks.map(t => t.instrument));
   for (const track of composition.tracks) {
     const meta = INSTRUMENT_METADATA[track.instrument];
     if (meta) usedCategories.add(meta.category);
   }
 
-  const suggestions: InstrumentType[] = [];
-  // Suggest instruments from categories that have no tracks
-  const priority: Category[] = ['percussion', 'bass', 'keys', 'strings', 'synth', 'wind', 'vocal', 'world', 'nature'];
-  for (const cat of priority) {
-    if (usedCategories.has(cat)) continue;
-    const catInstruments = ALL_INSTRUMENTS.filter(i => INSTRUMENT_METADATA[i].category === cat);
-    if (catInstruments.length > 0) {
-      suggestions.push(catInstruments[Math.floor(Math.random() * catInstruments.length)]);
-    }
-    if (suggestions.length >= 4) break;
+  // Score instruments by relevance to the composition's genre
+  const genre = composition.blueprint?.genre || '';
+  const scoredInstruments: { inst: InstrumentType; score: number }[] = [];
+
+  for (const inst of ALL_INSTRUMENTS) {
+    if (usedInstruments.has(inst)) continue;
+    const meta = INSTRUMENT_METADATA[inst];
+    let score = 0;
+
+    // Bonus for being in an unused category
+    if (!usedCategories.has(meta.category)) score += 10;
+
+    // Bonus for matching the composition's genre
+    if (genre && meta.genres.some(g => g.includes(genre.toLowerCase()))) score += 5;
+
+    // Small bonus for popular instruments
+    const popular: InstrumentType[] = ['piano', 'drums', 'bass', 'strings', 'synth', 'pad', 'guitar', 'flute'];
+    if (popular.includes(inst)) score += 2;
+
+    // Tiebreak by position in ALL_INSTRUMENTS (deterministic)
+    score += (ALL_INSTRUMENTS.length - ALL_INSTRUMENTS.indexOf(inst)) / 100;
+
+    scoredInstruments.push({ inst, score });
   }
 
-  // If we have fewer than 3, fill with popular instruments not yet used
-  const usedInstruments = new Set(composition.tracks.map(t => t.instrument));
-  const popular: InstrumentType[] = ['piano', 'drums', 'bass', 'strings', 'synth', 'pad', 'guitar', 'flute'];
-  for (const inst of popular) {
-    if (suggestions.length >= 4) break;
-    if (!usedInstruments.has(inst) && !suggestions.includes(inst)) {
-      suggestions.push(inst);
+  scoredInstruments.sort((a, b) => b.score - a.score);
+  return scoredInstruments.slice(0, 4).map(s => s.inst);
+}
+
+// ── Particle shape SVG icons ──────────────────────────────
+
+function particleShapeIcon(shape: InstrumentMeta['particleShape'], color: string): string {
+  const s = 14;
+  const half = s / 2;
+  switch (shape) {
+    case 'diamond':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><rect x="${half}" y="1" width="${half - 1}" height="${half - 1}" transform="rotate(45 ${half} ${half})" fill="${color}" opacity="0.7"/></svg>`;
+    case 'circle':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${half}" cy="${half}" r="${half - 2}" fill="${color}" opacity="0.7"/></svg>`;
+    case 'burst': {
+      const pts: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * 60 - 90) * Math.PI / 180;
+        const r = i % 2 === 0 ? half - 1 : half / 2.5;
+        pts.push(`${half + r * Math.cos(angle)},${half + r * Math.sin(angle)}`);
+      }
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><polygon points="${pts.join(' ')}" fill="${color}" opacity="0.7"/></svg>`;
+    }
+    case 'trail':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><ellipse cx="${half}" cy="${half}" rx="${half - 1}" ry="${half / 2.5}" fill="${color}" opacity="0.7"/></svg>`;
+    case 'cloud':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><ellipse cx="${half}" cy="${half}" rx="${half - 1}" ry="${half - 2}" fill="${color}" opacity="0.5"/><circle cx="${half - 2}" cy="${half + 1}" r="3" fill="${color}" opacity="0.4"/><circle cx="${half + 2}" cy="${half - 1}" r="3" fill="${color}" opacity="0.4"/></svg>`;
+    case 'star': {
+      const pts: string[] = [];
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * 36 - 90) * Math.PI / 180;
+        const r = i % 2 === 0 ? half - 1 : half / 2.5;
+        pts.push(`${half + r * Math.cos(angle)},${half + r * Math.sin(angle)}`);
+      }
+      return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><polygon points="${pts.join(' ')}" fill="${color}" opacity="0.7"/></svg>`;
     }
   }
-
-  return suggestions;
 }
 
 // ── Styles ─────────────────────────────────────────────────
@@ -235,6 +281,20 @@ function injectStyles(): void {
     .ie-search:focus { border-color: rgba(196, 164, 65, 0.35); }
 
     /* ── Category tabs ── */
+    .ie-categories-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .ie-categories-wrap::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 30px;
+      background: linear-gradient(to right, transparent, rgba(12, 10, 8, 0.98));
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .ie-categories-wrap.ie-scroll-end::after { opacity: 0; }
     .ie-categories {
       display: flex;
       gap: 4px;
@@ -343,6 +403,10 @@ function injectStyles(): void {
       transform: translateY(-1px);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
     }
+    .ie-card:focus-visible {
+      outline: 2px solid rgba(196, 164, 65, 0.5);
+      outline-offset: -2px;
+    }
     .ie-card.ie-focused {
       outline: 2px solid rgba(196, 164, 65, 0.5);
       outline-offset: -2px;
@@ -407,10 +471,9 @@ function injectStyles(): void {
       align-items: center;
       justify-content: space-between;
     }
-    .ie-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      opacity: 0.5;
+    .ie-shape-icon {
+      display: flex;
+      align-items: center;
     }
     .ie-preview-btn {
       background: rgba(196, 164, 65, 0.08);
@@ -494,6 +557,29 @@ function injectStyles(): void {
       box-shadow: 0 0 12px rgba(196, 164, 65, 0.15);
     }
 
+    /* ── Step containers (animated transitions) ── */
+    .ie-step-container {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .ie-step-container.ie-slide-out-left {
+      opacity: 0;
+      transform: translateX(-30px);
+      pointer-events: none;
+    }
+    .ie-step-container.ie-slide-out-right {
+      opacity: 0;
+      transform: translateX(30px);
+      pointer-events: none;
+    }
+    .ie-step-container.ie-slide-in {
+      opacity: 0;
+      transform: translateX(30px);
+    }
+    .ie-step-container.ie-slide-in-left {
+      opacity: 0;
+      transform: translateX(-30px);
+    }
+
     /* ── Step 2 ── */
     .ie-step2 {
       padding: 20px 24px;
@@ -541,7 +627,9 @@ function injectStyles(): void {
       color: rgba(196, 164, 65, 0.6);
       letter-spacing: 0.08em;
       margin-bottom: 6px;
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .ie-input {
       width: 100%;
@@ -613,6 +701,57 @@ function injectStyles(): void {
       color: rgba(255, 255, 255, 0.3);
       font-family: 'Cormorant Garamond', serif;
       font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .ie-empty-icon {
+      font-size: 24px;
+      opacity: 0.5;
+    }
+    .ie-empty-hint {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.2);
+    }
+    .ie-empty-suggestions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .ie-empty-suggestions button {
+      background: rgba(196, 164, 65, 0.08);
+      border: 1px solid rgba(196, 164, 65, 0.15);
+      border-radius: 12px;
+      padding: 3px 12px;
+      color: rgba(196, 164, 65, 0.65);
+      font-size: 11px;
+      font-family: 'Cormorant Garamond', serif;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ie-empty-suggestions button:hover {
+      background: rgba(196, 164, 65, 0.15);
+      color: rgba(196, 164, 65, 0.95);
+      border-color: rgba(196, 164, 65, 0.35);
+    }
+    .ie-empty-clear {
+      background: none;
+      border: 1px solid rgba(196, 164, 65, 0.12);
+      border-radius: 6px;
+      padding: 4px 14px;
+      color: rgba(196, 164, 65, 0.5);
+      font-size: 11px;
+      font-family: 'Cormorant Garamond', serif;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: all 0.15s;
+    }
+    .ie-empty-clear:hover {
+      border-color: rgba(196, 164, 65, 0.3);
+      color: rgba(196, 164, 65, 0.85);
     }
   `;
   document.head.appendChild(style);
@@ -644,6 +783,7 @@ export class InstrumentExplorer {
   private previewInstrument: { dispose: () => void } | null = null;
   private previewTimeout: ReturnType<typeof setTimeout> | null = null;
   private previewCallback: (() => void) | null = null;
+  private previewReverb: Tone.Reverb | null = null;
 
   // DOM refs
   private bodyEl: HTMLElement | null = null;
@@ -652,6 +792,7 @@ export class InstrumentExplorer {
   private nextBtn: HTMLButtonElement | null = null;
   private stepDots: HTMLElement[] = [];
   private titleEl: HTMLElement | null = null;
+  private searchInput: HTMLInputElement | null = null;
   private keyHandler: ((e: KeyboardEvent) => void) | null = null;
 
   /**
@@ -738,6 +879,7 @@ export class InstrumentExplorer {
     closeBtn.className = 'ie-close';
     closeBtn.innerHTML = '&#10005;';
     closeBtn.title = 'Close (Esc)';
+    closeBtn.setAttribute('aria-label', 'Close dialog');
     closeBtn.addEventListener('click', () => this.close(null));
     header.appendChild(closeBtn);
 
@@ -745,11 +887,13 @@ export class InstrumentExplorer {
 
     // Step 1 container
     this.step1El = document.createElement('div');
+    this.step1El.className = 'ie-step-container';
     this.buildStep1(this.step1El, composition);
     modal.appendChild(this.step1El);
 
     // Step 2 container (hidden initially)
     this.step2El = document.createElement('div');
+    this.step2El.className = 'ie-step-container';
     this.step2El.style.display = 'none';
     modal.appendChild(this.step2El);
 
@@ -757,8 +901,7 @@ export class InstrumentExplorer {
     document.body.appendChild(this.overlay);
 
     // Focus search
-    const searchInput = this.step1El.querySelector('.ie-search') as HTMLInputElement;
-    if (searchInput) setTimeout(() => searchInput.focus(), 100);
+    if (this.searchInput) setTimeout(() => this.searchInput!.focus(), 100);
 
     // Global keyboard handler
     this.keyHandler = (e: KeyboardEvent) => this.handleKey(e);
@@ -789,19 +932,20 @@ export class InstrumentExplorer {
     closeBtn.className = 'ie-close';
     closeBtn.innerHTML = '&#10005;';
     closeBtn.title = 'Close (Esc)';
+    closeBtn.setAttribute('aria-label', 'Close dialog');
     closeBtn.addEventListener('click', () => this.close(null));
     header.appendChild(closeBtn);
     modal.appendChild(header);
 
     this.step1El = document.createElement('div');
+    this.step1El.className = 'ie-step-container';
     this.buildStep1(this.step1El, null);
     modal.appendChild(this.step1El);
 
     this.overlay.appendChild(modal);
     document.body.appendChild(this.overlay);
 
-    const searchInput = this.step1El.querySelector('.ie-search') as HTMLInputElement;
-    if (searchInput) setTimeout(() => searchInput.focus(), 100);
+    if (this.searchInput) setTimeout(() => this.searchInput!.focus(), 100);
 
     this.keyHandler = (e: KeyboardEvent) => this.handleKey(e);
     document.addEventListener('keydown', this.keyHandler);
@@ -813,24 +957,31 @@ export class InstrumentExplorer {
     // Search bar
     const searchBar = document.createElement('div');
     searchBar.className = 'ie-search-bar';
-    const searchInput = document.createElement('input');
-    searchInput.className = 'ie-search';
-    searchInput.type = 'text';
-    searchInput.placeholder = 'Search instruments...';
-    searchInput.value = this.searchQuery;
-    searchInput.addEventListener('input', () => {
-      this.searchQuery = searchInput.value;
+    this.searchInput = document.createElement('input');
+    this.searchInput.className = 'ie-search';
+    this.searchInput.type = 'text';
+    this.searchInput.placeholder = 'Search instruments, genres, moods...';
+    this.searchInput.value = this.searchQuery;
+    this.searchInput.addEventListener('input', () => {
+      this.searchQuery = this.searchInput!.value;
       this.renderGrid();
     });
-    searchBar.appendChild(searchInput);
+    searchBar.appendChild(this.searchInput);
     container.appendChild(searchBar);
 
-    // Category tabs
+    // Category tabs with scroll indicator wrapper
+    const catWrap = document.createElement('div');
+    catWrap.className = 'ie-categories-wrap';
+
     const catBar = document.createElement('div');
     catBar.className = 'ie-categories';
+    catBar.setAttribute('role', 'tablist');
+    catBar.setAttribute('aria-label', 'Instrument categories');
 
     const allTab = document.createElement('button');
     allTab.className = 'ie-cat-tab' + (this.activeCategory === 'all' ? ' active' : '');
+    allTab.setAttribute('role', 'tab');
+    allTab.setAttribute('aria-selected', String(this.activeCategory === 'all'));
     allTab.innerHTML = `All<span class="ie-cat-count">${ALL_INSTRUMENTS.length}</span>`;
     allTab.addEventListener('click', () => {
       this.activeCategory = 'all';
@@ -844,6 +995,8 @@ export class InstrumentExplorer {
       if (count === 0) continue;
       const tab = document.createElement('button');
       tab.className = 'ie-cat-tab' + (this.activeCategory === cat ? ' active' : '');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(this.activeCategory === cat));
       tab.dataset.cat = cat;
       tab.innerHTML = `${CATEGORY_LABELS[cat]}<span class="ie-cat-count">${count}</span>`;
       tab.addEventListener('click', () => {
@@ -853,11 +1006,41 @@ export class InstrumentExplorer {
       });
       catBar.appendChild(tab);
     }
-    container.appendChild(catBar);
+
+    // Scroll indicator logic
+    const updateScrollFade = () => {
+      const atEnd = catBar.scrollLeft + catBar.clientWidth >= catBar.scrollWidth - 5;
+      catWrap.classList.toggle('ie-scroll-end', atEnd);
+    };
+    catBar.addEventListener('scroll', updateScrollFade);
+    // Check on next frame after layout
+    requestAnimationFrame(updateScrollFade);
+
+    catWrap.appendChild(catBar);
+    container.appendChild(catWrap);
 
     // Body
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'ie-body';
+
+    // Recently used row
+    const recentInstruments = this.getRecentInstruments();
+    if (recentInstruments.length > 0) {
+      const recentLabel = document.createElement('div');
+      recentLabel.className = 'ie-suggest-label';
+      recentLabel.textContent = 'Recently Used';
+      this.bodyEl.appendChild(recentLabel);
+
+      const recentRow = document.createElement('div');
+      recentRow.className = 'ie-suggest-row';
+      for (const inst of recentInstruments) {
+        const card = this.buildCard(inst, true);
+        card.style.flexShrink = '0';
+        card.style.width = '140px';
+        recentRow.appendChild(card);
+      }
+      this.bodyEl.appendChild(recentRow);
+    }
 
     // Suggestions row (only in add mode, only if composition has tracks)
     if (composition && composition.tracks.length > 0) {
@@ -893,7 +1076,7 @@ export class InstrumentExplorer {
     info.className = 'ie-footer-info';
     info.textContent = this.mode === 'change'
       ? 'Click to select, double-click to confirm'
-      : 'Click to select \u2022 Double-click to skip ahead';
+      : 'Click to select \u2022 Space to preview \u2022 Double-click to skip';
     footer.appendChild(info);
 
     const actions = document.createElement('div');
@@ -927,15 +1110,14 @@ export class InstrumentExplorer {
   private renderGrid(): void {
     if (!this.bodyEl) return;
 
-    // Remove old grid content (keep suggestions row)
-    const sugLabel = this.bodyEl.querySelector('.ie-suggest-label');
-    const sugRow = this.bodyEl.querySelector('.ie-suggest-row');
+    // Remove old grid content (keep suggestions and recently used rows)
+    const toKeep = new Set<Node>();
+    this.bodyEl.querySelectorAll('.ie-suggest-label, .ie-suggest-row').forEach(el => toKeep.add(el));
 
-    // Remove all children except suggestions
     const toRemove: Node[] = [];
     for (let i = 0; i < this.bodyEl.children.length; i++) {
       const child = this.bodyEl.children[i];
-      if (child !== sugLabel && child !== sugRow) {
+      if (!toKeep.has(child)) {
         toRemove.push(child);
       }
     }
@@ -957,7 +1139,49 @@ export class InstrumentExplorer {
     if (instruments.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'ie-empty';
-      empty.textContent = 'No instruments match your search';
+
+      const icon = document.createElement('div');
+      icon.className = 'ie-empty-icon';
+      icon.textContent = '\uD83D\uDD0D';
+      empty.appendChild(icon);
+
+      const msg = document.createElement('div');
+      msg.innerHTML = `No instruments match "<strong>${this.escapeHtml(this.searchQuery)}</strong>"`;
+      empty.appendChild(msg);
+
+      const hint = document.createElement('div');
+      hint.className = 'ie-empty-hint';
+      hint.textContent = 'Try searching by genre or mood';
+      empty.appendChild(hint);
+
+      const suggestions = document.createElement('div');
+      suggestions.className = 'ie-empty-suggestions';
+      for (const term of ['jazz', 'ambient', 'bright', 'warm', 'electronic', 'dreamy']) {
+        const pill = document.createElement('button');
+        pill.textContent = term;
+        pill.addEventListener('click', () => {
+          if (this.searchInput) {
+            this.searchInput.value = term;
+            this.searchQuery = term;
+            this.renderGrid();
+          }
+        });
+        suggestions.appendChild(pill);
+      }
+      empty.appendChild(suggestions);
+
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'ie-empty-clear';
+      clearBtn.textContent = 'Clear search';
+      clearBtn.addEventListener('click', () => {
+        if (this.searchInput) {
+          this.searchInput.value = '';
+          this.searchQuery = '';
+          this.renderGrid();
+        }
+      });
+      empty.appendChild(clearBtn);
+
       container.appendChild(empty);
       return;
     }
@@ -975,6 +1199,8 @@ export class InstrumentExplorer {
 
         const grid = document.createElement('div');
         grid.className = 'ie-grid';
+        grid.setAttribute('role', 'listbox');
+        grid.setAttribute('aria-label', `${CATEGORY_LABELS[cat]} instruments`);
         for (const inst of catInsts) {
           const card = this.buildCard(inst, false);
           grid.appendChild(card);
@@ -985,6 +1211,8 @@ export class InstrumentExplorer {
       // Flat grid for search results or single category
       const grid = document.createElement('div');
       grid.className = 'ie-grid';
+      grid.setAttribute('role', 'listbox');
+      grid.setAttribute('aria-label', 'Instruments');
       for (const inst of instruments) {
         const card = this.buildCard(inst, false);
         grid.appendChild(card);
@@ -998,6 +1226,10 @@ export class InstrumentExplorer {
     const card = document.createElement('div');
     card.className = 'ie-card' + (this.selectedInstrument === inst ? ' ie-selected' : '');
     card.dataset.instrument = inst;
+    card.setAttribute('role', 'option');
+    card.setAttribute('aria-selected', String(this.selectedInstrument === inst));
+    card.setAttribute('aria-label', `${meta.name} - ${CATEGORY_LABELS[meta.category]} - ${meta.description}`);
+    card.tabIndex = 0;
 
     // Selection dot
     const selDot = document.createElement('div');
@@ -1036,14 +1268,16 @@ export class InstrumentExplorer {
     const foot = document.createElement('div');
     foot.className = 'ie-card-foot';
 
-    const dot = document.createElement('div');
-    dot.className = 'ie-dot';
-    dot.style.background = meta.color;
-    foot.appendChild(dot);
+    // Particle shape icon instead of color dot
+    const shapeIcon = document.createElement('div');
+    shapeIcon.className = 'ie-shape-icon';
+    shapeIcon.innerHTML = particleShapeIcon(meta.particleShape, meta.color);
+    foot.appendChild(shapeIcon);
 
     const previewBtn = document.createElement('button');
     previewBtn.className = 'ie-preview-btn';
     previewBtn.textContent = 'Preview';
+    previewBtn.setAttribute('aria-pressed', 'false');
     previewBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.playPreview(inst, previewBtn);
@@ -1052,10 +1286,9 @@ export class InstrumentExplorer {
 
     card.appendChild(foot);
 
-    // Click to select
+    // Click to select only (no preview)
     card.addEventListener('click', () => {
       this.selectInstrument(inst);
-      this.playPreview(inst, previewBtn);
     });
 
     // Double-click to advance
@@ -1079,21 +1312,29 @@ export class InstrumentExplorer {
     // Deselect previous
     if (this.selectedInstrument) {
       const prev = this.cards.get(this.selectedInstrument);
-      if (prev) prev.classList.remove('ie-selected');
+      if (prev) {
+        prev.classList.remove('ie-selected');
+        prev.setAttribute('aria-selected', 'false');
+      }
     }
 
     this.selectedInstrument = inst;
     const card = this.cards.get(inst);
-    if (card) card.classList.add('ie-selected');
+    if (card) {
+      card.classList.add('ie-selected');
+      card.setAttribute('aria-selected', 'true');
+    }
 
-    // Also select in suggestion row
+    // Also select in suggestion/recent rows
     const allCards = this.overlay?.querySelectorAll('.ie-card') ?? [];
     allCards.forEach(c => {
       const el = c as HTMLDivElement;
       if (el.dataset.instrument === inst) {
         el.classList.add('ie-selected');
+        el.setAttribute('aria-selected', 'true');
       } else if (!this.cards.has(el.dataset.instrument as InstrumentType)) {
         el.classList.remove('ie-selected');
+        el.setAttribute('aria-selected', 'false');
       }
     });
 
@@ -1127,26 +1368,56 @@ export class InstrumentExplorer {
     if (!this.selectedInstrument || !this.step1El || !this.step2El) return;
 
     this.step = 2;
-    this.step1El.style.display = 'none';
-    this.step2El.style.display = '';
-    if (this.titleEl) this.titleEl.textContent = 'Configure Track';
-    this.stepDots[0]?.classList.remove('active');
-    this.stepDots[1]?.classList.add('active');
 
-    this.buildStep2Content(this.step2El);
+    // Animate step 1 out to left
+    this.step1El.classList.add('ie-slide-out-left');
+
+    setTimeout(() => {
+      this.step1El!.style.display = 'none';
+      this.step1El!.classList.remove('ie-slide-out-left');
+
+      // Prepare step 2 to slide in from right
+      this.step2El!.style.display = '';
+      this.step2El!.classList.add('ie-slide-in');
+
+      if (this.titleEl) this.titleEl.textContent = 'Configure Track';
+      this.stepDots[0]?.classList.remove('active');
+      this.stepDots[1]?.classList.add('active');
+
+      this.buildStep2Content(this.step2El!);
+
+      // Trigger animation on next frame
+      requestAnimationFrame(() => {
+        this.step2El!.classList.remove('ie-slide-in');
+      });
+    }, 250);
   }
 
   private goToStep1(): void {
     if (!this.step1El || !this.step2El) return;
     this.step = 1;
-    this.step2El.style.display = 'none';
-    this.step1El.style.display = '';
-    if (this.titleEl) this.titleEl.textContent = 'Choose an Instrument';
-    this.stepDots[1]?.classList.remove('active');
-    this.stepDots[0]?.classList.add('active');
 
-    const searchInput = this.step1El.querySelector('.ie-search') as HTMLInputElement;
-    if (searchInput) searchInput.focus();
+    // Animate step 2 out to right
+    this.step2El.classList.add('ie-slide-out-right');
+
+    setTimeout(() => {
+      this.step2El!.style.display = 'none';
+      this.step2El!.classList.remove('ie-slide-out-right');
+
+      // Prepare step 1 to slide in from left
+      this.step1El!.style.display = '';
+      this.step1El!.classList.add('ie-slide-in-left');
+
+      if (this.titleEl) this.titleEl.textContent = 'Choose an Instrument';
+      this.stepDots[1]?.classList.remove('active');
+      this.stepDots[0]?.classList.add('active');
+
+      requestAnimationFrame(() => {
+        this.step1El!.classList.remove('ie-slide-in-left');
+      });
+
+      if (this.searchInput) this.searchInput.focus();
+    }, 250);
   }
 
   private buildStep2Content(container: HTMLElement): void {
@@ -1166,13 +1437,11 @@ export class InstrumentExplorer {
     colorBlock.style.background = `linear-gradient(135deg, ${meta.color}cc, ${meta.color}88)`;
     colorBlock.style.borderRadius = '8px';
 
-    const dot = document.createElement('div');
-    dot.className = 'ie-dot';
-    dot.style.background = '#fff';
-    dot.style.opacity = '0.7';
-    dot.style.width = '12px';
-    dot.style.height = '12px';
-    colorBlock.appendChild(dot);
+    // Particle shape icon in step 2 color block
+    const s2ShapeIcon = document.createElement('div');
+    s2ShapeIcon.innerHTML = particleShapeIcon(meta.particleShape, '#fff');
+    s2ShapeIcon.style.opacity = '0.7';
+    colorBlock.appendChild(s2ShapeIcon);
     selected.appendChild(colorBlock);
 
     const info = document.createElement('div');
@@ -1189,6 +1458,7 @@ export class InstrumentExplorer {
     const s2Preview = document.createElement('button');
     s2Preview.className = 'ie-preview-btn ie-s2-preview';
     s2Preview.textContent = 'Preview';
+    s2Preview.setAttribute('aria-pressed', 'false');
     s2Preview.addEventListener('click', () => this.playPreview(inst, s2Preview));
     selected.appendChild(s2Preview);
 
@@ -1209,12 +1479,13 @@ export class InstrumentExplorer {
     nameField.appendChild(nameInput);
     step2.appendChild(nameField);
 
-    // Role selector
+    // Role selector with help icon
     const roleField = document.createElement('div');
     roleField.className = 'ie-field';
     const roleLabel = document.createElement('label');
     roleLabel.className = 'ie-label';
     roleLabel.textContent = 'Role';
+    roleLabel.appendChild(createHelpIcon('Melody = lead line, Beat = rhythm/bass, Fill = atmosphere & texture'));
     roleField.appendChild(roleLabel);
     const rolePills = document.createElement('div');
     rolePills.className = 'ie-pills';
@@ -1233,12 +1504,13 @@ export class InstrumentExplorer {
     roleField.appendChild(rolePills);
     step2.appendChild(roleField);
 
-    // Groove template
+    // Groove template with help icon
     const grooveField = document.createElement('div');
     grooveField.className = 'ie-field';
     const grooveLabel = document.createElement('label');
     grooveLabel.className = 'ie-label';
     grooveLabel.textContent = 'Groove';
+    grooveLabel.appendChild(createHelpIcon('Timing feel for generated notes. Swing delays offbeats, Funk adds syncopation.'));
     grooveField.appendChild(grooveLabel);
     const groovePills = document.createElement('div');
     groovePills.className = 'ie-pills';
@@ -1256,12 +1528,13 @@ export class InstrumentExplorer {
     grooveField.appendChild(groovePills);
     step2.appendChild(grooveField);
 
-    // Density slider
+    // Density slider with help icon
     const densityField = document.createElement('div');
     densityField.className = 'ie-field';
     const densityLabel = document.createElement('label');
     densityLabel.className = 'ie-label';
     densityLabel.textContent = 'Density';
+    densityLabel.appendChild(createHelpIcon('How many notes to generate. Sparse = minimal, Dense = busy.'));
     densityField.appendChild(densityLabel);
     const densityRow = document.createElement('div');
     densityRow.className = 'ie-density-row';
@@ -1324,6 +1597,7 @@ export class InstrumentExplorer {
 
   private finishBlank(): void {
     if (!this.selectedInstrument) return;
+    this.saveRecentInstrument(this.selectedInstrument);
     this.close({
       name: this.trackName || `${INSTRUMENT_METADATA[this.selectedInstrument].name} Track`,
       instrument: this.selectedInstrument,
@@ -1335,6 +1609,7 @@ export class InstrumentExplorer {
 
   private finishGenerate(): void {
     if (!this.selectedInstrument) return;
+    this.saveRecentInstrument(this.selectedInstrument);
     const notes = this.generateNotes();
     this.close({
       name: this.trackName || `${INSTRUMENT_METADATA[this.selectedInstrument].name} Track`,
@@ -1429,7 +1704,7 @@ export class InstrumentExplorer {
     return events;
   }
 
-  // ── Preview ──────────────────────────────────────────────
+  // ── Preview with effects ───────────────────────────────
 
   async playPreview(inst: InstrumentType, btn: HTMLButtonElement): Promise<void> {
     this.stopPreview();
@@ -1437,21 +1712,29 @@ export class InstrumentExplorer {
     const meta = INSTRUMENT_METADATA[inst];
     btn.classList.add('playing');
     btn.textContent = 'Playing';
+    btn.setAttribute('aria-pressed', 'true');
 
     // Store cleanup callback
     this.previewCallback = () => {
       btn.classList.remove('playing');
       btn.textContent = 'Preview';
+      btn.setAttribute('aria-pressed', 'false');
     };
 
     try {
       await Tone.start();
+
+      // Create a lightweight reverb for preview
+      const reverb = new Tone.Reverb({ decay: 1.5, wet: 0.3 });
+      reverb.toDestination();
+      this.previewReverb = reverb;
+
       const instrument = createInstrument(inst);
 
       if (isDrumKit(instrument)) {
-        instrument.membrane.toDestination();
-        instrument.noise.toDestination();
-        instrument.metal.toDestination();
+        instrument.membrane.connect(reverb);
+        instrument.noise.connect(reverb);
+        instrument.metal.connect(reverb);
         instrument.membrane.volume.value = -12;
         instrument.noise.volume.value = -15;
         instrument.metal.volume.value = -18;
@@ -1475,7 +1758,7 @@ export class InstrumentExplorer {
         this.previewTimeout = setTimeout(() => this.stopPreview(), 2000);
 
       } else if (instrument instanceof Tone.PluckSynth) {
-        instrument.toDestination();
+        instrument.connect(reverb);
         instrument.volume.value = -12;
         this.previewInstrument = instrument;
 
@@ -1491,7 +1774,7 @@ export class InstrumentExplorer {
         this.previewTimeout = setTimeout(() => this.stopPreview(), (total + 0.5) * 1000);
 
       } else if (instrument instanceof Tone.MonoSynth) {
-        instrument.toDestination();
+        instrument.connect(reverb);
         instrument.volume.value = -12;
         this.previewInstrument = instrument;
 
@@ -1510,7 +1793,7 @@ export class InstrumentExplorer {
       } else {
         // PolySynth
         const synth = instrument as Tone.PolySynth;
-        synth.toDestination();
+        synth.connect(reverb);
         synth.volume.value = -12;
         this.previewInstrument = synth;
 
@@ -1529,6 +1812,7 @@ export class InstrumentExplorer {
     } catch {
       btn.classList.remove('playing');
       btn.textContent = 'Preview';
+      btn.setAttribute('aria-pressed', 'false');
     }
   }
 
@@ -1540,6 +1824,10 @@ export class InstrumentExplorer {
     if (this.previewInstrument) {
       try { this.previewInstrument.dispose(); } catch { /* */ }
       this.previewInstrument = null;
+    }
+    if (this.previewReverb) {
+      try { this.previewReverb.dispose(); } catch { /* */ }
+      this.previewReverb = null;
     }
     if (this.previewCallback) {
       this.previewCallback();
@@ -1570,6 +1858,37 @@ export class InstrumentExplorer {
         } else {
           this.goToStep2();
         }
+      }
+      return;
+    }
+
+    // Spacebar to preview selected instrument (step 1 only, not when typing)
+    if (e.key === ' ' && this.step === 1) {
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      if (this.selectedInstrument) {
+        const card = this.cards.get(this.selectedInstrument);
+        const previewBtn = card?.querySelector('.ie-preview-btn') as HTMLButtonElement | null;
+        if (previewBtn) this.playPreview(this.selectedInstrument, previewBtn);
+      }
+      return;
+    }
+
+    // Focus trap: Tab/Shift+Tab wrapping
+    if (e.key === 'Tab' && this.overlay) {
+      const modal = this.overlay.querySelector('.ie-modal');
+      if (!modal) return;
+      const focusable = modal.querySelectorAll<HTMLElement>('button:not([disabled]), input, [tabindex="0"]');
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
       return;
     }
@@ -1623,7 +1942,38 @@ export class InstrumentExplorer {
       const isActive = (cat === 'all' && this.activeCategory === 'all')
         || cat === this.activeCategory;
       el.classList.toggle('active', isActive);
+      el.setAttribute('aria-selected', String(isActive));
     });
+  }
+
+  // ── Recently used ────────────────────────────────────────
+
+  private getRecentInstruments(): InstrumentType[] {
+    try {
+      const data = localStorage.getItem(RECENT_KEY);
+      if (!data) return [];
+      const arr = JSON.parse(data) as string[];
+      // Validate each entry is a real instrument
+      return arr.filter(inst => ALL_INSTRUMENTS.includes(inst as InstrumentType)).slice(0, MAX_RECENT) as InstrumentType[];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveRecentInstrument(inst: InstrumentType): void {
+    try {
+      const recent = this.getRecentInstruments().filter(i => i !== inst);
+      recent.unshift(inst);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, MAX_RECENT)));
+    } catch { /* localStorage unavailable */ }
+  }
+
+  // ── HTML escape helper ──────────────────────────────────
+
+  private escapeHtml(str: string): string {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
   }
 
   // ── Close ────────────────────────────────────────────────
@@ -1647,6 +1997,7 @@ export class InstrumentExplorer {
     this.step2El = null;
     this.nextBtn = null;
     this.titleEl = null;
+    this.searchInput = null;
 
     if (this.resolve) {
       this.resolve(result);

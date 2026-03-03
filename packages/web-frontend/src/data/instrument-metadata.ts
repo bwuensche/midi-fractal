@@ -8,6 +8,8 @@ export interface InstrumentMeta {
   particleShape: 'diamond' | 'circle' | 'burst' | 'trail' | 'cloud' | 'star';
   previewNotes: number[];
   previewDurations: number[];
+  genres: string[];
+  moods: string[];
 }
 
 export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
@@ -19,6 +21,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'diamond',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.3, 0.3, 0.3, 0.5, 0.3, 0.3],
+    genres: ['classical', 'jazz', 'pop', 'ambient', 'soul'],
+    moods: ['warm', 'elegant', 'contemplative', 'romantic'],
   },
   strings: {
     name: 'Strings',
@@ -28,6 +32,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'trail',
     previewNotes: [55, 59, 62, 67],
     previewDurations: [0.8, 0.8, 0.8, 1.2],
+    genres: ['classical', 'cinematic', 'ambient', 'pop'],
+    moods: ['lush', 'emotional', 'dramatic', 'sweeping'],
   },
   bass: {
     name: 'Bass',
@@ -37,6 +43,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [36, 36, 39, 41, 43],
     previewDurations: [0.4, 0.2, 0.3, 0.3, 0.5],
+    genres: ['electronic', 'funk', 'rock', 'pop', 'hip-hop'],
+    moods: ['punchy', 'driving', 'groovy', 'bold'],
   },
   synth: {
     name: 'Synth',
@@ -46,6 +54,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [60, 63, 67, 70, 72],
     previewDurations: [0.25, 0.25, 0.25, 0.25, 0.5],
+    genres: ['electronic', 'synthwave', 'pop', 'techno'],
+    moods: ['electric', 'futuristic', 'bright', 'edgy'],
   },
   drums: {
     name: 'Drums',
@@ -55,6 +65,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [36, 42, 38, 42, 36, 38],
     previewDurations: [0.2, 0.15, 0.2, 0.15, 0.2, 0.3],
+    genres: ['rock', 'electronic', 'hip-hop', 'jazz', 'funk'],
+    moods: ['energetic', 'driving', 'rhythmic', 'powerful'],
   },
   organ: {
     name: 'Organ',
@@ -64,6 +76,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [60, 64, 67, 72],
     previewDurations: [0.6, 0.6, 0.6, 1.0],
+    genres: ['gospel', 'jazz', 'blues', 'rock', 'classical'],
+    moods: ['warm', 'soulful', 'spiritual', 'rich'],
   },
   bells: {
     name: 'Bells',
@@ -73,6 +87,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [72, 76, 79, 84, 79],
     previewDurations: [0.4, 0.4, 0.4, 0.6, 0.4],
+    genres: ['ambient', 'new-age', 'classical', 'electronic'],
+    moods: ['sparkling', 'magical', 'bright', 'celestial'],
   },
   pluck: {
     name: 'Pluck',
@@ -82,6 +98,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [60, 64, 67, 60, 65, 69],
     previewDurations: [0.2, 0.2, 0.2, 0.2, 0.2, 0.3],
+    genres: ['electronic', 'pop', 'ambient', 'downtempo'],
+    moods: ['playful', 'crisp', 'percussive', 'light'],
   },
   pad: {
     name: 'Pad',
@@ -91,6 +109,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [48, 55, 60, 64],
     previewDurations: [1.0, 1.0, 1.0, 1.5],
+    genres: ['ambient', 'electronic', 'new-age', 'chillwave'],
+    moods: ['dreamy', 'atmospheric', 'ethereal', 'serene'],
   },
   lead: {
     name: 'Lead',
@@ -100,6 +120,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'trail',
     previewNotes: [67, 69, 72, 74, 72, 69],
     previewDurations: [0.2, 0.2, 0.3, 0.2, 0.2, 0.4],
+    genres: ['electronic', 'synthwave', 'rock', 'pop'],
+    moods: ['bright', 'bold', 'heroic', 'soaring'],
   },
   brass: {
     name: 'Brass',
@@ -109,6 +131,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [60, 64, 67, 72, 67],
     previewDurations: [0.3, 0.3, 0.3, 0.5, 0.4],
+    genres: ['jazz', 'funk', 'classical', 'soul', 'hip-hop'],
+    moods: ['triumphant', 'bold', 'majestic', 'warm'],
   },
   woodwind: {
     name: 'Woodwind',
@@ -118,6 +142,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'trail',
     previewNotes: [67, 69, 71, 72, 74, 72],
     previewDurations: [0.3, 0.2, 0.2, 0.3, 0.3, 0.5],
+    genres: ['classical', 'jazz', 'folk', 'ambient'],
+    moods: ['gentle', 'pastoral', 'breathy', 'expressive'],
   },
   marimba: {
     name: 'Marimba',
@@ -127,6 +153,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'diamond',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.2, 0.2, 0.2, 0.3, 0.2, 0.2],
+    genres: ['world', 'latin', 'classical', 'ambient'],
+    moods: ['warm', 'playful', 'organic', 'woody'],
   },
   harp: {
     name: 'Harp',
@@ -136,6 +164,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [48, 52, 55, 60, 64, 67],
     previewDurations: [0.15, 0.15, 0.15, 0.15, 0.15, 0.6],
+    genres: ['classical', 'new-age', 'ambient', 'celtic'],
+    moods: ['angelic', 'ethereal', 'graceful', 'magical'],
   },
   guitar: {
     name: 'Guitar',
@@ -145,6 +175,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [52, 57, 60, 64, 59],
     previewDurations: [0.3, 0.3, 0.3, 0.4, 0.5],
+    genres: ['folk', 'rock', 'pop', 'blues', 'country'],
+    moods: ['warm', 'natural', 'intimate', 'earthy'],
   },
   sitar: {
     name: 'Sitar',
@@ -154,6 +186,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'trail',
     previewNotes: [60, 62, 63, 67, 70, 72],
     previewDurations: [0.3, 0.2, 0.3, 0.4, 0.3, 0.5],
+    genres: ['world', 'raga', 'ambient', 'psychedelic'],
+    moods: ['exotic', 'meditative', 'hypnotic', 'mystic'],
   },
   kalimba: {
     name: 'Kalimba',
@@ -163,6 +197,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [72, 74, 76, 79, 76, 74],
     previewDurations: [0.25, 0.25, 0.25, 0.35, 0.25, 0.3],
+    genres: ['world', 'ambient', 'folk', 'lo-fi'],
+    moods: ['gentle', 'pure', 'twinkling', 'innocent'],
   },
   cello: {
     name: 'Cello',
@@ -172,6 +208,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'trail',
     previewNotes: [48, 52, 55, 60, 55],
     previewDurations: [0.5, 0.5, 0.5, 0.8, 0.6],
+    genres: ['classical', 'cinematic', 'ambient', 'folk'],
+    moods: ['soulful', 'melancholy', 'deep', 'emotional'],
   },
   flute: {
     name: 'Flute',
@@ -181,6 +219,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [72, 74, 76, 79, 84, 79],
     previewDurations: [0.3, 0.2, 0.2, 0.3, 0.4, 0.4],
+    genres: ['classical', 'folk', 'new-age', 'ambient', 'jazz'],
+    moods: ['airy', 'light', 'pastoral', 'serene'],
   },
   choir: {
     name: 'Choir',
@@ -190,6 +230,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [48, 55, 60, 64],
     previewDurations: [1.0, 1.0, 1.0, 1.5],
+    genres: ['gospel', 'classical', 'ambient', 'cinematic'],
+    moods: ['heavenly', 'uplifting', 'spiritual', 'grand'],
   },
   subbass: {
     name: 'Sub Bass',
@@ -199,6 +241,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [28, 28, 31, 33, 36],
     previewDurations: [0.5, 0.3, 0.4, 0.4, 0.6],
+    genres: ['electronic', 'hip-hop', 'dubstep', 'trap', 'drum-and-bass'],
+    moods: ['deep', 'heavy', 'dark', 'rumbling'],
   },
   wobble: {
     name: 'Wobble',
@@ -208,6 +252,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [36, 39, 36, 41, 36],
     previewDurations: [0.4, 0.3, 0.3, 0.4, 0.5],
+    genres: ['dubstep', 'electronic', 'drum-and-bass', 'experimental'],
+    moods: ['aggressive', 'chaotic', 'intense', 'wild'],
   },
   timpani: {
     name: 'Timpani',
@@ -217,6 +263,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [48, 45, 48, 52, 48],
     previewDurations: [0.5, 0.3, 0.3, 0.5, 0.8],
+    genres: ['classical', 'cinematic', 'orchestral'],
+    moods: ['dramatic', 'thunderous', 'epic', 'powerful'],
   },
   tabla: {
     name: 'Tabla',
@@ -226,6 +274,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [60, 62, 60, 64, 60, 67],
     previewDurations: [0.15, 0.15, 0.15, 0.2, 0.15, 0.3],
+    genres: ['world', 'raga', 'fusion', 'ambient'],
+    moods: ['rhythmic', 'expressive', 'intricate', 'energetic'],
   },
   vibraphone: {
     name: 'Vibraphone',
@@ -235,6 +285,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.4, 0.4, 0.4, 0.6, 0.4, 0.4],
+    genres: ['jazz', 'ambient', 'lounge', 'new-age'],
+    moods: ['warm', 'mellow', 'shimmering', 'cool'],
   },
   clavinet: {
     name: 'Clavinet',
@@ -244,6 +296,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [60, 63, 65, 67, 63, 60],
     previewDurations: [0.2, 0.15, 0.15, 0.2, 0.15, 0.3],
+    genres: ['funk', 'soul', 'rock', 'disco'],
+    moods: ['funky', 'groovy', 'punchy', 'retro'],
   },
   harpsichord: {
     name: 'Harpsichord',
@@ -253,6 +307,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'diamond',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.2, 0.2, 0.2, 0.3, 0.2, 0.3],
+    genres: ['classical', 'baroque', 'folk'],
+    moods: ['elegant', 'regal', 'ornate', 'refined'],
   },
   steelpan: {
     name: 'Steelpan',
@@ -262,6 +318,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [67, 69, 72, 74, 72, 69],
     previewDurations: [0.3, 0.3, 0.3, 0.4, 0.3, 0.4],
+    genres: ['world', 'latin', 'reggae', 'tropical'],
+    moods: ['sunny', 'cheerful', 'tropical', 'bright'],
   },
   noise: {
     name: 'Noise',
@@ -271,6 +329,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [36, 40, 43, 48],
     previewDurations: [0.8, 0.6, 0.6, 1.2],
+    genres: ['industrial', 'experimental', 'ambient', 'noise-rock'],
+    moods: ['gritty', 'textural', 'harsh', 'raw'],
   },
   accordion: {
     name: 'Accordion',
@@ -280,6 +340,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [60, 64, 67, 64, 60, 55],
     previewDurations: [0.4, 0.4, 0.5, 0.4, 0.4, 0.6],
+    genres: ['folk', 'world', 'tango', 'polka'],
+    moods: ['warm', 'nostalgic', 'folk', 'expressive'],
   },
   glockenspiel: {
     name: 'Glockenspiel',
@@ -289,6 +351,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'star',
     previewNotes: [79, 84, 86, 88, 91, 88],
     previewDurations: [0.3, 0.3, 0.3, 0.4, 0.3, 0.4],
+    genres: ['classical', 'ambient', 'cinematic', 'pop'],
+    moods: ['crystalline', 'bright', 'delicate', 'magical'],
   },
   rain: {
     name: 'Rain',
@@ -298,6 +362,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [48, 52, 55, 60],
     previewDurations: [1.0, 0.8, 0.8, 1.5],
+    genres: ['ambient', 'meditation', 'lo-fi', 'new-age'],
+    moods: ['calm', 'peaceful', 'atmospheric', 'melancholy'],
   },
   wind: {
     name: 'Wind',
@@ -307,6 +373,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [36, 43, 48, 55],
     previewDurations: [1.5, 1.2, 1.2, 2.0],
+    genres: ['ambient', 'meditation', 'drone', 'new-age'],
+    moods: ['ethereal', 'vast', 'lonely', 'atmospheric'],
   },
   ocean: {
     name: 'Ocean',
@@ -316,6 +384,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'cloud',
     previewNotes: [28, 36, 40, 43],
     previewDurations: [2.0, 1.5, 1.5, 2.5],
+    genres: ['ambient', 'meditation', 'drone', 'new-age'],
+    moods: ['deep', 'vast', 'serene', 'immersive'],
   },
   musicbox: {
     name: 'Music Box',
@@ -325,6 +395,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'diamond',
     previewNotes: [72, 76, 79, 84, 79, 76],
     previewDurations: [0.2, 0.2, 0.2, 0.3, 0.2, 0.3],
+    genres: ['ambient', 'lo-fi', 'cinematic', 'classical'],
+    moods: ['nostalgic', 'delicate', 'innocent', 'whimsical'],
   },
   rhodes: {
     name: 'Rhodes',
@@ -334,6 +406,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.4, 0.4, 0.4, 0.6, 0.4, 0.5],
+    genres: ['jazz', 'soul', 'lo-fi', 'neo-soul', 'r&b'],
+    moods: ['warm', 'mellow', 'intimate', 'smooth'],
   },
   supersaw: {
     name: 'Supersaw',
@@ -343,6 +417,8 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'burst',
     previewNotes: [48, 55, 60, 67, 72],
     previewDurations: [0.5, 0.5, 0.5, 0.5, 1.0],
+    genres: ['electronic', 'trance', 'edm', 'synthwave'],
+    moods: ['massive', 'euphoric', 'intense', 'anthemic'],
   },
   didgeridoo: {
     name: 'Didgeridoo',
@@ -352,5 +428,7 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     particleShape: 'circle',
     previewNotes: [36, 38, 36, 40, 36],
     previewDurations: [0.8, 0.6, 0.6, 0.8, 1.2],
+    genres: ['world', 'ambient', 'meditation', 'drone'],
+    moods: ['primal', 'grounding', 'hypnotic', 'earthy'],
   },
 };

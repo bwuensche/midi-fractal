@@ -1,5 +1,5 @@
 import { toast } from '../ui/toast';
-import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
+import type { Composition, InstrumentType, Track, ClientMessage, GrooveTemplate } from '../types';
 import { InstrumentExplorer } from './instrument-explorer';
 import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
 import { createHelpIcon } from './editor-styles';
@@ -58,6 +58,7 @@ export class TrackEditor {
   private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
   private pendingSelectNew = false;
+  private pendingTrackData: { notes: { pitch: number; startBeat: number; duration: number; velocity: number }[]; groove: GrooveTemplate } | null = null;
   private composition: Composition | null = null;
   private instrumentExplorer: InstrumentExplorer;
 
@@ -140,13 +141,41 @@ export class TrackEditor {
     const oldIds = new Set(this.tracks.map(t => t.id));
     this.tracks = comp.tracks;
 
-    // Auto-select newly created track
+    // Auto-select newly created track and apply pending data
     if (this.pendingSelectNew) {
       const newTrack = comp.tracks.find(t => !oldIds.has(t.id));
       if (newTrack) {
         this.pendingSelectNew = false;
         this.selectedTrackId = newTrack.id;
         this.trackSelectCallback?.(newTrack.id);
+
+        // Apply pending notes and expression from the explorer result
+        if (this.pendingTrackData) {
+          const data = this.pendingTrackData;
+          this.pendingTrackData = null;
+
+          if (data.notes.length > 0) {
+            this.send({
+              type: 'add_notes',
+              trackId: newTrack.id,
+              notes: data.notes.map(n => ({
+                pitch: n.pitch,
+                startBeat: n.startBeat,
+                duration: n.duration,
+                velocity: n.velocity,
+              })),
+            });
+            toast.show(`Generated ${data.notes.length} notes`, 'success');
+          }
+
+          if (data.groove !== 'straight') {
+            this.send({
+              type: 'set_track_expression',
+              trackId: newTrack.id,
+              expression: { grooveTemplate: data.groove },
+            });
+          }
+        }
       }
     }
 
@@ -347,37 +376,9 @@ export class TrackEditor {
 
     this.pendingSelectNew = true;
 
-    // If groove is set (not straight), apply expression after track creation
-    const wantsExpression = result.groove !== 'straight';
-
-    // If notes were generated or expression needs to be set, wait for server
-    if (result.notes.length > 0 || wantsExpression) {
-      setTimeout(() => {
-        const newTrack = this.tracks.find(t => t.name === result.name);
-        if (!newTrack) return;
-
-        if (result.notes.length > 0) {
-          this.send({
-            type: 'add_notes',
-            trackId: newTrack.id,
-            notes: result.notes.map(n => ({
-              pitch: n.pitch,
-              startBeat: n.startBeat,
-              duration: n.duration,
-              velocity: n.velocity,
-            })),
-          });
-          toast.show(`Generated ${result.notes.length} notes`, 'success');
-        }
-
-        if (wantsExpression) {
-          this.send({
-            type: 'set_track_expression',
-            trackId: newTrack.id,
-            expression: { grooveTemplate: result.groove },
-          });
-        }
-      }, 500);
+    // Store data to be applied when the track appears in updateFromComposition
+    if (result.notes.length > 0 || result.groove !== 'straight') {
+      this.pendingTrackData = { notes: result.notes, groove: result.groove };
     }
   }
 }
