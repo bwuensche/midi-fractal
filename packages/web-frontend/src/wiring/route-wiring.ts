@@ -3,7 +3,7 @@ import { decompressComposition } from '../utils/share';
 import type { AppContext } from './app-context';
 
 /** Wire router, page switching, and URL-based composition loading */
-export function wireRoutes(ctx: AppContext): void {
+export function wireRoutes(ctx: AppContext): () => void {
   const { canvas, renderer, state, mapper, player, agentLayer, sanskritLayer,
           mixerPanel, noteEmitter, nowPlaying, controls, router, playback } = ctx;
 
@@ -192,12 +192,8 @@ export function wireRoutes(ctx: AppContext): void {
           sharedCompLoaded = true;
           const name = `shared-${Date.now()}`;
           state.send({ type: 'save_composition', name });
-          // Wait for the next state update to confirm save, then load
-          const listener = () => {
-            state.removeStateListener(listener);
-            loadCompositionIntoApp(composition);
-          };
-          state.onStateUpdate(listener);
+          // Load composition on next tick (save is fire-and-forget)
+          loadCompositionIntoApp(composition);
         }
       });
     } catch (err) {
@@ -210,4 +206,8 @@ export function wireRoutes(ctx: AppContext): void {
   if (initialRoute === 'editor' || initialRoute === 'playground' || initialRoute === 'gallery') {
     switchPage(initialRoute);
   }
+
+  return () => {
+    // Router cleanup is handled by single-slot replacement
+  };
 }

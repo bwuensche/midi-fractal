@@ -10,7 +10,7 @@ export interface QueryParams {
 
 export class Router {
   private current: Route = 'viewer';
-  private listeners: RouteChangeCallback[] = [];
+  private listener: RouteChangeCallback | null = null;
   private queryParams: QueryParams;
 
   constructor() {
@@ -20,7 +20,7 @@ export class Router {
       const route = this.parseHash();
       if (route !== this.current) {
         this.current = route;
-        this.listeners.forEach(cb => cb(route));
+        this.listener?.(route);
       }
     });
   }
@@ -67,6 +67,6 @@ export class Router {
   }
 
   onChange(cb: RouteChangeCallback): void {
-    this.listeners.push(cb);
+    this.listener = cb;
   }
 }

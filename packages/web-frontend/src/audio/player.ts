@@ -32,8 +32,8 @@ export class AudioPlayer {
   private effects: EffectsManager;
   private automationEngine: AutomationEngine;
   private expressionEngine: ExpressionEngine;
-  private beatCallbacks: BeatCallback[] = [];
-  private noteCallbacks: NoteCallback[] = [];
+  private beatCallback: BeatCallback | null = null;
+  private noteCallback: NoteCallback | null = null;
   private scheduledEvents: number[] = [];
   private beatEvent: number | null = null;
   private automationEvent: number | null = null;
@@ -106,7 +106,7 @@ export class AudioPlayer {
       const totalBeat = parsePositionToBeat(beat as string);
       // Use Tone.getDraw() for UI-safe callbacks
       Tone.getDraw().schedule(() => {
-        this.beatCallbacks.forEach((cb) => cb(totalBeat + 1));
+        this.beatCallback?.(totalBeat + 1);
       }, time);
     }, '4n');
 
@@ -154,7 +154,7 @@ export class AudioPlayer {
 
       // Notify note callbacks (UI-safe via Tone.getDraw)
       Tone.getDraw().schedule(() => {
-        this.noteCallbacks.forEach((cb) => cb(note));
+        this.noteCallback?.(note);
       }, time);
 
       try {
@@ -294,11 +294,11 @@ export class AudioPlayer {
   }
 
   onBeat(cb: BeatCallback) {
-    this.beatCallbacks.push(cb);
+    this.beatCallback = cb;
   }
 
   onNote(cb: NoteCallback) {
-    this.noteCallbacks.push(cb);
+    this.noteCallback = cb;
   }
 
   setLoop(startBeat: number | null, endBeat: number | null): void {
@@ -355,7 +355,7 @@ export class AudioPlayer {
     this.clearScheduled();
     this.disposeInstruments();
     this.effects.dispose();
-    this.beatCallbacks = [];
-    this.noteCallbacks = [];
+    this.beatCallback = null;
+    this.noteCallback = null;
   }
 }

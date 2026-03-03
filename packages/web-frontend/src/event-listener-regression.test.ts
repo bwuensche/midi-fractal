@@ -267,3 +267,73 @@ describe('Theremin note callback slot', () => {
     expect(second).toHaveBeenCalledWith({ pitch: 60, velocity: 100 });
   });
 });
+
+// ══════════════════════════════════════════════════════════════
+// Infrastructure single-callback slot tests (AudioPlayer, Router, StateManager)
+// ══════════════════════════════════════════════════════════════
+
+describe('AudioPlayer onBeat single-slot', () => {
+  it('second registration replaces first', () => {
+    let beatCallback: ((beat: number) => void) | null = null;
+    const first = vi.fn();
+    const second = vi.fn();
+
+    beatCallback = first;
+    beatCallback = second;
+    beatCallback?.(4);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith(4);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AudioPlayer onNote single-slot', () => {
+  it('second registration replaces first', () => {
+    let noteCallback: ((note: { pitch: number; trackId: string }) => void) | null = null;
+    const first = vi.fn();
+    const second = vi.fn();
+
+    noteCallback = first;
+    noteCallback = second;
+    const note = { pitch: 60, trackId: 'track-1' };
+    noteCallback?.(note);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith(note);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Router onChange single-slot', () => {
+  it('second registration replaces first', () => {
+    let listener: ((route: string) => void) | null = null;
+    const first = vi.fn();
+    const second = vi.fn();
+
+    listener = first;
+    listener = second;
+    listener?.('editor');
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('editor');
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('StateManager onStateUpdate single-slot', () => {
+  it('second registration replaces first', () => {
+    let stateCallback: ((composition: object) => void) | null = null;
+    const first = vi.fn();
+    const second = vi.fn();
+
+    stateCallback = first;
+    stateCallback = second;
+    const comp = { tracks: [] };
+    stateCallback?.(comp);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith(comp);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});

@@ -152,3 +152,45 @@ describe('Audio scheduling error visibility (structural)', () => {
     expect(playerSrc).toContain('track=${note.trackId}');
   });
 });
+
+// ══════════════════════════════════════════════════════════════
+// Single-callback slot regression: AudioPlayer.onBeat/onNote
+// ══════════════════════════════════════════════════════════════
+
+describe('AudioPlayer single-callback slots (structural)', () => {
+  it('onBeat uses single-slot assignment (not array push)', () => {
+    expect(playerSrc).toContain('private beatCallback: BeatCallback | null = null');
+    expect(playerSrc).not.toContain('private beatCallbacks: BeatCallback[]');
+    // onBeat body should assign, not push
+    const onBeatBody = playerSrc.match(/onBeat\(cb: BeatCallback\) \{([\s\S]*?)\}/);
+    expect(onBeatBody).toBeTruthy();
+    expect(onBeatBody![1]).toContain('this.beatCallback = cb');
+    expect(onBeatBody![1]).not.toContain('.push(');
+  });
+
+  it('onNote uses single-slot assignment (not array push)', () => {
+    expect(playerSrc).toContain('private noteCallback: NoteCallback | null = null');
+    expect(playerSrc).not.toContain('private noteCallbacks: NoteCallback[]');
+    const onNoteBody = playerSrc.match(/onNote\(cb: NoteCallback\) \{([\s\S]*?)\}/);
+    expect(onNoteBody).toBeTruthy();
+    expect(onNoteBody![1]).toContain('this.noteCallback = cb');
+    expect(onNoteBody![1]).not.toContain('.push(');
+  });
+
+  it('beat dispatch uses optional chaining (not forEach)', () => {
+    expect(playerSrc).toContain('this.beatCallback?.(');
+    expect(playerSrc).not.toContain('this.beatCallbacks.forEach');
+  });
+
+  it('note dispatch uses optional chaining (not forEach)', () => {
+    expect(playerSrc).toContain('this.noteCallback?.(note)');
+    expect(playerSrc).not.toContain('this.noteCallbacks.forEach');
+  });
+
+  it('destroy nulls callbacks (not empties arrays)', () => {
+    const destroyBody = playerSrc.match(/destroy\(\) \{([\s\S]*?)\}/);
+    expect(destroyBody).toBeTruthy();
+    expect(destroyBody![1]).toContain('this.beatCallback = null');
+    expect(destroyBody![1]).toContain('this.noteCallback = null');
+  });
+});

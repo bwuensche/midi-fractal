@@ -1,12 +1,12 @@
 import type { AppContext } from './app-context';
 
 /** Wire audio beat/note events and playback commands from WebSocket */
-export function wireAudio(ctx: AppContext): void {
+export function wireAudio(ctx: AppContext): () => void {
   const { state, player, mapper, agentLayer, sanskritLayer, wordRain,
           noteEmitter, nowPlaying, theremin, controls, playback } = ctx;
 
   // Playback commands from MCP server
-  state.onPlaybackCommand((command) => {
+  const cleanupPlayback = state.onPlaybackCommand((command) => {
     switch (command) {
       case 'play':
         player.play();
@@ -69,4 +69,8 @@ export function wireAudio(ctx: AppContext): void {
     ctx.editorPage?.updatePlayhead(beat);
     if (!playback.playing) ctx.renderIdleFrame();
   });
+
+  return () => {
+    cleanupPlayback();
+  };
 }

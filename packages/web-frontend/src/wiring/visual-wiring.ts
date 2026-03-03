@@ -4,13 +4,29 @@ import { toast } from '../ui/toast';
 import type { AppContext } from './app-context';
 
 /** Wire state updates -> mapper/renderer/particles/agent layer */
-export function wireVisuals(ctx: AppContext): void {
+export function wireVisuals(ctx: AppContext): () => void {
   const { state, renderer, mapper, agentLayer, sanskritLayer, mixerPanel,
           noteEmitter, nowPlaying, visualPanel, wordRain, particleSystem,
           controls, playback } = ctx;
 
-  // State updates -> all visual/audio subsystems
-  state.onStateUpdate((composition) => {
+  // Auto-save drafts to IndexedDB
+  const draftStorage = new DraftStorage();
+  draftStorage.open().then(async () => {
+    try {
+      const draft = await draftStorage.getDraft();
+      if (draft) {
+        const age = Date.now() - draft.timestamp;
+        if (age < 24 * 60 * 60 * 1000) {
+          toast.show('Unsaved draft found. Click here to restore.', 'info');
+        }
+      }
+    } catch { /* IndexedDB may be unavailable */ }
+  }).catch(() => {
+    console.warn('[visual-wiring] IndexedDB unavailable — auto-save disabled');
+  });
+
+  // State updates -> all visual/audio subsystems + draft auto-save
+  const cleanupState = state.onStateUpdate((composition) => {
     mapper.updateFromComposition(composition);
     if (composition.sections) mapper.updateSections(composition.sections);
     if (composition.cameraPath) mapper.setCameraPath(composition.cameraPath);
@@ -40,35 +56,17 @@ export function wireVisuals(ctx: AppContext): void {
     sanskritLayer.setTheme(mapper.getCurrentThemeId());
     if (composition.blueprint?.genre) wordRain.setGenre(composition.blueprint.genre);
     ctx.playgroundPage?.updateComposition(composition);
+    draftStorage.scheduleSave(composition);
     if (!playback.playing) ctx.renderIdleFrame();
   });
 
-  // Auto-save drafts to IndexedDB
-  const draftStorage = new DraftStorage();
-  draftStorage.open().then(async () => {
-    try {
-      const draft = await draftStorage.getDraft();
-      if (draft) {
-        const age = Date.now() - draft.timestamp;
-        if (age < 24 * 60 * 60 * 1000) {
-          toast.show('Unsaved draft found. Click here to restore.', 'info');
-        }
-      }
-    } catch { /* IndexedDB may be unavailable */ }
-  }).catch(() => {
-    console.warn('[visual-wiring] IndexedDB unavailable — auto-save disabled');
-  });
-  state.onStateUpdate((composition) => {
-    draftStorage.scheduleSave(composition);
-  });
-
   // Agent visuals
-  state.onAgentVisualsUpdate((visuals) => {
+  const cleanupVisuals = state.onAgentVisualsUpdate((visuals) => {
     agentLayer.updateVisuals(visuals);
   });
 
   // Theme updates
-  state.onThemeUpdate((themeId) => {
+  const cleanupTheme = state.onThemeUpdate((themeId) => {
     mapper.setTheme(themeId);
     sanskritLayer.setTheme(themeId);
     visualPanel.updateTheme(themeId);
@@ -79,7 +77,7 @@ export function wireVisuals(ctx: AppContext): void {
   });
 
   // Visualization mode
-  state.onVisualizationModeUpdate((mode) => {
+  const cleanupVizMode = state.onVisualizationModeUpdate((mode) => {
     renderer.setMode(mode);
     mapper.setVisualizationMode(mode);
     controls.updateMode(mode);
@@ -89,18 +87,18 @@ export function wireVisuals(ctx: AppContext): void {
   });
 
   // Blueprint energy curve
-  state.onBlueprintUpdate((blueprint) => {
+  const cleanupBlueprint = state.onBlueprintUpdate((blueprint) => {
     mapper.updateEnergyCurve(blueprint.energyCurve);
   });
 
   // Camera path
-  state.onCameraPathUpdate((cameraPath) => {
+  const cleanupCamera = state.onCameraPathUpdate((cameraPath) => {
     mapper.setCameraPath(cameraPath);
     if (!playback.playing) ctx.renderIdleFrame();
   });
 
   // Layer setup
-  state.onLayerSetupUpdate((layerSetup) => {
+  const cleanupLayer = state.onLayerSetupUpdate((layerSetup) => {
     if (layerSetup) {
       renderer.updateLayerSetup({
         layer0Mode: layerSetup.layers[0].mode,
@@ -115,7 +113,7 @@ export function wireVisuals(ctx: AppContext): void {
   });
 
   // Transition triggers
-  state.onTransitionTrigger((transitionType, duration) => {
+  const cleanupTransition = state.onTransitionTrigger((transitionType, duration) => {
     mapper.triggerTransition(transitionType, duration);
     if (!playback.playing) ctx.renderIdleFrame();
   });
@@ -182,7 +180,7 @@ export function wireVisuals(ctx: AppContext): void {
 
   // Connection status with toast notifications
   let wasConnected = false;
-  state.onConnectionChange((connected) => {
+  const cleanupConnection = state.onConnectionChange((connected) => {
     controls.setConnected(connected);
     if (connected && !wasConnected) {
       const queued = state.getQueuedCount();
@@ -196,5 +194,18 @@ export function wireVisuals(ctx: AppContext): void {
   });
 
   // Composition library list
-  state.onCompositionList((list) => controls.updateCompositionList(list));
+  const cleanupCompList = state.onCompositionList((list) => controls.updateCompositionList(list));
+
+  return () => {
+    cleanupState();
+    cleanupVisuals();
+    cleanupTheme();
+    cleanupVizMode();
+    cleanupBlueprint();
+    cleanupCamera();
+    cleanupLayer();
+    cleanupTransition();
+    cleanupConnection();
+    cleanupCompList();
+  };
 }

@@ -181,6 +181,7 @@ function main() {
     editorPage: null, playgroundPage: null, galleryPage: null,
     controls: null as any, // set by wireControls
     renderIdleFrame, startRenderLoop, stopRenderLoop, resetVisuals,
+    cleanupFns: [],
   };
 
   // ── Mood conductor callbacks ───────────────────────────
@@ -195,10 +196,12 @@ function main() {
   });
 
   // ── Wire all subsystems ────────────────────────────────
-  wireControls(ctx);  // must be first (creates ctx.controls)
-  wireVisuals(ctx);
-  wireAudio(ctx);
-  wireRoutes(ctx);
+  ctx.cleanupFns = [
+    wireControls(ctx),  // must be first (creates ctx.controls)
+    wireVisuals(ctx),
+    wireAudio(ctx),
+    wireRoutes(ctx),
+  ];
 
   // Initial still frame
   renderIdleFrame();

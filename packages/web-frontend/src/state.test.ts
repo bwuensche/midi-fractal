@@ -60,3 +60,37 @@ describe('WebSocket cleanup on reconnection (structural)', () => {
     expect(beforeNew).toContain('if (this.ws)');
   });
 });
+
+// ══════════════════════════════════════════════════════════════
+// Single-callback slot regression: StateManager.onStateUpdate
+// ══════════════════════════════════════════════════════════════
+
+describe('StateManager.onStateUpdate single-callback slot (structural)', () => {
+  it('uses single-slot field (not array)', () => {
+    expect(stateSrc).toContain('private stateCallback: StateUpdateCallback | null = null');
+    expect(stateSrc).not.toContain('private stateListeners: StateUpdateCallback[]');
+  });
+
+  it('onStateUpdate assigns to slot (not push)', () => {
+    const onStateBody = stateSrc.match(/onStateUpdate\(cb: StateUpdateCallback\)[^{]*\{([\s\S]*?)\}/);
+    expect(onStateBody).toBeTruthy();
+    expect(onStateBody![1]).toContain('this.stateCallback = cb');
+    expect(onStateBody![1]).not.toContain('.push(');
+  });
+
+  it('dispatch uses optional chaining (not forEach)', () => {
+    expect(stateSrc).toContain('this.stateCallback?.(msg.composition)');
+    expect(stateSrc).not.toContain('this.stateListeners.forEach');
+  });
+
+  it('removeStateListener no longer exists', () => {
+    expect(stateSrc).not.toContain('removeStateListener');
+  });
+
+  it('destroy nulls stateCallback (not empties array)', () => {
+    const destroyBody = stateSrc.match(/destroy\(\) \{([\s\S]*?)\}/);
+    expect(destroyBody).toBeTruthy();
+    expect(destroyBody![1]).toContain('this.stateCallback = null');
+    expect(destroyBody![1]).not.toContain('this.stateListeners = []');
+  });
+});

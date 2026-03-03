@@ -27,7 +27,7 @@ function toggleOBSMode() {
 }
 
 /** Wire controls, keyboard shortcuts, touch gestures, OBS mode */
-export function wireControls(ctx: AppContext): void {
+export function wireControls(ctx: AppContext): () => void {
   const { canvas, state, renderer, mapper, player, visualPanel,
           nowPlaying, remixModal, agentLayer, sanskritLayer, mixerPanel,
           noteEmitter, particleSystem, theremin, beatStomp, momentCapture, perfMonitor,
@@ -93,7 +93,7 @@ export function wireControls(ctx: AppContext): void {
   });
 
   // Global keyboard shortcuts
-  document.addEventListener('keydown', (e) => {
+  const handleKeydown = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -157,16 +157,18 @@ export function wireControls(ctx: AppContext): void {
     }
     if (e.key === '?') { toggleKeyboardHelp(); return; }
     if (e.key === 'Escape') { closeKeyboardHelp(); return; }
-  });
+  };
+  document.addEventListener('keydown', handleKeydown);
 
   // B3: Freeze frame release -> bloom-burst transition
-  document.addEventListener('keyup', (e) => {
+  const handleKeyup = (e: KeyboardEvent) => {
     if ((e.key === 'f' || e.key === 'F') && mapper.isFrozen()) {
       mapper.setFrozen(false);
       mapper.triggerTransition('bloom-burst', 0.8);
       if (!playback.playing) ctx.renderIdleFrame();
     }
-  });
+  };
+  document.addEventListener('keyup', handleKeyup);
 
   // Build controls bar
   const controlsEl = document.getElementById('controls')!;
@@ -469,4 +471,9 @@ export function wireControls(ctx: AppContext): void {
       ctx.editorPage?.updatePlayState(playback.playing);
     },
   });
+
+  return () => {
+    document.removeEventListener('keydown', handleKeydown);
+    document.removeEventListener('keyup', handleKeyup);
+  };
 }

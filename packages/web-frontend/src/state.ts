@@ -17,7 +17,7 @@ export class StateManager {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private messageQueue: object[] = [];
 
-  private stateListeners: StateUpdateCallback[] = [];
+  private stateCallback: StateUpdateCallback | null = null;
   private playbackListeners: PlaybackCommandCallback[] = [];
   private connectionListeners: ConnectionCallback[] = [];
   private compositionListListeners: ((list: SavedCompositionInfo[]) => void)[] = [];
@@ -108,7 +108,7 @@ export class StateManager {
     switch (msg.type) {
       case 'state_update':
         this.composition = msg.composition;
-        this.stateListeners.forEach((cb) => cb(msg.composition));
+        this.stateCallback?.(msg.composition);
         break;
       case 'playback_command':
         this.playbackListeners.forEach((cb) => cb(msg.command));
@@ -155,13 +155,9 @@ export class StateManager {
     return this.ws?.readyState === WebSocket.OPEN;
   }
 
-  onStateUpdate(cb: StateUpdateCallback) {
-    this.stateListeners.push(cb);
-  }
-
-  removeStateListener(cb: StateUpdateCallback) {
-    const idx = this.stateListeners.indexOf(cb);
-    if (idx >= 0) this.stateListeners.splice(idx, 1);
+  onStateUpdate(cb: StateUpdateCallback): () => void {
+    this.stateCallback = cb;
+    return () => { this.stateCallback = null; };
   }
 
   onPlaybackCommand(cb: PlaybackCommandCallback): () => void {
@@ -237,7 +233,7 @@ export class StateManager {
   destroy() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.ws?.close();
-    this.stateListeners = [];
+    this.stateCallback = null;
     this.playbackListeners = [];
     this.connectionListeners = [];
     this.compositionListListeners = [];

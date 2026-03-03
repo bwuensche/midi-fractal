@@ -77,4 +77,6 @@ export interface AppContext {
   startRenderLoop: () => void;
   stopRenderLoop: () => void;
   resetVisuals: () => void;
+  // Wiring cleanup functions (set after wiring)
+  cleanupFns: (() => void)[];
 }
