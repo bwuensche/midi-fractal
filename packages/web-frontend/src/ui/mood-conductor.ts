@@ -130,8 +130,8 @@ export class MoodConductor {
       .mood-conductor-slider {
         writing-mode: vertical-lr;
         direction: rtl;
-        -webkit-appearance: slider-vertical;
-        appearance: slider-vertical;
+        -webkit-appearance: none;
+        appearance: none;
         width: 4px;
         height: 140px;
         background: rgba(255, 255, 255, 0.08);

@@ -62,36 +62,90 @@ describe('WebSocket cleanup on reconnection (structural)', () => {
 });
 
 // ══════════════════════════════════════════════════════════════
-// Single-callback slot regression: StateManager.onStateUpdate
+// Multi-listener stateListeners regression
+//
+// Bug: stateCallback was a single-slot field. quick-start.ts called
+// this.state.removeStateListener(listener) which didn't exist,
+// and onStateUpdate would overwrite any existing listener.
+//
+// Fix: Converted to stateListeners[] array with push/filter pattern
+// and added removeStateListener() method.
 // ══════════════════════════════════════════════════════════════
 
-describe('StateManager.onStateUpdate single-callback slot (structural)', () => {
-  it('uses single-slot field (not array)', () => {
-    expect(stateSrc).toContain('private stateCallback: StateUpdateCallback | null = null');
-    expect(stateSrc).not.toContain('private stateListeners: StateUpdateCallback[]');
+describe('StateManager.onStateUpdate multi-listener (structural)', () => {
+  it('uses array-based stateListeners (not single-slot)', () => {
+    expect(stateSrc).toContain('private stateListeners: StateUpdateCallback[]');
+    expect(stateSrc).not.toContain('private stateCallback: StateUpdateCallback | null');
   });
 
-  it('onStateUpdate assigns to slot (not push)', () => {
+  it('onStateUpdate pushes to array (not assigns to slot)', () => {
     const onStateBody = stateSrc.match(/onStateUpdate\(cb: StateUpdateCallback\)[^{]*\{([\s\S]*?)\}/);
     expect(onStateBody).toBeTruthy();
-    expect(onStateBody![1]).toContain('this.stateCallback = cb');
-    expect(onStateBody![1]).not.toContain('.push(');
+    expect(onStateBody![1]).toContain('this.stateListeners.push(cb)');
+    expect(onStateBody![1]).not.toContain('this.stateCallback = cb');
   });
 
-  it('dispatch uses safeInvoke for stateCallback (not forEach)', () => {
-    // The reliability hardening wraps stateCallback in safeInvoke for exception isolation
-    expect(stateSrc).toContain('this.safeInvoke(this.stateCallback');
-    expect(stateSrc).not.toContain('this.stateListeners.forEach');
+  it('onStateUpdate returns an unsubscribe function that filters the listener', () => {
+    const onStateBody = stateSrc.match(/onStateUpdate\(cb: StateUpdateCallback\)[^{]*\{([\s\S]*?)\}/);
+    expect(onStateBody).toBeTruthy();
+    expect(onStateBody![1]).toContain('this.stateListeners.filter');
   });
 
-  it('removeStateListener no longer exists', () => {
-    expect(stateSrc).not.toContain('removeStateListener');
+  it('dispatch uses safeForEach for stateListeners', () => {
+    expect(stateSrc).toContain('this.safeForEach(this.stateListeners');
+    expect(stateSrc).not.toContain('this.safeInvoke(this.stateCallback');
   });
 
-  it('destroy nulls stateCallback (not empties array)', () => {
+  it('removeStateListener method exists and filters by reference', () => {
+    expect(stateSrc).toContain('removeStateListener(cb: StateUpdateCallback)');
+    const removeBody = stateSrc.match(/removeStateListener\(cb: StateUpdateCallback\)[^{]*\{([\s\S]*?)\}/);
+    expect(removeBody).toBeTruthy();
+    expect(removeBody![1]).toContain('this.stateListeners.filter');
+  });
+
+  it('destroy empties stateListeners array', () => {
     const destroyBody = stateSrc.match(/destroy\(\) \{([\s\S]*?)\}/);
     expect(destroyBody).toBeTruthy();
-    expect(destroyBody![1]).toContain('this.stateCallback = null');
-    expect(destroyBody![1]).not.toContain('this.stateListeners = []');
+    expect(destroyBody![1]).toContain('this.stateListeners = []');
+    expect(destroyBody![1]).not.toContain('this.stateCallback = null');
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+// quick-start.ts compatibility: removeStateListener usage
+//
+// Verifies that quick-start.ts can safely register and unregister
+// temporary listeners without disrupting the main state listener.
+// ══════════════════════════════════════════════════════════════
+
+describe('quick-start.ts removeStateListener compatibility (structural)', () => {
+  const quickStartSrc = readFileSync(
+    resolve(__dirname, 'editor/quick-start.ts'), 'utf-8'
+  );
+
+  it('quick-start uses removeStateListener to clean up waitForState listener', () => {
+    const waitForState = quickStartSrc.match(
+      /private waitForState\(\)[^{]*\{([\s\S]*?)\n  \}/
+    );
+    expect(waitForState).toBeTruthy();
+    const body = waitForState![1];
+    // Registers a listener
+    expect(body).toContain('this.state.onStateUpdate(listener)');
+    // Removes it in two places: on success and on timeout
+    const removeCount = (body.match(/this\.state\.removeStateListener\(listener\)/g) || []).length;
+    expect(removeCount).toBe(2);
+  });
+
+  it('quick-start uses removeStateListener to clean up waitForTrack listener', () => {
+    const waitForTrack = quickStartSrc.match(
+      /private waitForTrack\(name: string\)[^{]*\{([\s\S]*?)\n  \}/
+    );
+    expect(waitForTrack).toBeTruthy();
+    const body = waitForTrack![1];
+    // Registers a listener
+    expect(body).toContain('this.state.onStateUpdate(listener)');
+    // Removes it in two places: when track found and on timeout
+    const removeCount = (body.match(/this\.state\.removeStateListener\(listener\)/g) || []).length;
+    expect(removeCount).toBe(2);
   });
 });

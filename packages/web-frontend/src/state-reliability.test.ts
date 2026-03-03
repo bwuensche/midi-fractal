@@ -60,12 +60,8 @@ describe('handleMessage uses safe dispatch (2.2)', () => {
     expect(handleMessageMatch).toBeTruthy();
   });
 
-  it('state_update uses safeInvoke for stateCallback', () => {
-    expect(body).toContain('this.safeInvoke(this.stateCallback');
-  });
-
-  it('state_update guards stateCallback with if check', () => {
-    expect(body).toContain('if (this.stateCallback)');
+  it('state_update uses safeForEach for stateListeners array', () => {
+    expect(body).toContain('this.safeForEach(this.stateListeners');
   });
 
   it('playback_command uses safeForEach', () => {

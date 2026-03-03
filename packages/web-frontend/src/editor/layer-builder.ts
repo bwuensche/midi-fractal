@@ -1,6 +1,6 @@
 import {
   generateDrumPattern, generateBassLine, generateMelody, generateTexture,
-  resolveRomanNumeral, getChordPitches,
+  resolveRomanNumeral, getChordPitches, resolveChord,
 } from '@midi-fractal/shared';
 import type {
   KeySignature, HarmonicEvent, InstrumentType, MelodyContour, RhythmDensity,
@@ -251,14 +251,19 @@ export class LayerBuilder {
         const contour = contours[Math.floor(Math.random() * contours.length)];
         const densities: RhythmDensity[] = ['sparse', 'moderate', 'dense', 'very-dense'];
         const densityIdx = Math.min(3, Math.floor(densityLevel * 4));
-        notes = generateMelody({
-          key, startBeat, beats: totalBeats,
-          harmonicRhythm,
+        const chordTones = harmonicRhythm.map(h => {
+          const resolved = resolveChord(h.chord, key);
+          const pitches = getChordPitches(resolved.root, resolved.quality, 4);
+          return { startBeat: h.startBeat, pitches };
+        });
+        notes = generateMelody(key, {
           contour,
-          density: densities[densityIdx],
+          startBeat,
+          beats: totalBeats,
+          rhythmDensity: densities[densityIdx],
           phraseLength: 4,
           octave: 4,
-        });
+        }, chordTones);
         break;
       }
       case 'beat': {
@@ -271,10 +276,10 @@ export class LayerBuilder {
           // Bass line
           const styles: BassStyle[] = ['root-fifth', 'walking', 'arpeggio', 'pedal', 'octave'];
           const styleIdx = Math.min(4, Math.floor(densityLevel * 5));
-          notes = generateBassLine({
-            key, startBeat, beats: totalBeats,
-            harmonicRhythm,
+          notes = generateBassLine(key, harmonicRhythm, {
             style: styles[styleIdx],
+            startBeat,
+            beats: totalBeats,
             octave: 2,
           });
         }
@@ -283,10 +288,10 @@ export class LayerBuilder {
       case 'fill': {
         const types: TextureType[] = ['pad-sustain', 'drone', 'shimmer', 'evolving-chord', 'granular'];
         const typeIdx = Math.min(4, Math.floor(densityLevel * 5));
-        notes = generateTexture({
-          key, startBeat, beats: totalBeats,
-          harmonicRhythm,
+        notes = generateTexture(key, harmonicRhythm, {
           type: types[typeIdx],
+          startBeat,
+          beats: totalBeats,
           octave: 3,
         });
         break;

@@ -21,7 +21,7 @@ export class StateManager {
   private reconnectAttempt = 0;
   private messageQueue: object[] = [];
 
-  private stateCallback: StateUpdateCallback | null = null;
+  private stateListeners: StateUpdateCallback[] = [];
   private playbackListeners: PlaybackCommandCallback[] = [];
   private connectionListeners: ConnectionCallback[] = [];
   private compositionListListeners: ((list: SavedCompositionInfo[]) => void)[] = [];
@@ -132,7 +132,7 @@ export class StateManager {
     switch (msg.type) {
       case 'state_update':
         this.composition = msg.composition;
-        if (this.stateCallback) this.safeInvoke(this.stateCallback, msg.composition);
+        this.safeForEach(this.stateListeners, msg.composition);
         break;
       case 'playback_command':
         this.safeForEach(this.playbackListeners, msg.command);
@@ -180,8 +180,12 @@ export class StateManager {
   }
 
   onStateUpdate(cb: StateUpdateCallback): () => void {
-    this.stateCallback = cb;
-    return () => { this.stateCallback = null; };
+    this.stateListeners.push(cb);
+    return () => { this.stateListeners = this.stateListeners.filter(l => l !== cb); };
+  }
+
+  removeStateListener(cb: StateUpdateCallback): void {
+    this.stateListeners = this.stateListeners.filter(l => l !== cb);
   }
 
   onPlaybackCommand(cb: PlaybackCommandCallback): () => void {
@@ -258,7 +262,7 @@ export class StateManager {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectAttempt = 0;
     this.ws?.close();
-    this.stateCallback = null;
+    this.stateListeners = [];
     this.playbackListeners = [];
     this.connectionListeners = [];
     this.compositionListListeners = [];
