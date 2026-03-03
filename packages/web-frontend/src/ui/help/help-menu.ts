@@ -14,7 +14,7 @@ function injectStyles() {
     .help-modal-overlay {
       position: fixed;
       inset: 0;
-      z-index: 440;
+      z-index: 445;
       background: rgba(0, 0, 0, 0.7);
       backdrop-filter: blur(8px);
       display: flex;
@@ -93,9 +93,9 @@ function injectStyles() {
     .help-tip kbd {
       display: inline-block;
       padding: 1px 6px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(196, 164, 65, 0.25);
       border-radius: 3px;
-      background: rgba(196, 164, 65, 0.06);
+      background: rgba(196, 164, 65, 0.1);
       color: rgba(196, 164, 65, 0.7);
       font-family: monospace;
       font-size: 11px;
@@ -140,6 +140,39 @@ function injectStyles() {
       background: rgba(196, 164, 65, 0.05);
     }
 
+    .help-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+    }
+    .help-toggle-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .help-toggle-btn {
+      padding: 3px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(196, 164, 65, 0.2);
+      background: transparent;
+      color: rgba(196, 164, 65, 0.6);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 40px;
+    }
+    .help-toggle-btn:hover {
+      border-color: rgba(196, 164, 65, 0.45);
+      color: rgba(196, 164, 65, 0.9);
+    }
+    .help-toggle-btn.active {
+      border-color: rgba(196, 164, 65, 0.4);
+      background: rgba(196, 164, 65, 0.1);
+      color: rgba(196, 164, 65, 0.85);
+    }
+
     .help-close {
       display: block;
       margin: 16px auto 0;
@@ -174,6 +207,7 @@ export class HelpMenu {
     // Create the help button for injection into controls nav group
     this.button = document.createElement('button');
     this.button.className = 'ctrl-icon';
+    this.button.title = 'Help & Tour (press ?)';
     this.button.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/>
       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
@@ -183,7 +217,7 @@ export class HelpMenu {
     label.className = 'ctrl-icon-label';
     label.textContent = 'Help';
     this.button.appendChild(label);
-    this.button.setAttribute('aria-label', 'Help & Tour');
+    this.button.setAttribute('aria-label', 'Help & Tour (press ? to open)');
     this.button.addEventListener('click', () => this.toggle());
   }
 
@@ -227,15 +261,26 @@ export class HelpMenu {
     title.textContent = 'Help';
     modal.appendChild(title);
 
-    // Section 1: Retake Tour
+    // Section 1: Tour
     const tourSection = this.createSection('Guided Tour');
+    const tourProgress = this.helpState.getTourProgress();
+    const tourCompleted = this.helpState.isTourCompleted();
+
     const tourBtn = document.createElement('button');
     tourBtn.className = 'help-tour-btn';
-    tourBtn.textContent = this.helpState.isTourCompleted() ? 'Retake the Tour' : 'Start the Tour';
+    if (tourProgress !== null && !tourCompleted) {
+      tourBtn.textContent = `Resume Tour (step ${tourProgress + 1})`;
+    } else {
+      tourBtn.textContent = tourCompleted ? 'Retake the Tour' : 'Start the Tour';
+    }
     tourBtn.addEventListener('click', () => {
       this.close();
-      this.helpState.resetTour();
-      this.onTourStart?.();
+      if (tourProgress !== null && !tourCompleted) {
+        this.onTourStart?.();
+      } else {
+        this.helpState.resetTour();
+        this.onTourStart?.();
+      }
     });
     tourSection.body.appendChild(tourBtn);
     tourSection.el.classList.add('open');
@@ -258,11 +303,14 @@ export class HelpMenu {
     const tips = [
       'Press <kbd>Space</kbd> to play/pause',
       'Press <kbd>M</kbd> to cycle visual modes',
+      'Press <kbd>Esc</kbd> to close any overlay',
+      'Click and drag on the canvas to create gravity wells',
+      'Press <kbd>W</kbd> for the conductor wand, <kbd>F</kbd> to freeze',
       'Open the Visual panel (left edge) for themes & moods',
       'Open the Mixer panel (right edge) for instrument volumes',
-      'Visit the Editor to compose your own music',
-      'Try the Playground for a simple step sequencer',
-      'Browse the Gallery for community creations',
+      'Visit the Editor to write your own songs',
+      'Try the Playground to build quick drum patterns',
+      'Browse the Gallery to hear and remix community creations',
     ];
     for (const tip of tips) {
       const tipEl = document.createElement('div');
@@ -278,7 +326,7 @@ export class HelpMenu {
       { label: 'Viewer', hash: '#/', desc: 'Watch fractal visuals react to music' },
       { label: 'Editor', hash: '#/editor', desc: 'Compose music with tracks, notes, and sections' },
       { label: 'Playground', hash: '#/playground', desc: 'Simple step sequencer with fractal background' },
-      { label: 'Gallery', hash: '#/gallery', desc: 'Community compositions to explore and fork' },
+      { label: 'Gallery', hash: '#/gallery', desc: 'Community compositions to explore and remix' },
     ];
     for (const page of pages) {
       const link = document.createElement('a');
@@ -297,6 +345,30 @@ export class HelpMenu {
       pagesSection.body.appendChild(link);
     }
     modal.appendChild(pagesSection.el);
+
+    // Section 5: Settings
+    const settingsSection = this.createSection('Settings');
+    const toggleRow = document.createElement('div');
+    toggleRow.className = 'help-toggle-row';
+    const toggleLabel = document.createElement('span');
+    toggleLabel.className = 'help-toggle-label';
+    toggleLabel.textContent = 'Smart Hints';
+    toggleRow.appendChild(toggleLabel);
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'help-toggle-btn';
+    const hintsOff = this.helpState.areHintsDisabled();
+    toggleBtn.textContent = hintsOff ? 'Off' : 'On';
+    if (!hintsOff) toggleBtn.classList.add('active');
+    toggleBtn.addEventListener('click', () => {
+      const nowDisabled = !this.helpState.areHintsDisabled();
+      this.helpState.setHintsDisabled(nowDisabled);
+      toggleBtn.textContent = nowDisabled ? 'Off' : 'On';
+      toggleBtn.classList.toggle('active', !nowDisabled);
+    });
+    toggleRow.appendChild(toggleBtn);
+    settingsSection.body.appendChild(toggleRow);
+    modal.appendChild(settingsSection.el);
 
     // Close button
     const closeBtn = document.createElement('button');

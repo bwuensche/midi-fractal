@@ -22,8 +22,25 @@ export function wireHelp(ctx: AppContext): () => void {
   const helpMenu = new HelpMenu(helpState);
 
   // Wire help menu callbacks
-  helpMenu.setOnTourStart(() => guidedTour.start());
+  helpMenu.setOnTourStart(() => {
+    const progress = helpState.getTourProgress();
+    if (progress !== null && !helpState.isTourCompleted()) {
+      guidedTour.start(progress);
+    } else {
+      guidedTour.start();
+    }
+  });
   helpMenu.setOnWelcomeShow(() => welcomeOverlay.forceShow());
+
+  // Wire tour completion: auto-play on "Start Listening"
+  guidedTour.onComplete(() => {
+    if (!ctx.playback.playing) {
+      ctx.player.play();
+      ctx.playback.playing = true;
+      ctx.startRenderLoop();
+      ctx.controls.updatePlayButton(true);
+    }
+  });
 
   // Inject help button into controls nav group
   const navGroup = ctx.controls.getGroup?.('nav');
@@ -41,6 +58,9 @@ export function wireHelp(ctx: AppContext): () => void {
       guidedTour.destroy();
     };
   }
+
+  // Track feature discovery from UI interactions
+  wireFeatureDiscovery(helpState);
 
   // Show welcome overlay on first visit (delay 1s for fractal to render)
   setTimeout(() => {
@@ -62,9 +82,50 @@ export function wireHelp(ctx: AppContext): () => void {
   // Install idle hint listener
   smartHints.installIdleListener();
 
+  // Canvas hover hint (triggers after 3s of hovering)
+  const canvas = document.getElementById('fractal-canvas');
+  if (canvas) {
+    let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+    canvas.addEventListener('mouseenter', () => {
+      hoverTimer = setTimeout(() => smartHints.trigger('canvas-hover'), 3000);
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (hoverTimer) clearTimeout(hoverTimer);
+    });
+    // Track gravity well usage
+    canvas.addEventListener('mousedown', () => {
+      helpState.markFeatureDiscovered('gravity-well-used');
+    });
+  }
+
   return () => {
     smartHints.destroy();
     guidedTour.destroy();
     welcomeOverlay.destroy();
   };
+}
+
+function wireFeatureDiscovery(helpState: HelpStateManager): void {
+  // Track visual panel opens
+  const visualToggle = document.getElementById('visual-toggle');
+  if (visualToggle) {
+    visualToggle.addEventListener('click', () => {
+      helpState.markFeatureDiscovered('visual-panel-opened');
+    });
+  }
+
+  // Track mixer panel opens
+  const mixerToggle = document.getElementById('mixer-toggle');
+  if (mixerToggle) {
+    mixerToggle.addEventListener('click', () => {
+      helpState.markFeatureDiscovered('mixer-panel-opened');
+    });
+  }
+
+  // Track mode cycling
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'm' || e.key === 'M') {
+      helpState.markFeatureDiscovered('mode-cycled');
+    }
+  });
 }

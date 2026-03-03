@@ -15,7 +15,7 @@ function injectStyles() {
     .welcome-overlay {
       position: fixed;
       inset: 0;
-      z-index: 450;
+      z-index: 460;
       background: rgba(5, 8, 16, 0.88);
       backdrop-filter: blur(6px);
       display: flex;
@@ -64,7 +64,7 @@ function injectStyles() {
 
     @keyframes welcomeTitleGlow {
       0%, 100% { text-shadow: 0 0 12px rgba(196, 164, 65, 0.2); }
-      50% { text-shadow: 0 0 20px rgba(196, 164, 65, 0.4), 0 0 40px rgba(196, 164, 65, 0.1); }
+      50% { text-shadow: 0 0 16px rgba(196, 164, 65, 0.35), 0 0 40px rgba(196, 164, 65, 0.08); }
     }
 
     .welcome-title {
@@ -75,7 +75,7 @@ function injectStyles() {
       text-transform: uppercase;
       color: rgba(196, 164, 65, 0.9);
       margin: 0 0 8px;
-      animation: welcomeTitleGlow 3s ease-in-out infinite;
+      animation: welcomeTitleGlow 4s ease-in-out infinite;
     }
 
     .welcome-subtitle {
@@ -118,6 +118,10 @@ function injectStyles() {
       box-shadow: 0 0 20px rgba(196, 164, 65, 0.1);
       transform: translateY(-2px);
     }
+    .welcome-action:focus-visible {
+      outline: 2px solid rgba(196, 164, 65, 0.6);
+      outline-offset: 2px;
+    }
     .welcome-action:active {
       transform: translateY(0) scale(0.98);
     }
@@ -155,12 +159,23 @@ function injectStyles() {
     .welcome-hint kbd {
       display: inline-block;
       padding: 1px 6px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(196, 164, 65, 0.25);
       border-radius: 3px;
-      background: rgba(196, 164, 65, 0.06);
-      color: rgba(196, 164, 65, 0.5);
+      background: rgba(196, 164, 65, 0.1);
+      color: rgba(196, 164, 65, 0.6);
       font-family: monospace;
       font-size: 11px;
+    }
+
+    @media (max-width: 400px) {
+      .welcome-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+      .welcome-action {
+        max-width: 220px;
+        width: 100%;
+      }
     }
   `;
   document.head.appendChild(style);
@@ -205,12 +220,12 @@ export class WelcomeOverlay {
 
       const subtitle = document.createElement('p');
       subtitle.className = 'welcome-subtitle';
-      subtitle.textContent = 'Where music becomes light';
+      subtitle.textContent = 'Watch your music become living visuals';
       card.appendChild(subtitle);
 
       const desc = document.createElement('p');
       desc.className = 'welcome-desc';
-      desc.textContent = 'A real-time audio-visual instrument. Music drives fractal visuals, particles, and color through WebGL shaders.';
+      desc.textContent = 'Compose music and see it come alive. Every note, chord, and rhythm creates swirling patterns of light and color in real-time.';
       card.appendChild(desc);
 
       const actions = document.createElement('div');
@@ -219,8 +234,10 @@ export class WelcomeOverlay {
       const choices: { choice: WelcomeChoice; icon: string; label: string; desc: string }[] = [
         { choice: 'explore', icon: '\u2728', label: 'Explore Freely', desc: 'Discover on your own' },
         { choice: 'tour', icon: '\u{1F9ED}', label: 'Take the Tour', desc: 'Guided walkthrough' },
-        { choice: 'listen', icon: '\u{1F3B6}', label: 'Watch & Listen', desc: 'Start playback' },
+        { choice: 'listen', icon: '\u{1F3B6}', label: 'Listen to a Demo', desc: 'Watch a composition play' },
       ];
+
+      const buttons: HTMLButtonElement[] = [];
 
       const finish = (choice: WelcomeChoice) => {
         this.helpState.markWelcomeSeen();
@@ -239,19 +256,32 @@ export class WelcomeOverlay {
         `;
         btn.addEventListener('click', () => finish(c.choice));
         actions.appendChild(btn);
+        buttons.push(btn);
       }
 
       card.appendChild(actions);
 
       const hint = document.createElement('div');
       hint.className = 'welcome-hint';
-      hint.innerHTML = 'Press <kbd>?</kbd> anytime for help';
+      hint.innerHTML = 'Press <kbd>?</kbd> anytime for help &middot; <kbd>Esc</kbd> to close';
       card.appendChild(hint);
 
       overlay.appendChild(card);
 
+      // Focus trap + keyboard handler
       const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') finish('explore');
+        if (e.key === 'Escape') { finish('explore'); return; }
+        if (e.key === 'Tab') {
+          const first = buttons[0];
+          const last = buttons[buttons.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       };
       document.addEventListener('keydown', onKey);
 
@@ -265,9 +295,7 @@ export class WelcomeOverlay {
       // Trigger entrance animation on next frame
       requestAnimationFrame(() => {
         overlay.classList.add('visible');
-        // Focus the first action button for accessibility
-        const firstBtn = actions.querySelector('button') as HTMLButtonElement;
-        firstBtn?.focus();
+        buttons[0]?.focus();
       });
     });
   }

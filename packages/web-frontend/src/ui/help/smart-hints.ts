@@ -7,6 +7,8 @@ export interface SmartHintConfig {
   message: string;
   action?: { label: string; callback: () => void };
   durationMs: number;
+  /** Optional guard: only show if this returns true */
+  shouldShow?: (helpState: HelpStateManager) => boolean;
 }
 
 export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
@@ -14,36 +16,69 @@ export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
     id: 'playback-hint',
     trigger: 'playback-start',
     delayMs: 5000,
-    message: 'Try the Visual panel (left edge) to change how the music looks',
+    message: 'Tap the diamond on the left to change colors and visual style',
     durationMs: 8000,
+    action: {
+      label: 'Open Panel',
+      callback: () => document.getElementById('visual-toggle')?.click(),
+    },
+    shouldShow: (hs) => !hs.isFeatureDiscovered('visual-panel-opened'),
   },
   {
     id: 'editor-hint',
     trigger: 'first-editor-visit',
     delayMs: 1500,
-    message: 'Add tracks, draw notes, and arrange sections here',
+    message: 'Start by adding a track with the + button, then draw notes on the piano roll',
     durationMs: 8000,
   },
   {
     id: 'gallery-hint',
     trigger: 'first-gallery-visit',
     delayMs: 1000,
-    message: 'Discover and fork community compositions',
+    message: 'Click any composition to play it, or tap Remix to make your own version',
     durationMs: 8000,
   },
   {
     id: 'idle-hint',
     trigger: 'idle-on-viewer',
     delayMs: 0,
-    message: 'Press ? for help, or explore the Editor',
+    message: 'Press ? for help, M to cycle visual modes, or Space to play',
     durationMs: 8000,
   },
   {
     id: 'composition-loaded',
     trigger: 'composition-loaded',
     delayMs: 2000,
-    message: 'Press Space or tap Play to start',
+    message: 'Press Space or tap Play to hear the composition come alive',
     durationMs: 8000,
+  },
+  {
+    id: 'gravity-well-hint',
+    trigger: 'canvas-hover',
+    delayMs: 3000,
+    message: 'Click and drag on the canvas to create glowing gravity wells',
+    durationMs: 6000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('gravity-well-used'),
+  },
+  {
+    id: 'keyboard-shortcuts-hint',
+    trigger: 'playback-start',
+    delayMs: 20000,
+    message: 'Press M to cycle visual modes, W for conductor wand, F to freeze the frame',
+    durationMs: 8000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('mode-cycled'),
+  },
+  {
+    id: 'mixer-hint',
+    trigger: 'playback-start',
+    delayMs: 12000,
+    message: 'Open the Mixer (right edge) to control volumes \u2014 each instrument has its own particle style',
+    durationMs: 8000,
+    action: {
+      label: 'Open Mixer',
+      callback: () => document.getElementById('mixer-toggle')?.click(),
+    },
+    shouldShow: (hs) => !hs.isFeatureDiscovered('mixer-panel-opened'),
   },
 ];
 
@@ -62,9 +97,9 @@ function injectStyles() {
       bottom: 80px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      max-width: 380px;
+      max-width: 420px;
       width: max-content;
-      padding: 12px 20px 12px 16px;
+      padding: 12px 28px 12px 16px;
       background: rgba(5, 8, 16, 0.95);
       border: 1px solid rgba(196, 164, 65, 0.2);
       border-top: 2px solid rgba(196, 164, 65, 0.4);
@@ -83,13 +118,13 @@ function injectStyles() {
     }
     .smart-hint.fade-out {
       opacity: 0;
-      transform: translateX(-50%) translateY(-8px);
+      transform: translateX(-50%) translateY(10px);
       pointer-events: none;
     }
 
     .smart-hint-msg {
       font-family: 'Cormorant Garamond', serif;
-      font-size: 13px;
+      font-size: 14px;
       color: rgba(255, 255, 255, 0.75);
       line-height: 1.4;
       flex: 1;
@@ -101,32 +136,47 @@ function injectStyles() {
       right: 8px;
       background: none;
       border: none;
-      color: rgba(196, 164, 65, 0.35);
+      color: rgba(196, 164, 65, 0.5);
       font-size: 14px;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 4px 6px;
       line-height: 1;
       transition: color 0.2s;
+      min-width: 24px;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .smart-hint-close:hover {
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(196, 164, 65, 0.8);
     }
 
     .smart-hint-action {
-      padding: 4px 12px;
+      padding: 6px 14px;
       border-radius: 10px;
-      border: 1px solid rgba(196, 164, 65, 0.3);
-      background: transparent;
-      color: rgba(196, 164, 65, 0.7);
+      border: 1px solid rgba(196, 164, 65, 0.35);
+      background: rgba(196, 164, 65, 0.06);
+      color: rgba(196, 164, 65, 0.8);
       font-family: 'Cormorant Garamond', serif;
-      font-size: 11px;
+      font-size: 12px;
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.2s;
     }
     .smart-hint-action:hover {
-      border-color: rgba(196, 164, 65, 0.5);
+      border-color: rgba(196, 164, 65, 0.6);
       color: rgba(196, 164, 65, 1);
+      background: rgba(196, 164, 65, 0.1);
+    }
+
+    @media (max-width: 480px) {
+      .smart-hint {
+        max-width: calc(100vw - 24px);
+      }
+      .smart-hint-msg {
+        font-size: 16px;
+      }
     }
   `;
   document.head.appendChild(style);
@@ -139,6 +189,7 @@ export class SmartHints {
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private idleListenerCleanup: (() => void) | null = null;
   private destroyed = false;
+  private shownThisSession = new Set<string>();
 
   constructor(helpState: HelpStateManager) {
     this.helpState = helpState;
@@ -146,15 +197,22 @@ export class SmartHints {
 
   trigger(triggerId: string): void {
     if (this.destroyed) return;
-    const config = SMART_HINT_CONFIGS.find(c => c.trigger === triggerId);
-    if (!config) return;
-    if (this.helpState.isHintShown(config.id)) return;
+    if (this.helpState.areHintsDisabled()) return;
 
-    const timer = setTimeout(() => {
-      if (this.destroyed) return;
-      this.showHint(config);
-    }, config.delayMs);
-    this.timers.push(timer);
+    // Find all matching configs for this trigger (multiple hints can share a trigger)
+    const configs = SMART_HINT_CONFIGS.filter(c => c.trigger === triggerId);
+    for (const config of configs) {
+      if (this.helpState.isHintShown(config.id)) continue;
+      if (this.shownThisSession.has(config.id)) continue;
+      if (config.shouldShow && !config.shouldShow(this.helpState)) continue;
+
+      const timer = setTimeout(() => {
+        if (this.destroyed) return;
+        if (this.activeHint) return; // Don't stack hints
+        this.showHint(config);
+      }, config.delayMs);
+      this.timers.push(timer);
+    }
   }
 
   installIdleListener(): void {
@@ -184,10 +242,12 @@ export class SmartHints {
     if (this.activeHint) this.dismissCurrent();
 
     this.helpState.markHintShown(config.id);
+    this.shownThisSession.add(config.id);
     injectStyles();
 
     const hint = document.createElement('div');
     hint.className = 'smart-hint';
+    hint.setAttribute('role', 'status');
     this.activeHint = hint;
 
     const msg = document.createElement('span');
@@ -217,8 +277,9 @@ export class SmartHints {
 
     requestAnimationFrame(() => hint.classList.add('visible'));
 
-    // Auto-dismiss after duration
-    const autoClose = setTimeout(() => this.dismissCurrent(), config.durationMs);
+    // Auto-dismiss: scale with message length (min 6s, ~80ms per char)
+    const duration = Math.max(config.durationMs, config.message.length * 80);
+    const autoClose = setTimeout(() => this.dismissCurrent(), duration);
     this.timers.push(autoClose);
   }
 

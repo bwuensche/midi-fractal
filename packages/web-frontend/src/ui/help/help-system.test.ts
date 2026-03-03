@@ -1,17 +1,17 @@
 /**
  * Tests for the Help System:
- * - HelpStateManager (localStorage persistence)
- * - WelcomeOverlay (first-visit overlay)
- * - GuidedTour (step-by-step spotlight tour)
- * - TourSteps (tour step data contracts)
- * - HelpMenu (persistent help button + modal)
- * - SmartHints (context-aware timed hints)
- * - HelpWiring (integration with AppContext)
+ * - HelpStateManager (localStorage persistence, tour progress, feature discovery, hint toggle)
+ * - WelcomeOverlay (first-visit overlay, focus trap, improved copy)
+ * - GuidedTour (step-by-step spotlight tour, completion screen, clickable dots, ARIA)
+ * - TourSteps (viewer + editor tour data contracts)
+ * - HelpMenu (persistent help button + modal, resume tour, hints toggle)
+ * - SmartHints (context-aware timed hints, shouldShow guards, action buttons)
+ * - HelpWiring (integration with AppContext, feature discovery)
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { VIEWER_TOUR } from './tour-steps';
+import { VIEWER_TOUR, EDITOR_TOUR } from './tour-steps';
 import { SMART_HINT_CONFIGS } from './smart-hints';
 
 const SRC = resolve(__dirname);
@@ -55,6 +55,27 @@ describe('HelpStateManager (help-state.ts)', () => {
     expect(src).toContain('isHintShown(');
     expect(src).toContain('markHintShown(');
   });
+
+  it('has tour progress methods for resume', () => {
+    expect(src).toContain('getTourProgress()');
+    expect(src).toContain('saveTourProgress(');
+    expect(src).toContain('clearTourProgress()');
+  });
+
+  it('has feature discovery methods', () => {
+    expect(src).toContain('isFeatureDiscovered(');
+    expect(src).toContain('markFeatureDiscovered(');
+  });
+
+  it('has hint disable toggle', () => {
+    expect(src).toContain('areHintsDisabled()');
+    expect(src).toContain('setHintsDisabled(');
+  });
+
+  it('stores featuresDiscovered with timestamps', () => {
+    expect(src).toContain('Date.now()');
+    expect(src).toContain('featuresDiscovered');
+  });
 });
 
 // ── WelcomeOverlay ──────────────────────────────────────────
@@ -83,8 +104,8 @@ describe('WelcomeOverlay (welcome-overlay.ts)', () => {
     expect(src).toContain("'aria-modal'");
   });
 
-  it('uses z-index 450', () => {
-    expect(src).toContain('z-index: 450');
+  it('uses z-index 460 (above tour)', () => {
+    expect(src).toContain('z-index: 460');
   });
 
   it('exports WelcomeChoice type', () => {
@@ -107,6 +128,29 @@ describe('WelcomeOverlay (welcome-overlay.ts)', () => {
 
   it('uses Cormorant Garamond for body text', () => {
     expect(src).toContain('Cormorant Garamond');
+  });
+
+  it('has improved copy without WebGL jargon', () => {
+    expect(src).not.toContain('WebGL shaders');
+    expect(src).toContain('living visuals');
+  });
+
+  it('has focus trap for keyboard accessibility', () => {
+    expect(src).toContain("e.key === 'Tab'");
+    expect(src).toContain('e.preventDefault()');
+  });
+
+  it('mentions Esc in the hint text', () => {
+    expect(src).toContain('Esc');
+  });
+
+  it('has responsive layout for small phones', () => {
+    expect(src).toContain('max-width: 400px');
+    expect(src).toContain('flex-direction: column');
+  });
+
+  it('has focus-visible styles for buttons', () => {
+    expect(src).toContain('focus-visible');
   });
 });
 
@@ -164,6 +208,76 @@ describe('GuidedTour (guided-tour.ts)', () => {
   it('has mobile breakpoint at 768px', () => {
     expect(src).toContain('768px');
   });
+
+  it('has tour completion screen', () => {
+    expect(src).toContain('showCompletionScreen');
+    expect(src).toContain('tour-complete');
+    expect(src).toContain("You're Ready");
+  });
+
+  it('saves tour progress for resume', () => {
+    expect(src).toContain('saveTourProgress');
+  });
+
+  it('saves progress on dismiss for mid-tour resume', () => {
+    expect(src).toContain('saveTourProgress(this.currentStep)');
+  });
+
+  it('has clickable dots for step navigation', () => {
+    expect(src).toContain("dot.addEventListener('click'");
+    expect(src).toContain('cursor: pointer');
+  });
+
+  it('has ARIA live region for screen reader announcements', () => {
+    expect(src).toContain('aria-live');
+    expect(src).toContain('sr-only');
+    expect(src).toContain('liveRegion');
+  });
+
+  it('has aria labels on tour dots', () => {
+    expect(src).toContain("'aria-label', `Go to step");
+    expect(src).toContain("'role', 'tab'");
+  });
+
+  it('scrolls target into view if off-screen', () => {
+    expect(src).toContain('scrollIntoView');
+  });
+
+  it('has step counter in tooltip', () => {
+    expect(src).toContain('tour-tooltip-step');
+    expect(src).toContain('Step ${this.currentStep + 1}');
+  });
+
+  it('disables Back button properly', () => {
+    expect(src).toContain('backBtn.disabled');
+    expect(src).toContain('pointer-events: none');
+  });
+
+  it('has onComplete callback for post-tour actions', () => {
+    expect(src).toContain('onComplete(');
+    expect(src).toContain('onCompleteCallbacks');
+  });
+
+  it('completion screen offers Editor and Gallery links', () => {
+    expect(src).toContain('Open Editor');
+    expect(src).toContain('Browse Gallery');
+    expect(src).toContain('#/editor');
+    expect(src).toContain('#/gallery');
+  });
+
+  it('has larger dots with hover scale', () => {
+    expect(src).toContain('width: 8px');
+    expect(src).toContain('scale(1.25)');
+  });
+
+  it('has mobile-specific larger dots', () => {
+    expect(src).toContain('width: 10px');
+    expect(src).toContain('height: 10px');
+  });
+
+  it('has low-height viewport breakpoint', () => {
+    expect(src).toContain('max-height: 500px');
+  });
 });
 
 // ── TourSteps ───────────────────────────────────────────────
@@ -175,11 +289,15 @@ describe('TourSteps (tour-steps.ts)', () => {
     expect(src).toContain('export const VIEWER_TOUR');
   });
 
+  it('exports EDITOR_TOUR array', () => {
+    expect(src).toContain('export const EDITOR_TOUR');
+  });
+
   it('exports TourStep interface', () => {
     expect(src).toContain('export interface TourStep');
   });
 
-  it('has at least 7 steps', () => {
+  it('has at least 7 viewer steps', () => {
     const stepCount = (src.match(/\bid:\s*'/g) || []).length;
     expect(stepCount).toBeGreaterThanOrEqual(7);
   });
@@ -238,6 +356,48 @@ describe('VIEWER_TOUR data contracts', () => {
       expect(step.description.length).toBeGreaterThan(10);
     }
   });
+
+  it('vibes step comes before visual-panel (fastest customization first)', () => {
+    const vibesIdx = VIEWER_TOUR.findIndex(s => s.id === 'vibes');
+    const visualIdx = VIEWER_TOUR.findIndex(s => s.id === 'visual-panel');
+    expect(vibesIdx).toBeLessThan(visualIdx);
+  });
+
+  it('descriptions use clear language without excess jargon', () => {
+    for (const step of VIEWER_TOUR) {
+      expect(step.description).not.toContain('WebGL');
+      expect(step.description).not.toContain('shader');
+    }
+  });
+});
+
+describe('EDITOR_TOUR data contracts', () => {
+
+  it('is an array with at least 3 steps', () => {
+    expect(Array.isArray(EDITOR_TOUR)).toBe(true);
+    expect(EDITOR_TOUR.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('each step has required fields', () => {
+    for (const step of EDITOR_TOUR) {
+      expect(step).toHaveProperty('id');
+      expect(step).toHaveProperty('title');
+      expect(step).toHaveProperty('description');
+      expect(step).toHaveProperty('target');
+      expect(step).toHaveProperty('position');
+    }
+  });
+
+  it('all step IDs are unique', () => {
+    const ids = EDITOR_TOUR.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('all editor step IDs start with editor-', () => {
+    for (const step of EDITOR_TOUR) {
+      expect(step.id).toMatch(/^editor-/);
+    }
+  });
 });
 
 // ── HelpMenu ────────────────────────────────────────────────
@@ -266,12 +426,42 @@ describe('HelpMenu (help-menu.ts)', () => {
     expect(src).toContain('toggle()');
   });
 
-  it('uses z-index 440 for overlay', () => {
-    expect(src).toContain('z-index: 440');
+  it('uses z-index 445 for overlay (between help menu and tour)', () => {
+    expect(src).toContain('z-index: 445');
   });
 
   it('has aria-role dialog', () => {
     expect(src).toContain("'dialog'");
+  });
+
+  it('has tooltip on help button', () => {
+    expect(src).toContain("title = 'Help & Tour");
+  });
+
+  it('supports tour resume', () => {
+    expect(src).toContain('Resume Tour');
+    expect(src).toContain('getTourProgress');
+  });
+
+  it('has hints toggle in settings', () => {
+    expect(src).toContain('Smart Hints');
+    expect(src).toContain('areHintsDisabled');
+    expect(src).toContain('setHintsDisabled');
+  });
+
+  it('uses remix instead of fork for gallery', () => {
+    expect(src).toContain('remix');
+    expect(src).not.toContain('to explore and fork');
+  });
+
+  it('includes tips for gravity wells and keyboard shortcuts', () => {
+    expect(src).toContain('gravity wells');
+    expect(src).toContain('conductor wand');
+    expect(src).toContain('freeze');
+  });
+
+  it('has improved kbd contrast', () => {
+    expect(src).toContain("rgba(196, 164, 65, 0.1)");
   });
 });
 
@@ -303,13 +493,43 @@ describe('SmartHints (smart-hints.ts)', () => {
   it('uses z-index 350 for hints', () => {
     expect(src).toContain('z-index: 350');
   });
+
+  it('supports shouldShow guard on hint configs', () => {
+    expect(src).toContain('shouldShow');
+    expect(src).toContain('config.shouldShow');
+  });
+
+  it('checks areHintsDisabled before triggering', () => {
+    expect(src).toContain('areHintsDisabled');
+  });
+
+  it('prevents duplicate hints in same session', () => {
+    expect(src).toContain('shownThisSession');
+  });
+
+  it('scales auto-dismiss duration with message length', () => {
+    expect(src).toContain('config.message.length * 80');
+  });
+
+  it('has improved hint close button contrast', () => {
+    expect(src).toContain('rgba(196, 164, 65, 0.5)');
+  });
+
+  it('has responsive hint width on mobile', () => {
+    expect(src).toContain('max-width: 480px');
+    expect(src).toContain('calc(100vw - 24px)');
+  });
+
+  it('sets role=status on hints for screen readers', () => {
+    expect(src).toContain("'role', 'status'");
+  });
 });
 
 describe('SMART_HINT_CONFIGS data contracts', () => {
 
-  it('is a non-empty array', () => {
+  it('is a non-empty array with at least 5 hints', () => {
     expect(Array.isArray(SMART_HINT_CONFIGS)).toBe(true);
-    expect(SMART_HINT_CONFIGS.length).toBeGreaterThan(0);
+    expect(SMART_HINT_CONFIGS.length).toBeGreaterThanOrEqual(5);
   });
 
   it('each config has required fields: id, trigger, message', () => {
@@ -326,11 +546,6 @@ describe('SMART_HINT_CONFIGS data contracts', () => {
   it('all hint IDs are unique', () => {
     const ids = SMART_HINT_CONFIGS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it('all triggers are unique', () => {
-    const triggers = SMART_HINT_CONFIGS.map((c) => c.trigger);
-    expect(new Set(triggers).size).toBe(triggers.length);
   });
 
   it('all configs have positive durationMs', () => {
@@ -353,6 +568,27 @@ describe('SMART_HINT_CONFIGS data contracts', () => {
   it('includes composition-loaded trigger', () => {
     const has = SMART_HINT_CONFIGS.some((c) => c.trigger === 'composition-loaded');
     expect(has).toBe(true);
+  });
+
+  it('has hints with action buttons', () => {
+    const withActions = SMART_HINT_CONFIGS.filter(c => c.action);
+    expect(withActions.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('has hints with shouldShow guards', () => {
+    const withGuards = SMART_HINT_CONFIGS.filter(c => c.shouldShow);
+    expect(withGuards.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('includes canvas-hover trigger for gravity well hint', () => {
+    const has = SMART_HINT_CONFIGS.some((c) => c.trigger === 'canvas-hover');
+    expect(has).toBe(true);
+  });
+
+  it('does not use GitHub jargon like fork', () => {
+    for (const config of SMART_HINT_CONFIGS) {
+      expect(config.message.toLowerCase()).not.toContain('fork');
+    }
   });
 });
 
@@ -395,6 +631,38 @@ describe('HelpWiring (help-wiring.ts)', () => {
 
   it('creates HelpMenu', () => {
     expect(src).toContain('new HelpMenu');
+  });
+
+  it('wires tour resume from progress', () => {
+    expect(src).toContain('getTourProgress');
+    expect(src).toContain('guidedTour.start(progress)');
+  });
+
+  it('wires onComplete callback for auto-play', () => {
+    expect(src).toContain('guidedTour.onComplete');
+  });
+
+  it('wires feature discovery for visual panel', () => {
+    expect(src).toContain('visual-panel-opened');
+    expect(src).toContain('markFeatureDiscovered');
+  });
+
+  it('wires feature discovery for mixer panel', () => {
+    expect(src).toContain('mixer-panel-opened');
+  });
+
+  it('wires feature discovery for mode cycling', () => {
+    expect(src).toContain('mode-cycled');
+  });
+
+  it('wires canvas hover hint trigger', () => {
+    expect(src).toContain('canvas-hover');
+    expect(src).toContain('mouseenter');
+  });
+
+  it('tracks gravity well usage', () => {
+    expect(src).toContain('gravity-well-used');
+    expect(src).toContain('mousedown');
   });
 });
 
