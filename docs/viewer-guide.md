@@ -44,7 +44,7 @@ The bottom control bar provides transport, creation, sharing, and navigation con
 
 | Button | Action |
 |--------|--------|
-| **Mode** | Cycle through 7 visualization modes (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, R-D) |
+| **Mode** | Cycle through 9 visualization modes (Julia, Mandel, Warp, Voronoi, Flow, Kaleid, RD, Stars, EQ Land) |
 | **Capture** (aperture icon) | Save the current fractal frame as a PNG image |
 | **Album Art** (framed image icon) | Generate a high-resolution 2048px square album art image with title and metadata overlay |
 | **Video** (film icon) | Open the video export modal to render the full composition as MP4 or WebM |
@@ -56,6 +56,7 @@ The bottom control bar provides transport, creation, sharing, and navigation con
 | Button | Action |
 |--------|--------|
 | **Theremin** (radial icon) | Toggle the touch theremin instrument overlay on the fractal canvas |
+| **Beat Stomp** | Toggle the spacebar drum pad for live beat performance |
 | **REC** (recording dot + label) | Toggle the 15-second rolling video buffer for moment capture |
 | **Save** (download arrow + duration) | Save the moment capture buffer as a downloadable WebM video clip |
 
@@ -121,7 +122,7 @@ A grid of circular color swatches. Each swatch shows the theme's palette as a co
 
 ### Mode
 
-7 pill buttons to switch the visualization algorithm.
+9 pill buttons to switch the visualization algorithm.
 
 | Mode | Visual Character |
 |------|-----------------|
@@ -132,6 +133,8 @@ A grid of circular color swatches. Each swatch shows the theme's palette as a co
 | **Flow** | Wind-map streamlines (Starry Night aesthetic) |
 | **Kaleid** | Radial mandala symmetry with angular folding |
 | **RD** | Living organic patterns via Gray-Scott reaction-diffusion simulation |
+| **Stars** | Night sky with constellations forming from music (see [Interactive Guide](interactive-guide.md#constellation-mode)) |
+| **EQ Land** | Synthwave mountain range driven by frequency bands (see [Interactive Guide](interactive-guide.md#spectral-eq-landscape)) |
 
 ### Mood
 
@@ -556,8 +559,10 @@ Click the **Gallery** button to navigate to the composition gallery page (`#/gal
 
 | Feature | Description |
 |---------|-------------|
+| **Fractal thumbnails** | Each card shows a fractal thumbnail image captured at publish time (see [Interactive Guide](interactive-guide.md#fractal-thumbnail-gallery)) |
 | **Search** | Search compositions by title with debounced text input |
-| **Grid view** | Compositions displayed as cards with title, author, key, tempo, and track count |
+| **Grid view** | Compositions displayed as visual cards with thumbnail, title, author, key, tempo, and track count |
+| **Emotional reactions** | React to compositions with emotion pills (heart, sparkles, wave, fire, leaf) |
 | **Pagination** | "Load More" button fetches additional results (20 per page) |
 | **Load** | Click a composition card to load it into the viewer for playback |
 | **Fork** | Create your own copy of a published composition to modify |
@@ -572,10 +577,11 @@ Click the **Publish** button (upload icon) to publish the current composition to
 
 ### How It Works
 
-1. A prompt asks for your name (optional)
-2. The composition is uploaded to the API server
-3. On success, an alert shows the published composition's ID
-4. The composition becomes visible in the Gallery for all users to browse and fork
+1. A fractal thumbnail (320x180 JPEG) is automatically generated from the current visual state
+2. A prompt asks for your name (optional)
+3. The composition and thumbnail are uploaded to the API server
+4. On success, a toast notification shows the published composition's ID
+5. The composition becomes visible in the Gallery with its fractal thumbnail for all users to browse and fork
 
 Publishing requires the gallery API server to be running.
 
@@ -620,8 +626,13 @@ Up to 4 musicians can collaborate in a single session. Jam sessions require the 
 
 | Key | Action |
 |-----|--------|
-| **Space** | Play / Pause (after audio is started) |
+| **Space** | Play / Pause (after audio is started). When Beat Stomp is active, fires a kick drum instead |
+| **W** | Toggle Conductor Wand -- pointer controls fractal shape (see [Interactive Guide](interactive-guide.md#conductor-wand)) |
+| **F** (hold) | Freeze Frame -- freeze the fractal, release for bloom-burst explosion (see [Interactive Guide](interactive-guide.md#freeze-frame)) |
+| **M** | Cycle visualization mode (forward through all 9 modes) |
 | **Shift+O** | Toggle OBS / streaming mode (hide all UI) |
+| **Shift+P** | Toggle FPS performance monitor |
+| **?** | Show keyboard shortcut help overlay |
 | **Escape** | Close active modal (remix, share, export, jam) |
 
 ---
@@ -634,7 +645,10 @@ Up to 4 musicians can collaborate in a single session. Jam sessions require the 
 - **Lower reactivity for calm backgrounds** -- drag the Audio Reactivity slider down for a more stable, meditative visual
 - **Solo instruments** -- open the mixer and solo a single track to see its particles in isolation
 - **Seek by clicking** -- click anywhere on the Now Playing bar to jump to that point in the composition
-- **Try all 7 modes** -- each visualization algorithm creates a completely different aesthetic; cycle through them with the Mode button
+- **Try all 9 modes** -- each visualization algorithm creates a completely different aesthetic; cycle through them with the Mode button. Stars and EQ Land are the newest additions
+- **Click and drag the fractal** -- the gravity well bends the fractal toward your pointer for an instant "wow" moment
+- **Hold F for dramatic drops** -- freeze the fractal during a buildup, then release at the beat drop for a bloom-burst explosion
+- **Press W to conduct** -- the Conductor Wand lets you sculpt the fractal shape with your pointer
 - **Auto theme detection** -- leave the theme set to "Auto" and it will choose the best palette based on your instruments and genre
 - **Use Moment Capture for surprises** -- leave REC running during playback so you can save any unexpected beautiful moment from the last 15 seconds
 - **Mood Conductor for live performance** -- drag the vertical slider to sweep from calm ambient to high-energy in real-time during a presentation or stream
@@ -651,6 +665,7 @@ Up to 4 musicians can collaborate in a single session. Jam sessions require the 
 
 ## See Also
 
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, beat shatter, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails and reactions
 - **[Editor Guide](editor-guide.md)** -- DAW-like editor with piano roll, track management, and sections
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation
 - **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions

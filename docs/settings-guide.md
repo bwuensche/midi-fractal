@@ -143,8 +143,8 @@ On touch-enabled devices, the fractal canvas responds to gestures for core inter
 | Gesture | Action | Details |
 |---------|--------|---------|
 | **Pinch** (two fingers) | Zoom the fractal | Relative pinch distance maps to zoom delta |
-| **Swipe left** (one finger) | Next visualization mode | Cycles forward through the 7 modes |
-| **Swipe right** (one finger) | Previous visualization mode | Cycles backward through the 7 modes |
+| **Swipe left** (one finger) | Next visualization mode | Cycles forward through the 9 modes |
+| **Swipe right** (one finger) | Previous visualization mode | Cycles backward through the 9 modes |
 | **Tap** (one finger) | Toggle play/pause | Quick touch toggles playback |
 
 ### Detection Thresholds
@@ -213,8 +213,10 @@ A skip-navigation link is the first focusable element in the document. It is vis
 
 | Key | Action |
 |-----|--------|
-| **Space** | Play / Pause |
-| **M** | Cycle visualization mode (forward through all 7 modes) |
+| **Space** | Play / Pause (fires kick drum when Beat Stomp is active) |
+| **M** | Cycle visualization mode (forward through all 9 modes) |
+| **W** | Toggle Conductor Wand (pointer controls fractal shape) |
+| **F** (hold) | Freeze Frame (release for bloom-burst) |
 | **Shift+O** | Toggle OBS / streaming mode |
 | **Shift+P** | Toggle FPS performance monitor |
 | **?** | Show keyboard shortcut help overlay |
@@ -405,6 +407,7 @@ main.ts
 
 ## See Also
 
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, audio-reactive effects, and post-processing
 - **[Editor Guide](editor-guide.md)** -- DAW-like editor with piano roll, track management, generation tools, and sections
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background

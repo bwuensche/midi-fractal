@@ -100,3 +100,49 @@ export async function generateSoundprint(
     }, 'image/png');
   });
 }
+
+/**
+ * Generate a small fractal thumbnail as a base64 data URL.
+ * Used for gallery cards. Renders at 320x180 (16:9 aspect).
+ */
+export async function generateThumbnail(
+  renderer: FractalRenderer,
+): Promise<string> {
+  const width = 320;
+  const height = 180;
+  const canvas = renderer.getCanvas();
+
+  // Save original dimensions
+  const origWidth = canvas.width;
+  const origHeight = canvas.height;
+  const origStyleWidth = canvas.style.width;
+  const origStyleHeight = canvas.style.height;
+
+  // Temporarily resize
+  canvas.width = width;
+  canvas.height = height;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+
+  renderer.resize();
+  renderer.render();
+
+  const blob = await renderer.captureFrame();
+
+  // Restore
+  canvas.width = origWidth;
+  canvas.height = origHeight;
+  canvas.style.width = origStyleWidth;
+  canvas.style.height = origStyleHeight;
+  renderer.resize();
+
+  // Convert to base64 data URL (JPEG for smaller size)
+  const img = await createImageBitmap(blob);
+  const offscreen = document.createElement('canvas');
+  offscreen.width = width;
+  offscreen.height = height;
+  const ctx = offscreen.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, width, height);
+
+  return offscreen.toDataURL('image/jpeg', 0.75);
+}

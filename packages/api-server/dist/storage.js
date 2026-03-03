@@ -52,6 +52,7 @@ export async function listCompositions(options) {
                 tempo: composition.tempo,
                 trackCount: tracks.length,
                 publishedAt: data.publishedAt ?? '',
+                thumbnail: data.thumbnail,
                 provenance: data.provenance,
             };
             if (search) {

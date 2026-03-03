@@ -3,7 +3,7 @@ import { toast } from '../ui/toast';
 import { GestureManager } from '../ui/gestures';
 import { toggleKeyboardHelp, closeKeyboardHelp } from '../ui/keyboard-help';
 import { generateShareUrl } from '../utils/share';
-import { generateSoundprint } from '../ui/soundprint';
+import { generateSoundprint, generateThumbnail } from '../ui/soundprint';
 import { generateRemix, generateRemixSummary } from '@midi-fractal/shared';
 import { publishComposition } from '../api-client';
 import type { AppContext } from './app-context';
@@ -30,7 +30,7 @@ function toggleOBSMode() {
 export function wireControls(ctx: AppContext): void {
   const { canvas, state, renderer, mapper, player, visualPanel,
           nowPlaying, remixModal, agentLayer, sanskritLayer, mixerPanel,
-          noteEmitter, particleSystem, theremin, momentCapture, perfMonitor,
+          noteEmitter, particleSystem, theremin, beatStomp, momentCapture, perfMonitor,
           router, playback } = ctx;
 
   // OBS mode from URL
@@ -38,6 +38,60 @@ export function wireControls(ctx: AppContext): void {
     obsMode = true;
     applyOBSMode(router.getQueryParams().bg);
   }
+
+  // ── A1: Gravity Well — pointer listeners on canvas ────
+  let gravityActive = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    // Only activate gravity well when no other interaction mode is active
+    if (theremin.isActive() || beatStomp.isActive()) return;
+    if (mapper.isJuliaCOverrideActive()) return;
+    gravityActive = true;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = 1.0 - (e.clientY - rect.top) / rect.height; // flip Y for GL
+    mapper.setGravityWell(x, y);
+    if (!playback.playing) ctx.renderIdleFrame();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!gravityActive) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = 1.0 - (e.clientY - rect.top) / rect.height;
+    mapper.setGravityWell(x, y);
+    if (!playback.playing) ctx.renderIdleFrame();
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (gravityActive) {
+      gravityActive = false;
+      mapper.releaseGravityWell();
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (gravityActive) {
+      gravityActive = false;
+      mapper.releaseGravityWell();
+    }
+  });
+
+  // ── B1: Conductor Wand — pointer listeners when active ──
+  let conductorActive = false;
+  canvas.addEventListener('pointermove', (e) => {
+    if (!mapper.isJuliaCOverrideActive()) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = 1.0 - (e.clientY - rect.top) / rect.height;
+    mapper.setJuliaCOverride(x, y);
+    if (!playback.playing) ctx.renderIdleFrame();
+  });
+
+  // ── B2: Beat Stomp — wire callbacks ──────────────────
+  beatStomp.onNoteEmit((note) => {
+    ctx.noteEmitter.emitExternalNote(note, 'drums');
+  });
+  beatStomp.onTransition(() => {
+    mapper.triggerTransition('zoom-punch', 0.3);
+    if (!playback.playing) ctx.renderIdleFrame();
+  });
 
   // Global keyboard shortcuts
   document.addEventListener('keydown', (e) => {
@@ -50,6 +104,28 @@ export function wireControls(ctx: AppContext): void {
     }
     if (e.shiftKey && e.key === 'P' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       perfMonitor.toggle();
+      return;
+    }
+    // B1: Toggle conductor wand with 'w' key
+    if ((e.key === 'w' || e.key === 'W') && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      if (mapper.isJuliaCOverrideActive()) {
+        mapper.clearJuliaCOverride();
+        canvas.style.cursor = '';
+      } else {
+        mapper.setJuliaCOverride(0.5, 0.5);
+        canvas.style.cursor = 'none';
+      }
+      if (!playback.playing) ctx.renderIdleFrame();
+      return;
+    }
+    // B3: Freeze frame with 'f' key (hold)
+    if ((e.key === 'f' || e.key === 'F') && !e.repeat && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      mapper.setFrozen(true);
+      return;
+    }
+    // Beat stomp takes priority over space for play/pause when active
+    if (beatStomp.isActive() && e.key === ' ' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      // BeatStomp handles space via its own keydown listener
       return;
     }
     if (e.key === ' ' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
@@ -82,6 +158,15 @@ export function wireControls(ctx: AppContext): void {
     }
     if (e.key === '?') { toggleKeyboardHelp(); return; }
     if (e.key === 'Escape') { closeKeyboardHelp(); return; }
+  });
+
+  // B3: Freeze frame release -> bloom-burst transition
+  document.addEventListener('keyup', (e) => {
+    if ((e.key === 'f' || e.key === 'F') && mapper.isFrozen()) {
+      mapper.setFrozen(false);
+      mapper.triggerTransition('bloom-burst', 0.8);
+      if (!playback.playing) ctx.renderIdleFrame();
+    }
   });
 
   // Build controls bar
@@ -134,7 +219,15 @@ export function wireControls(ctx: AppContext): void {
       if (!comp) return;
       const author = prompt('Your name (optional):') || undefined;
       try {
-        const result = await publishComposition(comp, comp.metadata?.title, author);
+        // Generate fractal thumbnail before publishing
+        let thumbnail: string | undefined;
+        try {
+          ctx.renderIdleFrame();
+          thumbnail = await generateThumbnail(renderer);
+        } catch (thumbErr) {
+          console.warn('[controls] Thumbnail generation failed, publishing without:', thumbErr);
+        }
+        const result = await publishComposition(comp, comp.metadata?.title, author, thumbnail);
         toast.show(`Published! ID: ${result.id}`, 'success');
       } catch (err) {
         console.error('[controls] Publish failed:', err);
@@ -327,15 +420,17 @@ export function wireControls(ctx: AppContext): void {
   // Store controls reference on context
   ctx.controls = controls;
 
-  // Insert theremin toggle and moment capture buttons
+  // Insert interactive mode toggles and moment capture buttons
   const controlsEl2 = document.getElementById('controls')!;
   const libSep = controlsEl2.querySelectorAll('.controls-separator')[2];
   if (libSep) {
     controlsEl2.insertBefore(momentCapture.getSaveButton(), libSep);
     controlsEl2.insertBefore(momentCapture.getToggleButton(), momentCapture.getSaveButton());
-    controlsEl2.insertBefore(theremin.getToggleButton(), momentCapture.getToggleButton());
+    controlsEl2.insertBefore(beatStomp.getToggleButton(), momentCapture.getToggleButton());
+    controlsEl2.insertBefore(theremin.getToggleButton(), beatStomp.getToggleButton());
   } else {
     controlsEl2.appendChild(theremin.getToggleButton());
+    controlsEl2.appendChild(beatStomp.getToggleButton());
     controlsEl2.appendChild(momentCapture.getToggleButton());
     controlsEl2.appendChild(momentCapture.getSaveButton());
   }

@@ -17,6 +17,7 @@ router.post('/api/compositions', async (req, res) => {
             composition: body.composition,
             title: body.title ?? body.composition.title ?? 'Untitled',
             author: body.author,
+            thumbnail: body.thumbnail,
             publishedAt,
         };
         await saveComposition(id, data);

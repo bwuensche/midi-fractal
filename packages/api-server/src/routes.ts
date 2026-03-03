@@ -32,6 +32,7 @@ router.post('/api/compositions', async (req, res) => {
       composition: body.composition,
       title: body.title ?? (body.composition as Record<string, unknown>).title ?? 'Untitled',
       author: body.author,
+      thumbnail: body.thumbnail,
       publishedAt,
     };
 

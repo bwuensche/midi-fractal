@@ -1,4 +1,5 @@
 import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
+import { LayerBuilder } from './layer-builder';
 
 const INSTRUMENTS: InstrumentType[] = [
   'piano', 'strings', 'bass', 'synth', 'drums',
@@ -45,10 +46,13 @@ export class TrackEditor {
   private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
   private pendingSelectNew = false;
+  private composition: Composition | null = null;
+  private layerBuilder: LayerBuilder;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
+    this.layerBuilder = new LayerBuilder(send);
 
     this.panelEl = document.createElement('div');
     this.panelEl.className = 'editor-panel';
@@ -112,6 +116,8 @@ export class TrackEditor {
   }
 
   updateFromComposition(comp: Composition): void {
+    this.composition = comp;
+    this.layerBuilder.setComposition(comp);
     const oldIds = new Set(this.tracks.map(t => t.id));
     this.tracks = comp.tracks;
 
@@ -310,80 +316,40 @@ export class TrackEditor {
     }
   }
 
-  private showAddForm(): void {
-    // Check if form already exists
-    if (this.listEl.querySelector('.add-track-form')) return;
+  private async showAddForm(): Promise<void> {
+    // Show guided layer builder modal
+    const result = await this.layerBuilder.show();
+    if (!result) return;
 
-    const form = document.createElement('div');
-    form.className = 'track-item add-track-form';
-    form.style.flexDirection = 'column';
-    form.style.alignItems = 'stretch';
-    form.style.gap = '8px';
-    form.style.padding = '10px';
-    form.style.borderColor = 'rgba(196,164,65,0.2)';
+    // Create the track via WebSocket
+    const sent = this.send({
+      type: 'create_track',
+      name: result.name,
+      instrument: result.instrument,
+    });
 
-    const row = document.createElement('div');
-    row.style.display = 'flex';
-    row.style.gap = '6px';
+    if (!sent) return;
 
-    const nameInput = document.createElement('input');
-    nameInput.className = 'editor-input';
-    nameInput.placeholder = 'Track name';
-    nameInput.style.flex = '1';
-    row.appendChild(nameInput);
+    this.pendingSelectNew = true;
 
-    const instSelect = document.createElement('select');
-    instSelect.className = 'editor-select';
-    for (const inst of INSTRUMENTS) {
-      const opt = document.createElement('option');
-      opt.value = inst;
-      opt.textContent = inst;
-      instSelect.appendChild(opt);
-    }
-    row.appendChild(instSelect);
-
-    form.appendChild(row);
-
-    const btnRow = document.createElement('div');
-    btnRow.style.display = 'flex';
-    btnRow.style.gap = '6px';
-    btnRow.style.justifyContent = 'flex-end';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.className = 'editor-btn small';
-    cancelBtn.textContent = 'Cancel';
-    cancelBtn.addEventListener('click', () => form.remove());
-    btnRow.appendChild(cancelBtn);
-
-    const createBtn = document.createElement('button');
-    createBtn.className = 'editor-btn small primary';
-    createBtn.textContent = 'Create';
-    createBtn.addEventListener('click', () => {
-      const name = nameInput.value.trim() || `Track ${this.tracks.length + 1}`;
-      const sent = this.send({ type: 'create_track', name, instrument: instSelect.value as InstrumentType });
-      if (sent) {
-        this.pendingSelectNew = true;
-        form.remove();
-      } else {
-        let errEl = form.querySelector('.add-track-error') as HTMLElement;
-        if (!errEl) {
-          errEl = document.createElement('div');
-          errEl.className = 'add-track-error';
-          errEl.style.cssText = 'color: #ef4444; font-size: 11px; text-align: center; margin-top: 4px;';
-          form.appendChild(errEl);
+    // If notes were generated, add them after the track is created
+    if (result.notes.length > 0) {
+      // Wait briefly for the track to be created on the server
+      setTimeout(() => {
+        const newTrack = this.tracks.find(t => t.name === result.name);
+        if (newTrack && result.notes.length > 0) {
+          this.send({
+            type: 'add_notes',
+            trackId: newTrack.id,
+            notes: result.notes.map(n => ({
+              pitch: n.pitch,
+              startBeat: n.startBeat,
+              duration: n.duration,
+              velocity: n.velocity,
+            })),
+          });
         }
-        errEl.textContent = 'Not connected to server. Check that the MCP server is running.';
-      }
-    });
-    btnRow.appendChild(createBtn);
-
-    nameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') createBtn.click();
-      if (e.key === 'Escape') form.remove();
-    });
-
-    form.appendChild(btnRow);
-    this.listEl.insertBefore(form, this.listEl.firstChild);
-    nameInput.focus();
+      }, 500);
+    }
   }
 }

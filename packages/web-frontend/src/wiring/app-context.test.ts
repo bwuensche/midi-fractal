@@ -17,10 +17,11 @@ describe('VIZ_MODES', () => {
   const ALL_VISUALIZATION_MODES: VisualizationType[] = [
     'julia', 'mandelbrot', 'domain-warp', 'voronoi',
     'flow-field', 'kaleidoscope', 'reaction-diffusion',
+    'constellation', 'eq-landscape',
   ];
 
-  it('has exactly 7 entries', () => {
-    expect(VIZ_MODES.length).toBe(7);
+  it('has exactly 9 entries', () => {
+    expect(VIZ_MODES.length).toBe(9);
   });
 
   it.each(ALL_VISUALIZATION_MODES)('includes "%s"', (mode) => {
@@ -46,6 +47,8 @@ describe('VIZ_MODES', () => {
     expect(VIZ_MODES[4]).toBe('flow-field');
     expect(VIZ_MODES[5]).toBe('kaleidoscope');
     expect(VIZ_MODES[6]).toBe('reaction-diffusion');
+    expect(VIZ_MODES[7]).toBe('constellation');
+    expect(VIZ_MODES[8]).toBe('eq-landscape');
   });
 
   it('includes both fractal and generative modes', () => {

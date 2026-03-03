@@ -6,6 +6,7 @@ const sectionTypeEnum = z.enum([
 const visualModeEnum = z.enum([
     'julia', 'mandelbrot', 'domain-warp', 'voronoi',
     'flow-field', 'kaleidoscope', 'reaction-diffusion',
+    'constellation', 'eq-landscape',
 ]);
 const transitionTypeEnum = z.enum([
     'crossfade', 'hard-cut', 'zoom-punch', 'pull-back',

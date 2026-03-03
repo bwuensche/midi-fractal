@@ -15,6 +15,7 @@ import { MoodConductor } from './ui/mood-conductor';
 import { Router } from './router';
 import { WordRain } from './ui/word-rain';
 import { Theremin } from './ui/theremin';
+import { BeatStomp } from './ui/beat-stomp';
 import { RemixModal } from './ui/remix-modal';
 import { MomentCapture } from './ui/moment-capture';
 import { PerfMonitor } from './ui/perf-monitor';
@@ -48,6 +49,7 @@ function main() {
   const wordRain = new WordRain();
   const theremin = new Theremin();
   theremin.setCanvas(canvas);
+  const beatStomp = new BeatStomp();
   const remixModal = new RemixModal();
   const perfMonitor = new PerfMonitor();
   const momentCapture = new MomentCapture();
@@ -142,7 +144,7 @@ function main() {
   const ctx: AppContext = {
     canvas, renderer, state, player, analyzer, mapper,
     agentLayer, sanskritLayer, mixerPanel, nowPlaying, visualPanel,
-    moodConductor, wordRain, theremin, remixModal, momentCapture,
+    moodConductor, wordRain, theremin, beatStomp, remixModal, momentCapture,
     particleSystem, noteEmitter, perfMonitor, router, playback,
     editorPage: null, playgroundPage: null, galleryPage: null,
     controls: null as any, // set by wireControls

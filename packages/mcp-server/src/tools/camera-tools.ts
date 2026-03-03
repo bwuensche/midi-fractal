@@ -10,6 +10,7 @@ const interpolationEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);
 const visualModeEnum = z.enum([
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ]);
 
 const blendModeEnum = z.enum([

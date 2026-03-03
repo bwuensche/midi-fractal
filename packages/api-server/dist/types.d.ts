@@ -6,6 +6,7 @@ export interface GalleryItem {
     tempo?: number;
     trackCount: number;
     publishedAt: string;
+    thumbnail?: string;
     provenance?: CompositionProvenance;
 }
 export interface CompositionProvenance {
@@ -26,6 +27,7 @@ export interface PublishRequest {
     composition: Record<string, unknown>;
     title?: string;
     author?: string;
+    thumbnail?: string;
 }
 export interface MomentSaveRequest {
     compositionId?: string;

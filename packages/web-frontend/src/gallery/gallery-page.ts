@@ -202,6 +202,26 @@ export class GalleryPage {
     const card = document.createElement('div');
     card.className = 'gallery-card';
 
+    // Thumbnail header
+    if (item.thumbnail) {
+      const thumbEl = document.createElement('div');
+      thumbEl.className = 'gallery-card-thumb';
+      const img = document.createElement('img');
+      img.src = item.thumbnail;
+      img.alt = item.title || 'Fractal thumbnail';
+      img.loading = 'lazy';
+      thumbEl.appendChild(img);
+      card.appendChild(thumbEl);
+    } else {
+      // Placeholder gradient when no thumbnail
+      const placeholderEl = document.createElement('div');
+      placeholderEl.className = 'gallery-card-thumb gallery-card-thumb-placeholder';
+      const icon = document.createElement('span');
+      icon.textContent = '\u{266B}';
+      placeholderEl.appendChild(icon);
+      card.appendChild(placeholderEl);
+    }
+
     // Title
     const titleEl = document.createElement('div');
     titleEl.className = 'gallery-card-title';
@@ -286,6 +306,29 @@ export class GalleryPage {
     actionsEl.appendChild(forkBtn);
 
     card.appendChild(actionsEl);
+
+    // Emotional reaction pills
+    const reactionsEl = document.createElement('div');
+    reactionsEl.className = 'gallery-card-reactions';
+    const REACTIONS: Array<{ emoji: string; intent: string }> = [
+      { emoji: '\u{2764}', intent: 'yearning' },
+      { emoji: '\u{2728}', intent: 'triumphant' },
+      { emoji: '\u{1F30A}', intent: 'melancholy' },
+      { emoji: '\u{1F525}', intent: 'building' },
+      { emoji: '\u{1F33F}', intent: 'serene' },
+    ];
+    for (const r of REACTIONS) {
+      const pill = document.createElement('button');
+      pill.className = 'gallery-reaction-pill';
+      pill.textContent = r.emoji;
+      pill.title = r.intent;
+      pill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pill.classList.toggle('gallery-reaction-active');
+      });
+      reactionsEl.appendChild(pill);
+    }
+    card.appendChild(reactionsEl);
 
     return card;
   }
@@ -478,10 +521,11 @@ export class GalleryPage {
         background: rgba(8, 12, 24, 0.75);
         border: 1px solid rgba(196, 164, 65, 0.1);
         border-radius: 8px;
-        padding: 18px;
+        padding: 0;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 0;
+        overflow: hidden;
         transition: border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
         cursor: default;
       }
@@ -490,6 +534,32 @@ export class GalleryPage {
         border-color: rgba(196, 164, 65, 0.3);
         transform: translateY(-2px);
         box-shadow: 0 4px 20px rgba(196, 164, 65, 0.06);
+      }
+
+      .gallery-card-thumb {
+        width: 100%;
+        height: 140px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .gallery-card-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .gallery-card-thumb-placeholder {
+        background: linear-gradient(135deg, rgba(20, 15, 40, 0.9), rgba(8, 25, 45, 0.9));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .gallery-card-thumb-placeholder span {
+        font-size: 36px;
+        opacity: 0.12;
       }
 
       .gallery-card-title {
@@ -501,12 +571,14 @@ export class GalleryPage {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        padding: 12px 16px 0;
       }
 
       .gallery-card-author {
         font-size: 12px;
         color: rgba(220, 210, 190, 0.45);
         letter-spacing: 0.04em;
+        padding: 0 16px;
       }
 
       .gallery-card-meta {
@@ -515,6 +587,7 @@ export class GalleryPage {
         gap: 8px;
         flex-wrap: wrap;
         margin-top: 2px;
+        padding: 0 16px;
       }
 
       .gallery-card-genre {
@@ -539,6 +612,7 @@ export class GalleryPage {
         font-size: 10px;
         color: rgba(220, 210, 190, 0.25);
         letter-spacing: 0.04em;
+        padding: 0 16px;
       }
 
       .gallery-card-provenance {
@@ -548,7 +622,7 @@ export class GalleryPage {
         font-size: 10px;
         color: rgba(160, 140, 200, 0.5);
         letter-spacing: 0.04em;
-        padding-top: 2px;
+        padding: 2px 16px 0;
         border-top: 1px solid rgba(196, 164, 65, 0.05);
       }
 
@@ -561,7 +635,7 @@ export class GalleryPage {
         display: flex;
         gap: 8px;
         margin-top: 6px;
-        padding-top: 10px;
+        padding: 10px 16px 0;
         border-top: 1px solid rgba(196, 164, 65, 0.06);
       }
 
@@ -589,6 +663,36 @@ export class GalleryPage {
         background: rgba(160, 140, 200, 0.12);
         border-color: rgba(160, 140, 200, 0.3);
         color: rgba(160, 140, 200, 0.9);
+      }
+
+      /* ── Reaction Pills ─────────────────────────── */
+      .gallery-card-reactions {
+        display: flex;
+        gap: 4px;
+        padding: 6px 16px 12px;
+      }
+
+      .gallery-reaction-pill {
+        background: rgba(196, 164, 65, 0.04);
+        border: 1px solid rgba(196, 164, 65, 0.08);
+        border-radius: 14px;
+        padding: 2px 8px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        line-height: 1.4;
+      }
+
+      .gallery-reaction-pill:hover {
+        background: rgba(196, 164, 65, 0.12);
+        border-color: rgba(196, 164, 65, 0.2);
+        transform: scale(1.15);
+      }
+
+      .gallery-reaction-active {
+        background: rgba(196, 164, 65, 0.15);
+        border-color: rgba(196, 164, 65, 0.35);
+        box-shadow: 0 0 8px rgba(196, 164, 65, 0.15);
       }
 
       /* ── Empty State ───────────────────────────── */

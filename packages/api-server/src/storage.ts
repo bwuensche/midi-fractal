@@ -65,6 +65,7 @@ export async function listCompositions(options?: {
         tempo: composition.tempo as number | undefined,
         trackCount: tracks.length,
         publishedAt: (data.publishedAt as string) ?? '',
+        thumbnail: data.thumbnail as string | undefined,
         provenance: data.provenance as GalleryItem['provenance'],
       };
 

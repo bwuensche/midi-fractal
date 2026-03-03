@@ -3,6 +3,7 @@ import type { Section, SectionType, VisualizationType, VisualTransitionType, Cli
 const VIZ_MODES: VisualizationType[] = [
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ];
 
 const TRANSITION_TYPES: VisualTransitionType[] = [

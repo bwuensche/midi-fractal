@@ -124,6 +124,21 @@ export class FractalMapper {
   private symmetryMode = 0;
   private symmetryAmount = 0;
 
+  // Gravity well state (A1: Mouse/Touch Gravity Well)
+  private gravityPoint: [number, number] = [0.5, 0.5];
+  private gravityStrength = 0;
+  private gravityTarget = 0; // target strength (springs back to 0 on release)
+
+  // JuliaC override state (B1: Fractal Conductor Wand)
+  private juliaCOverride: [number, number] | null = null;
+
+  // Freeze state (B3: Fractal Freeze Frame)
+  private frozen = false;
+  private frozenParams: FractalParams | null = null;
+
+  // Beat shatter state (A2: Beat Shatter)
+  private shatterAmount = 0;
+
   // UI-driven overrides
   private audioReactivityScale = 1.0;
   private postOverrides: Partial<{
@@ -181,8 +196,18 @@ export class FractalMapper {
     rippleAmount: number;
     symmetryMode: number;
     symmetryAmount: number;
+    gravityPoint: [number, number];
+    gravityStrength: number;
+    shatterAmount: number;
   } {
-    return { ...this.postParams, symmetryMode: this.symmetryMode, symmetryAmount: this.symmetryAmount };
+    return {
+      ...this.postParams,
+      symmetryMode: this.symmetryMode,
+      symmetryAmount: this.symmetryAmount,
+      gravityPoint: this.gravityPoint,
+      gravityStrength: this.gravityStrength,
+      shatterAmount: this.shatterAmount,
+    };
   }
 
   triggerTransition(type: VisualTransitionType, duration?: number): void {
@@ -234,6 +259,49 @@ export class FractalMapper {
   setSymmetryMode(mode: number, amount: number): void {
     this.symmetryMode = mode;
     this.symmetryAmount = amount;
+  }
+
+  // ── A1: Gravity Well ─────────────────────────────────
+  setGravityWell(x: number, y: number): void {
+    this.gravityPoint = [x, y];
+    this.gravityTarget = 1.0;
+  }
+
+  releaseGravityWell(): void {
+    this.gravityTarget = 0;
+  }
+
+  // ── B1: Conductor Wand ──────────────────────────────
+  setJuliaCOverride(x: number, y: number): void {
+    this.juliaCOverride = [x, y];
+  }
+
+  clearJuliaCOverride(): void {
+    this.juliaCOverride = null;
+  }
+
+  isJuliaCOverrideActive(): boolean {
+    return this.juliaCOverride !== null;
+  }
+
+  // ── B3: Fractal Freeze Frame ────────────────────────
+  setFrozen(frozen: boolean): void {
+    if (frozen && !this.frozen) {
+      // Capture current params when freezing
+      this.frozenParams = {
+        ...this.currentParams,
+        center: [...this.currentParams.center] as [number, number],
+        juliaC: [...this.currentParams.juliaC] as [number, number],
+        palette: this.currentParams.palette?.map(c => [...c] as [number, number, number]),
+        interiorColor: this.currentParams.interiorColor ? [...this.currentParams.interiorColor] as [number, number, number] : undefined,
+        glowColor: this.currentParams.glowColor ? [...this.currentParams.glowColor] as [number, number, number] : undefined,
+      };
+    }
+    this.frozen = frozen;
+  }
+
+  isFrozen(): boolean {
+    return this.frozen;
   }
 
   private getEnergyFromCurve(beat: number): number {
@@ -317,6 +385,16 @@ export class FractalMapper {
         this.targetParams.zoom = 0.5;
         this.targetParams.colorCycles = 1.5;
         this.targetParams.maxIterations = 100;
+        break;
+      case 'constellation':
+        this.targetParams.zoom = 0.3;
+        this.targetParams.colorCycles = 1.5;
+        this.targetParams.maxIterations = 100;
+        break;
+      case 'eq-landscape':
+        this.targetParams.zoom = 0.5;
+        this.targetParams.colorCycles = 2.0;
+        this.targetParams.maxIterations = 80;
         break;
     }
   }
@@ -432,6 +510,8 @@ export class FractalMapper {
     // Beat detection → sharp zoom kick (decays exponentially)
     if (analysis.isBeat) {
       this.beatKick = Math.max(this.beatKick, 0.08 * analysis.beatStrength * s);
+      // Beat shatter: strong beats = large shards, weak = fine crackling
+      this.shatterAmount = Math.max(this.shatterAmount, analysis.beatStrength * 0.8 * s);
     }
   }
 
@@ -446,6 +526,12 @@ export class FractalMapper {
     this.audioJuliaSpeed = 1.0;
     this.audioAnalysis = null;
     this.currentTension = 0;
+    this.gravityStrength = 0;
+    this.gravityTarget = 0;
+    this.shatterAmount = 0;
+    this.frozen = false;
+    this.frozenParams = null;
+    this.juliaCOverride = null;
   }
 
   getCurrentThemeId(): string {
@@ -453,6 +539,18 @@ export class FractalMapper {
   }
 
   tick(dt: number = 0.016): FractalParams {
+    // ── B3: Freeze Frame — return frozen params if active ──
+    if (this.frozen && this.frozenParams) {
+      // Still update time for subtle shimmer even when frozen
+      this.frozenParams.time += dt;
+      // Still decay gravity/shatter while frozen
+      this.gravityStrength = lerp(this.gravityStrength, this.gravityTarget, 0.05);
+      this.shatterAmount *= 0.88;
+      // Still tick transitions
+      this.transitionEngine.tick(dt);
+      return this.frozenParams;
+    }
+
     // Tick the transition engine and apply its state
     const transitionState = this.transitionEngine.tick(dt);
 
@@ -594,6 +692,29 @@ export class FractalMapper {
           0.06 + 0.005 * Math.cos(this.beatPosition * tempoFactor * 0.15),
         ];
         break;
+      case 'constellation':
+        // Slow orbit rotation + star field drift
+        this.currentParams.juliaC = [
+          0.5 * Math.sin(this.beatPosition * tempoFactor * 0.2),
+          0.5 * Math.cos(this.beatPosition * tempoFactor * 0.15),
+        ];
+        break;
+      case 'eq-landscape':
+        // Terrain modulation + ridge frequency
+        this.currentParams.juliaC = [
+          0.3 * Math.sin(this.beatPosition * tempoFactor * 0.3),
+          0.3 * Math.cos(this.beatPosition * tempoFactor * 0.25),
+        ];
+        break;
+    }
+
+    // ── B1: Conductor Wand Override ────────────────────
+    if (this.juliaCOverride) {
+      // Map normalized pointer [0,1] to juliaC space [-1.5, 1.5]
+      this.currentParams.juliaC = [
+        this.juliaCOverride[0] * 3.0 - 1.5,
+        this.juliaCOverride[1] * 3.0 - 1.5,
+      ];
     }
 
     // Apply agent fractal influence
@@ -670,6 +791,12 @@ export class FractalMapper {
       // Higher energy = more iterations (capped)
       this.currentParams.maxIterations = Math.min(500, Math.round(this.currentParams.maxIterations * lerp(1.0, 1.2, e)));
     }
+
+    // ── A1: Gravity well decay (springs back over ~2s) ──
+    this.gravityStrength = lerp(this.gravityStrength, this.gravityTarget, 0.05);
+
+    // ── A2: Beat shatter exponential decay ────────────
+    this.shatterAmount *= 0.88;
 
     this.currentParams.time += dt;
 

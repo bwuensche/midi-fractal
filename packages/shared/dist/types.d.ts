@@ -65,7 +65,7 @@ export interface AgentVisuals {
     avatars: AgentAvatar[];
     fractalInfluences: FractalInfluence[];
 }
-export type VisualizationType = 'julia' | 'mandelbrot' | 'domain-warp' | 'voronoi' | 'flow-field' | 'kaleidoscope' | 'reaction-diffusion';
+export type VisualizationType = 'julia' | 'mandelbrot' | 'domain-warp' | 'voronoi' | 'flow-field' | 'kaleidoscope' | 'reaction-diffusion' | 'constellation' | 'eq-landscape';
 export type SectionType = 'intro' | 'verse' | 'chorus' | 'bridge' | 'outro' | 'drop' | 'breakdown' | 'buildup' | 'solo';
 export type VisualTransitionType = 'crossfade' | 'hard-cut' | 'zoom-punch' | 'pull-back' | 'flash-white' | 'flash-black' | 'bloom-burst' | 'ripple';
 export interface Section {

@@ -6,6 +6,7 @@ export interface GalleryItem {
   tempo?: number;
   trackCount: number;
   publishedAt: string;
+  thumbnail?: string;  // base64 data URL for fractal thumbnail
   provenance?: CompositionProvenance;
 }
 
@@ -29,6 +30,7 @@ export interface PublishRequest {
   composition: Record<string, unknown>;
   title?: string;
   author?: string;
+  thumbnail?: string;  // base64 data URL for fractal thumbnail
 }
 
 export interface MomentSaveRequest {

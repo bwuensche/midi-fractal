@@ -7,6 +7,8 @@ import flowFieldSrc from './shaders/flow-field.glsl';
 import kaleidoscopeSrc from './shaders/kaleidoscope.glsl';
 import rdRenderSrc from './shaders/reaction-diffusion-render.glsl';
 import rdSimSrc from './shaders/reaction-diffusion-sim.glsl';
+import constellationSrc from './shaders/constellation.glsl';
+import eqLandscapeSrc from './shaders/eq-landscape.glsl';
 import postProcessSrc from './shaders/post-process.glsl';
 import bloomBlurSrc from './shaders/bloom-blur.glsl';
 import compositeSrc from './shaders/composite.glsl';
@@ -48,6 +50,11 @@ export interface FractalParams {
   // Symmetry params
   symmetryMode?: number;     // 0=off, 1=horiz, 2=vert, 3=radial-4, 4=radial-6, 5=radial-8
   symmetryAmount?: number;   // 0-1 blend
+  // Gravity well params (A1)
+  gravityPoint?: [number, number]; // Normalized 0-1 screen position
+  gravityStrength?: number;        // 0-1 displacement strength
+  // Beat shatter (A2)
+  shatterAmount?: number;          // 0-1, decaying on beats
   // Layer compositing params (optional - only used when dual-layer active)
   layerSetup?: {
     layer0Mode: VisualizationType;
@@ -142,6 +149,8 @@ export class FractalRenderer {
       case 'flow-field': return flowFieldSrc;
       case 'kaleidoscope': return kaleidoscopeSrc;
       case 'reaction-diffusion': return rdRenderSrc;
+      case 'constellation': return constellationSrc;
+      case 'eq-landscape': return eqLandscapeSrc;
     }
   }
 
@@ -412,6 +421,8 @@ export class FractalRenderer {
       'u_flashColor', 'u_flashIntensity',
       'u_rippleCenter', 'u_rippleAmount',
       'u_symmetryMode', 'u_symmetryAmount',
+      'u_gravityPoint', 'u_gravityStrength',
+      'u_shatterAmount',
     ];
     for (const name of postUniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -510,6 +521,11 @@ export class FractalRenderer {
     gl.uniform1f(u['u_rippleAmount']!, this.params.rippleAmount ?? 0.0);
     gl.uniform1i(u['u_symmetryMode']!, this.params.symmetryMode ?? 0);
     gl.uniform1f(u['u_symmetryAmount']!, this.params.symmetryAmount ?? 0.0);
+    gl.uniform2f(u['u_gravityPoint']!,
+      this.params.gravityPoint?.[0] ?? 0.5,
+      this.params.gravityPoint?.[1] ?? 0.5);
+    gl.uniform1f(u['u_gravityStrength']!, this.params.gravityStrength ?? 0.0);
+    gl.uniform1f(u['u_shatterAmount']!, this.params.shatterAmount ?? 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.disableVertexAttribArray(posLoc);
@@ -533,6 +549,9 @@ export class FractalRenderer {
     rippleAmount?: number;
     symmetryMode?: number;
     symmetryAmount?: number;
+    gravityPoint?: [number, number];
+    gravityStrength?: number;
+    shatterAmount?: number;
   }) {
     if (params.bloomIntensity !== undefined) this.params.bloomIntensity = params.bloomIntensity;
     if (params.vignetteStrength !== undefined) this.params.vignetteStrength = params.vignetteStrength;
@@ -545,6 +564,9 @@ export class FractalRenderer {
     if (params.rippleAmount !== undefined) this.params.rippleAmount = params.rippleAmount;
     if (params.symmetryMode !== undefined) this.params.symmetryMode = params.symmetryMode;
     if (params.symmetryAmount !== undefined) this.params.symmetryAmount = params.symmetryAmount;
+    if (params.gravityPoint !== undefined) this.params.gravityPoint = params.gravityPoint;
+    if (params.gravityStrength !== undefined) this.params.gravityStrength = params.gravityStrength;
+    if (params.shatterAmount !== undefined) this.params.shatterAmount = params.shatterAmount;
   }
 
   // ── Multi-pass Kawase Bloom Infrastructure ─────────────────

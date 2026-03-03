@@ -9,6 +9,8 @@ const MODE_LABELS: Record<VisualizationType, string> = {
   'flow-field': 'Flow',
   kaleidoscope: 'Kaleid',
   'reaction-diffusion': 'R-D',
+  'constellation': 'Stars',
+  'eq-landscape': 'EQ Land',
 };
 
 export interface ControlsCallbacks {

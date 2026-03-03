@@ -47,6 +47,7 @@ const instrumentTypeEnum = z.enum([
 const visualModeEnum = z.enum([
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ]);
 
 const interpolationEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);

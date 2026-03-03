@@ -17,6 +17,7 @@ const VALID_THEMES = new Set([...VISUAL_THEMES.keys()]);
 const VALID_MODES = new Set([
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ]);
 const VALID_MOODS = new Set(['clean', 'cinematic', 'dreamy', 'intense', 'reactive']);
 

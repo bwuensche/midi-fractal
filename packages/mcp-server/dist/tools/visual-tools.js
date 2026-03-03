@@ -111,7 +111,7 @@ export function registerVisualTools(server, state, bridge) {
         };
     });
     server.tool('set_visualization_mode', 'Set the visualization rendering mode. Each mode creates a distinct visual aesthetic that responds to music.', {
-        mode: z.enum(['julia', 'mandelbrot', 'domain-warp', 'voronoi', 'flow-field', 'kaleidoscope', 'reaction-diffusion'])
+        mode: z.enum(['julia', 'mandelbrot', 'domain-warp', 'voronoi', 'flow-field', 'kaleidoscope', 'reaction-diffusion', 'constellation', 'eq-landscape'])
             .describe('Visualization mode'),
     }, async (args) => {
         state.setVisualizationMode(args.mode);
@@ -128,6 +128,8 @@ export function registerVisualTools(server, state, bridge) {
             { id: 'flow-field', name: 'Flow Field', description: 'Wind-map streamlines using curl noise, Starry Night aesthetic', category: 'generative' },
             { id: 'kaleidoscope', name: 'Kaleidoscope', description: 'Radial mandala symmetry with noise-warped texture', category: 'generative' },
             { id: 'reaction-diffusion', name: 'Reaction-Diffusion', description: 'Living organic patterns via Gray-Scott simulation', category: 'simulation' },
+            { id: 'constellation', name: 'Constellation', description: 'Night sky with stars forming luminous constellations that evolve with music', category: 'generative' },
+            { id: 'eq-landscape', name: 'EQ Landscape', description: 'Synthwave mountain range where terrain height tracks frequency bands', category: 'generative' },
         ];
         return {
             content: [{ type: 'text', text: JSON.stringify(modes, null, 2) }],

@@ -45,6 +45,8 @@ const MODES: { id: VisualizationType; label: string }[] = [
   { id: 'flow-field', label: 'Flow' },
   { id: 'kaleidoscope', label: 'Kaleid' },
   { id: 'reaction-diffusion', label: 'RD' },
+  { id: 'constellation', label: 'Stars' },
+  { id: 'eq-landscape', label: 'EQ Land' },
 ];
 
 const MOOD_PRESETS: { id: MoodPreset; label: string }[] = [

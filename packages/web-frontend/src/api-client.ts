@@ -8,6 +8,7 @@ export interface GalleryItem {
   tempo?: number;
   trackCount: number;
   publishedAt: string;
+  thumbnail?: string;  // base64 data URL for fractal thumbnail
   provenance?: {
     originalId: string;
     originalTitle: string;
@@ -42,11 +43,11 @@ export async function fetchComposition(id: string): Promise<any> {
   return res.json();
 }
 
-export async function publishComposition(composition: any, title?: string, author?: string): Promise<{ id: string; publishedAt: string }> {
+export async function publishComposition(composition: any, title?: string, author?: string, thumbnail?: string): Promise<{ id: string; publishedAt: string }> {
   const res = await fetch(`${API_BASE}/compositions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ composition, title, author }),
+    body: JSON.stringify({ composition, title, author, thumbnail }),
   });
   if (!res.ok) throw new Error(`Publish failed: ${res.status}`);
   return res.json();

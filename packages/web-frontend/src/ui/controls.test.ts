@@ -16,6 +16,7 @@ import type { VisualizationType } from '../types.js';
 const ALL_VISUALIZATION_MODES: VisualizationType[] = [
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ];
 
 // Mirror of MODE_LABELS from controls.ts (tested for completeness)
@@ -27,6 +28,8 @@ const MODE_LABELS: Record<VisualizationType, string> = {
   'flow-field': 'Flow',
   kaleidoscope: 'Kaleid',
   'reaction-diffusion': 'R-D',
+  'constellation': 'Stars',
+  'eq-landscape': 'EQ Land',
 };
 
 // Minimal valid callbacks with all required fields
@@ -272,8 +275,8 @@ describe('ControlsCallbacks interface contract stability', () => {
 // ── MODE_LABELS Coverage ─────────────────────────────────────
 
 describe('MODE_LABELS', () => {
-  it('covers all 7 visualization modes', () => {
-    expect(Object.keys(MODE_LABELS).length).toBe(7);
+  it('covers all 9 visualization modes', () => {
+    expect(Object.keys(MODE_LABELS).length).toBe(9);
   });
 
   it.each(ALL_VISUALIZATION_MODES)('has a label for mode "%s"', (mode) => {
@@ -301,6 +304,8 @@ describe('MODE_LABELS', () => {
     expect(MODE_LABELS['flow-field']).toBe('Flow');
     expect(MODE_LABELS['kaleidoscope']).toBe('Kaleid');
     expect(MODE_LABELS['reaction-diffusion']).toBe('R-D');
+    expect(MODE_LABELS['constellation']).toBe('Stars');
+    expect(MODE_LABELS['eq-landscape']).toBe('EQ Land');
   });
 });
 

@@ -21,6 +21,13 @@ uniform float u_rippleAmount;
 uniform int u_symmetryMode;    // 0=off, 1=horiz, 2=vert, 3=radial-4, 4=radial-6, 5=radial-8
 uniform float u_symmetryAmount; // 0-1 blend
 
+// Gravity well uniforms (A1: Mouse/Touch Gravity Well)
+uniform vec2 u_gravityPoint;    // Normalized 0-1 screen position
+uniform float u_gravityStrength; // 0-1 displacement strength
+
+// Beat shatter uniforms (A2: Beat Shatter)
+uniform float u_shatterAmount;  // 0-1, exponentially decaying on beats
+
 // Simple pseudo-random for film grain
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -49,6 +56,40 @@ void main() {
       sym_uv = vec2(0.5) + r * vec2(cos(angle), sin(angle));
     }
     uv = mix(uv, sym_uv, u_symmetryAmount);
+  }
+
+  // ── Gravity Well Distortion ──────────────────────────
+  // Pull UVs toward the pointer position, scaled by distance
+  if (u_gravityStrength > 0.001) {
+    vec2 toGravity = u_gravityPoint - uv;
+    float gDist = length(toGravity);
+    // Inverse-square falloff capped to avoid singularity
+    float pull = u_gravityStrength * 0.15 / (gDist * gDist + 0.05);
+    pull = min(pull, 0.08); // cap max displacement
+    uv += normalize(toGravity + 0.0001) * pull;
+  }
+
+  // ── Beat Shatter ────────────────────────────────────
+  // Voronoi-based screen fragmentation on beats
+  if (u_shatterAmount > 0.002) {
+    // Grid-based Voronoi for shard cells
+    float cellScale = mix(4.0, 12.0, u_shatterAmount); // more shards at high values
+    vec2 cell = floor(uv * cellScale);
+    vec2 cellCenter = (cell + 0.5) / cellScale;
+    // Pseudo-random offset per cell for irregular shards
+    vec2 cellHash = fract(sin(vec2(
+      dot(cell, vec2(127.1, 311.7)),
+      dot(cell, vec2(269.5, 183.3))
+    )) * 43758.5453);
+    // Displace UV per-cell: each shard shifts slightly outward from center
+    vec2 shardDir = cellCenter - 0.5;
+    float shardMag = u_shatterAmount * 0.03 * (0.5 + cellHash.x);
+    uv += shardDir * shardMag;
+    // Thin edge lines between shards
+    vec2 cellFract = fract(uv * cellScale);
+    float edge = smoothstep(0.02, 0.05, min(cellFract.x, cellFract.y));
+    edge = min(edge, smoothstep(0.02, 0.05, min(1.0 - cellFract.x, 1.0 - cellFract.y)));
+    // Edge darkening is mixed in later after color sampling
   }
 
   // ── Ripple Distortion ─────────────────────────────────
@@ -108,6 +149,18 @@ void main() {
   // ── Film Grain ────────────────────────────────────────
   float grain = hash(uv * u_resolution + mod(u_time, 10.0) * 3.0) * 0.04 - 0.02;
   color += grain;
+
+  // ── Beat Shatter Edge Lines ───────────────────────────
+  if (u_shatterAmount > 0.002) {
+    float cellScale2 = mix(4.0, 12.0, u_shatterAmount);
+    vec2 cellFract2 = fract(uv * cellScale2);
+    float edgeLine = smoothstep(0.02, 0.05, min(cellFract2.x, cellFract2.y));
+    edgeLine = min(edgeLine, smoothstep(0.02, 0.05, min(1.0 - cellFract2.x, 1.0 - cellFract2.y)));
+    // Dark crack lines between shards
+    color *= mix(0.3, 1.0, edgeLine);
+    // Bright edge glow
+    color += vec3(0.8, 0.6, 0.3) * (1.0 - edgeLine) * u_shatterAmount * 0.5;
+  }
 
   // ── Flash Overlay ─────────────────────────────────────
   // Mix toward flash color based on flash intensity

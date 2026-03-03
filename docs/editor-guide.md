@@ -84,7 +84,7 @@ Manage the composition's instrumental tracks.
 | Clear | Remove all notes from the track (keeps the track) |
 | Del | Delete the entire track (two-click confirmation: first click shows "Sure?", confirm within 3 seconds) |
 
-**Adding a track** — Click **+ Add Track** in the header. Enter a name (optional, auto-generated if blank) and select an instrument. Press Enter or click Create.
+**Adding a track** — Click **+ Add Track** in the header. The **Guided Layer Builder** modal appears (see [Interactive Guide](interactive-guide.md#guided-layer-builder)), offering three role cards ("Carry the Melody", "Lay Down the Beat", "Fill the Space") with a density slider to auto-generate notes. Or click "Create Blank" for an empty track.
 
 **Selecting a track** — Click a track row to select it. The piano roll tab activates automatically and loads that track's notes. Click again to deselect.
 
@@ -186,6 +186,16 @@ The chords update automatically when you change the composition's key or mode in
 4. The beat input auto-advances by the duration, so you can click chords sequentially to build a progression
 
 The panel is grayed out with "Select a track to insert chords" when no track is selected.
+
+### Sound Sticker Pack
+
+A collapsible panel below the Track Editor containing 20+ drag-and-drop musical phrases. Stickers are pre-made note patterns (jazz lick, drum fill, bass groove, harp glissando, etc.) that auto-transpose to the composition's current key.
+
+**Categories:** Melody, Rhythm, Bass, Texture, Fill
+
+**Interactions:** Single-click to preview, double-click to place at beat 1, or drag to the piano roll for precise placement.
+
+See the **[Interactive Guide](interactive-guide.md#sound-sticker-pack)** for the full sticker list and details.
 
 ---
 
@@ -728,12 +738,15 @@ The UI remains responsive during export (frames are rendered in batches of 30 wi
 - **Alt+scroll to zoom vertically** — zoom in on a pitch range or zoom out for a full overview
 - **Import a MIDI file** to bring in existing work from other DAWs
 - **Story Arc Builder** for narrative structure -- choose a template like "Hero's Journey" or "Storm Cycle" to get pre-configured sections with energy levels and visual overrides, then customize each card
+- **Use Sound Stickers for instant phrases** -- drag a Jazz Lick or Bass Groove from the Sticker Panel onto the piano roll for instant musical content, auto-transposed to your key
+- **Guided Layer Builder** -- when adding a new track, choose a role (Melody, Beat, Fill) and adjust the density slider instead of starting from scratch
 - **Export video** by clicking the film icon -- renders your composition with synchronized fractal visuals and audio to MP4 or WebM
 
 ---
 
 ## See Also
 
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, audio-reactive effects, and post-processing
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background
 - **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions, shareable links, and moment capture

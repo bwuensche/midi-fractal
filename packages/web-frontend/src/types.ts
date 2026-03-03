@@ -89,7 +89,8 @@ export interface AgentVisuals {
 export type VisualizationType =
   | 'julia' | 'mandelbrot'
   | 'domain-warp' | 'voronoi' | 'flow-field'
-  | 'kaleidoscope' | 'reaction-diffusion';
+  | 'kaleidoscope' | 'reaction-diffusion'
+  | 'constellation' | 'eq-landscape';
 
 // ── Song Section Types ──────────────────────────────────────
 

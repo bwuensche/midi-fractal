@@ -12,6 +12,7 @@ import { exportMidi, importMidi } from './midi-io';
 import { ChordHelper } from './chord-helper';
 import { GenerationToolbar } from './generation-toolbar';
 import { QuickStart } from './quick-start';
+import { StickerPanel } from './sticker-panel';
 import type { StateManager } from '../state';
 import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
 import type { Router } from '../router';
@@ -39,6 +40,7 @@ export class EditorPage {
   private songBrowser!: SongBrowser;
   private metadataEditor!: MetadataEditor;
   private trackEditor!: TrackEditor;
+  private stickerPanel!: StickerPanel;
   private pianoRoll!: PianoRoll;
   private sectionEditor!: SectionEditor;
   private chordHelper!: ChordHelper;
@@ -228,6 +230,11 @@ export class EditorPage {
     this.trackEditor = new TrackEditor(trackContainer, send);
     this.leftPanel.appendChild(trackContainer);
 
+    // Sound sticker panel
+    const stickerContainer = document.createElement('div');
+    this.stickerPanel = new StickerPanel(stickerContainer, send);
+    this.leftPanel.appendChild(stickerContainer);
+
     // Section editor
     const sectionContainer = document.createElement('div');
     this.sectionEditor = new SectionEditor(sectionContainer, send);
@@ -287,6 +294,7 @@ export class EditorPage {
 
     // Wire track selection to piano roll, generation toolbar, chord helper + auto-switch tab
     this.trackEditor.onTrackSelect((trackId) => {
+      this.stickerPanel.setTrackId(trackId);
       if (!trackId) {
         this.pianoRoll.setTrack(null);
         this.generationToolbar.setTrack(null);
@@ -332,6 +340,7 @@ export class EditorPage {
   private onCompositionUpdate(comp: Composition): void {
     this.metadataEditor.updateFromComposition(comp);
     this.trackEditor.updateFromComposition(comp);
+    this.stickerPanel.setKey(comp.metadata.key);
     this.sectionEditor.updateSections(comp.sections ?? []);
     this.storyArc.setFromSections(comp.sections ?? []);
     this.pianoRoll.setSections(comp.sections ?? []);

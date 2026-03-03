@@ -14,6 +14,7 @@ export interface VisualEditorDeps {
 const VISUALIZATION_MODES: VisualizationType[] = [
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ];
 
 interface SliderConfig {

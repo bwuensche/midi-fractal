@@ -61,7 +61,9 @@ Upload your composition to the public gallery for others to discover.
 2. Optionally enter your author name when prompted
 3. The composition is sent to the API server and stored
 
-Published compositions appear in the gallery with their title, author, genre, tempo, and track count.
+When publishing, a fractal thumbnail (320x180 JPEG) is automatically generated from the current fractal visualization state. This thumbnail appears as the card header in the gallery, creating a visual mosaic of fractal art.
+
+Published compositions appear in the gallery with their fractal thumbnail, title, author, genre, tempo, and track count.
 
 **Requirements:**
 - The API server must be running on port 3001
@@ -89,6 +91,7 @@ Each card in the grid shows:
 
 | Field | Description |
 |-------|-------------|
+| Fractal thumbnail | 320x180 fractal image captured at publish time. Gradient placeholder if no thumbnail |
 | Title | Composition name (or "Untitled" if none) |
 | Author | Creator's name (or "Anonymous") |
 | Genre | Genre badge (if set in the composition) |
@@ -103,6 +106,20 @@ Each card in the grid shows:
 |--------|--------|
 | **Play** | Load the composition and navigate to the viewer for playback |
 | **Fork** | Create a copy with provenance tracking and open it in the editor (see Forking below) |
+
+### Emotional Reactions
+
+Each card includes 5 reaction pills below the action buttons:
+
+| Reaction | Emotion | Icon |
+|----------|---------|------|
+| Heart | Yearning | Red heart |
+| Sparkles | Triumphant | Sparkle stars |
+| Wave | Melancholy | Ocean wave |
+| Fire | Building | Flame |
+| Leaf | Serene | Plant leaf |
+
+Click a reaction to toggle it on/off. Active reactions glow with a gold highlight. Reactions are session-local (not persisted to the server).
 
 ### Pagination
 
@@ -263,6 +280,7 @@ Both the REC and Save buttons are hidden in OBS mode (`?obs` query parameter) to
 
 ## See Also
 
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, and audio-reactive effects
 - **[Editor Guide](editor-guide.md)** -- full DAW-like composition editor with piano roll, generation tools, and story arc builder
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background

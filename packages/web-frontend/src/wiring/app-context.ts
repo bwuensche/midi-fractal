@@ -11,6 +11,7 @@ import type { VisualPanel } from '../ui/visual-panel';
 import type { MoodConductor } from '../ui/mood-conductor';
 import type { WordRain } from '../ui/word-rain';
 import type { Theremin } from '../ui/theremin';
+import type { BeatStomp } from '../ui/beat-stomp';
 import type { RemixModal } from '../ui/remix-modal';
 import type { MomentCapture } from '../ui/moment-capture';
 import type { ParticleSystem } from '../particles/particle-system';
@@ -24,6 +25,7 @@ import type { VisualizationType } from '../types';
 export const VIZ_MODES: VisualizationType[] = [
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
   'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
 ];
 
 /** Shared mutable playback state */
@@ -51,6 +53,7 @@ export interface AppContext {
   moodConductor: MoodConductor;
   wordRain: WordRain;
   theremin: Theremin;
+  beatStomp: BeatStomp;
   remixModal: RemixModal;
   momentCapture: MomentCapture;
   particleSystem: ParticleSystem;
