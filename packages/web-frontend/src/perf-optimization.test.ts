@@ -21,7 +21,7 @@ describe('P1: AudioAnalyzer per-frame allocation elimination', () => {
   describe('structural: pre-allocated buffers', () => {
     it('linearPower is a pre-allocated class field, not created in analyze()', () => {
       // Class field declaration
-      expect(analyzerSrc).toContain('private linearPower = new Float32Array(HALF_FFT)');
+      expect(analyzerSrc).toContain('private linearPower = new Float32Array(SPECTRUM_BINS)');
       // analyze() should NOT contain new Float32Array for linearPower
       const analyzeBody = analyzerSrc.match(/analyze\(\): AudioAnalysis \{([\s\S]*?)\n  \}\n\n  dispose/);
       expect(analyzeBody).toBeTruthy();
@@ -148,7 +148,8 @@ let mockFFTData: Float32Array;
 let mockWaveformData: Float32Array;
 const mockSampleRate = 44100;
 const FFT_SIZE = 1024;
-const HALF_FFT = FFT_SIZE / 2;
+// Tone.FFT(N).getValue() returns N bins
+const SPECTRUM_BINS = FFT_SIZE;
 
 vi.mock('tone', () => {
   function FFT() {
@@ -186,7 +187,7 @@ describe('P1: AudioAnalyzer functional regression', () => {
   let analyzer: AudioAnalyzer;
 
   beforeEach(() => {
-    mockFFTData = new Float32Array(HALF_FFT).fill(-Infinity);
+    mockFFTData = new Float32Array(SPECTRUM_BINS).fill(-Infinity);
     mockWaveformData = new Float32Array(256).fill(0);
     analyzer = new AudioAnalyzer();
   });
@@ -207,8 +208,8 @@ describe('P1: AudioAnalyzer functional regression', () => {
     expect(r1.bass).toBe(0);
 
     // Add bass energy
-    for (let i = 0; i < HALF_FFT; i++) {
-      const freq = i * (mockSampleRate / FFT_SIZE);
+    for (let i = 0; i < SPECTRUM_BINS; i++) {
+      const freq = i * (mockSampleRate / (FFT_SIZE * 2));
       if (freq < 250) mockFFTData[i] = -10;
     }
     const r2 = analyzer.analyze();
@@ -229,8 +230,8 @@ describe('P1: AudioAnalyzer functional regression', () => {
     // Silent first
     analyzer.analyze();
     // Sudden energy in sub-bass
-    for (let i = 0; i < HALF_FFT; i++) {
-      const freq = i * (mockSampleRate / FFT_SIZE);
+    for (let i = 0; i < SPECTRUM_BINS; i++) {
+      const freq = i * (mockSampleRate / (FFT_SIZE * 2));
       if (freq < 100) mockFFTData[i] = -5;
     }
     const r = analyzer.analyze();
@@ -263,8 +264,8 @@ describe('P1: AudioAnalyzer functional regression', () => {
 
   it('spectral rolloff is correct with optimized code', () => {
     // Low-only energy
-    for (let i = 0; i < HALF_FFT; i++) {
-      const freq = i * (mockSampleRate / FFT_SIZE);
+    for (let i = 0; i < SPECTRUM_BINS; i++) {
+      const freq = i * (mockSampleRate / (FFT_SIZE * 2));
       if (freq < 500) mockFFTData[i] = -10;
     }
     const r = analyzer.analyze();

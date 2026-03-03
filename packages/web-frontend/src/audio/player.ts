@@ -3,7 +3,7 @@ import type { Composition, Note, InstrumentType, TrackExpression } from '../type
 import { createInstruments, createInstrument, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager, type ReverbPreset } from './effects';
 import { AutomationEngine } from './automation-engine';
-import { ExpressionEngine } from './expression-engine';
+import { ExpressionEngine, type ProcessedNote } from './expression-engine';
 
 export type BeatCallback = (beat: number) => void;
 export type NoteCallback = (note: Note) => void;
@@ -91,12 +91,18 @@ export class AudioPlayer {
       // Feed all track notes to the expression engine for phrase detection
       this.expressionEngine.setTrackNotes(track.id, track.notes);
 
-      // Sort notes by startBeat to ensure monotonically increasing schedule times
-      const sortedNotes = [...track.notes].sort((a, b) => a.startBeat - b.startBeat);
+      // Pre-process notes through expression engine, then sort by *processed* time
+      // to ensure monotonically increasing schedule times (groove templates can reorder)
+      const processed = track.notes.map(note => ({
+        note,
+        processed: this.expressionEngine.processNote(note, track.instrument, track.expression),
+      }));
+      processed.sort((a, b) => a.processed.time - b.processed.time);
+
       this.lastScheduledTime = -1;
       this.scheduleOffset = 0;
-      for (const note of sortedNotes) {
-        this.scheduleNote(note, instrument, track.instrument, track.volume ?? 0.8, track.expression);
+      for (const { note, processed: proc } of processed) {
+        this.scheduleNoteProcessed(note, proc, instrument, track.instrument, track.volume ?? 0.8);
       }
     }
 
@@ -128,6 +134,10 @@ export class AudioPlayer {
 
   private scheduleNote(note: Note, instrument: Instrument, type: InstrumentType, volume: number, trackExpression?: TrackExpression) {
     const processed = this.expressionEngine.processNote(note, type, trackExpression);
+    this.scheduleNoteProcessed(note, processed, instrument, type, volume);
+  }
+
+  private scheduleNoteProcessed(note: Note, processed: ProcessedNote, instrument: Instrument, type: InstrumentType, volume: number) {
     const beatTime = processed.time;
     const humanizedVelocity = processed.velocity;
     const durationInBeats = `0:${processed.duration}:0`;

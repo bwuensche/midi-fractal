@@ -7,7 +7,8 @@ let mockFFTData: Float32Array;
 let mockWaveformData: Float32Array;
 const mockSampleRate = 44100;
 const FFT_SIZE = 1024;
-const HALF_FFT = FFT_SIZE / 2; // 512 bins
+// Tone.FFT(N).getValue() returns N bins (not N/2)
+const SPECTRUM_BINS = FFT_SIZE;
 
 vi.mock('tone', () => {
   function FFT() {
@@ -46,7 +47,7 @@ import { AudioAnalyzer } from './analyzer.js';
 
 /** Create a truly silent spectrum (-Infinity dB → zero linear power) */
 function silentSpectrum(): Float32Array {
-  return new Float32Array(HALF_FFT).fill(-Infinity);
+  return new Float32Array(SPECTRUM_BINS).fill(-Infinity);
 }
 
 /** Create a silent waveform */
@@ -56,7 +57,7 @@ function silentWaveform(): Float32Array {
 
 /**
  * Set specific frequency bins to a dB level.
- * binHz = 44100/1024 ≈ 43.07 Hz per bin
+ * binHz = 44100/(1024*2) ≈ 21.53 Hz per bin
  */
 function setFrequencyRange(
   spectrum: Float32Array,
@@ -64,7 +65,7 @@ function setFrequencyRange(
   freqHi: number,
   dbLevel: number,
 ): void {
-  const binHz = mockSampleRate / FFT_SIZE;
+  const binHz = mockSampleRate / (FFT_SIZE * 2);
   for (let i = 0; i < spectrum.length; i++) {
     const freq = i * binHz;
     if (freq >= freqLo && freq < freqHi) {
@@ -75,7 +76,7 @@ function setFrequencyRange(
 
 /** Frequency (Hz) to bin index */
 function freqToBin(freq: number): number {
-  return Math.round(freq / (mockSampleRate / FFT_SIZE));
+  return Math.round(freq / (mockSampleRate / (FFT_SIZE * 2)));
 }
 
 // ── Tests ───────────────────────────────────────────────────

@@ -519,16 +519,17 @@ describe('parsePositionToBeat beatsPerBar (regression)', () => {
 // ── Analyzer prevSpectrum size ──────────────────────────────────
 
 describe('AudioAnalyzer prevSpectrum size (regression)', () => {
-  it('prevSpectrum should be FFT_SIZE/2 (512 bins)', () => {
+  it('prevSpectrum should match Tone.FFT output size (1024 bins)', () => {
     const FFT_SIZE = 1024;
-    const prevSpectrum = new Float32Array(FFT_SIZE / 2);
-    expect(prevSpectrum.length).toBe(512);
+    // Tone.FFT(N).getValue() returns N bins, not N/2
+    const prevSpectrum = new Float32Array(FFT_SIZE);
+    expect(prevSpectrum.length).toBe(1024);
   });
 
-  it('FFT returns half-size bins matching prevSpectrum', () => {
+  it('FFT returns full-size bins matching prevSpectrum', () => {
     const FFT_SIZE = 1024;
-    const spectrumBins = FFT_SIZE / 2; // What Tone.FFT.getValue() returns
-    const prevSpectrum = new Float32Array(FFT_SIZE / 2);
+    const spectrumBins = FFT_SIZE; // Tone.FFT(N).getValue() returns N bins
+    const prevSpectrum = new Float32Array(FFT_SIZE);
     expect(spectrumBins).toBe(prevSpectrum.length);
   });
 });

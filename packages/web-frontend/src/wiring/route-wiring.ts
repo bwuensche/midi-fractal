@@ -44,9 +44,8 @@ export function wireRoutes(ctx: AppContext): () => void {
       if (!ctx.galleryPage) {
         import('../gallery/gallery-page').then(({ GalleryPage }) => {
           ctx.galleryPage = new GalleryPage(galleryPageEl, router);
-          ctx.galleryPage.build();
+          ctx.galleryPage.build(); // build() already calls refresh() internally
           ctx.galleryPage.onLoad(loadCompositionIntoApp);
-          ctx.galleryPage.refresh();
           galleryPageEl.style.display = '';
         });
       } else {

@@ -32,7 +32,8 @@ const BARK_BANDS: [number, number][] = [
 ];
 
 const FFT_SIZE = 1024;
-const HALF_FFT = FFT_SIZE / 2;
+// Tone.FFT(N).getValue() returns N bins (not N/2). Size all buffers accordingly.
+const SPECTRUM_BINS = FFT_SIZE;
 const NUM_BANDS = 8;
 const FLUX_HISTORY_LEN = 30;
 const BAND_FLUX_HISTORY_LEN = 15;
@@ -44,7 +45,7 @@ export class AudioAnalyzer {
   private prevSpectrum: Float32Array;
 
   // ── Pre-allocated reusable buffers (avoids per-frame GC pressure) ──
-  private linearPower = new Float32Array(HALF_FFT);
+  private linearPower = new Float32Array(SPECTRUM_BINS);
   private bandsBuffer = new Float32Array(NUM_BANDS);
   private bandOnsetsBuffer: boolean[] = new Array(NUM_BANDS).fill(false);
 
@@ -81,15 +82,16 @@ export class AudioAnalyzer {
     this.waveform = new Tone.Waveform(256);
     Tone.getDestination().connect(this.fft);
     Tone.getDestination().connect(this.waveform);
-    this.prevSpectrum = new Float32Array(HALF_FFT);
+    this.prevSpectrum = new Float32Array(SPECTRUM_BINS);
 
     // Compute constants once
     const sampleRate = Tone.getContext().sampleRate;
-    this.binHz = sampleRate / FFT_SIZE;
+    // Tone.FFT(N) uses internal fftSize = N*2, so each bin = sampleRate / (N*2)
+    this.binHz = sampleRate / (FFT_SIZE * 2);
 
-    // Build bin → band lookup table (single O(512) pass replaces O(8×512) nested loop)
-    this.binToBand = new Int8Array(HALF_FFT);
-    for (let i = 0; i < HALF_FFT; i++) {
+    // Build bin → band lookup table (single O(N) pass replaces O(8×N) nested loop)
+    this.binToBand = new Int8Array(SPECTRUM_BINS);
+    for (let i = 0; i < SPECTRUM_BINS; i++) {
       const freq = i * this.binHz;
       let band = -1;
       for (let b = 0; b < NUM_BANDS; b++) {
