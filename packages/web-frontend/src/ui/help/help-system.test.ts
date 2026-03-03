@@ -590,6 +590,31 @@ describe('SMART_HINT_CONFIGS data contracts', () => {
       expect(config.message.toLowerCase()).not.toContain('fork');
     }
   });
+
+  it('playground hint mentions drag-to-paint and Space key', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'playground-genre-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.message.toLowerCase()).toContain('drag');
+    expect(hint!.message).toContain('Space');
+  });
+
+  it('automation hint mentions preset curves and scroll zoom', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'automation-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.message.toLowerCase()).toContain('preset');
+    expect(hint!.message.toLowerCase()).toContain('scroll');
+  });
+
+  it('includes first-playground-visit trigger', () => {
+    const has = SMART_HINT_CONFIGS.some(c => c.trigger === 'first-playground-visit');
+    expect(has).toBe(true);
+  });
+
+  it('includes first-editor-visit trigger for automation hint', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'automation-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.trigger).toBe('first-editor-visit');
+  });
 });
 
 // ── HelpWiring ──────────────────────────────────────────────

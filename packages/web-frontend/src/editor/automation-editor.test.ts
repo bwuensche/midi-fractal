@@ -160,6 +160,99 @@ describe('AutomationEditor (automation-editor.ts)', () => {
     expect(src).toContain('Double-click to delete');
     expect(src).toContain('Right-click to change curve');
   });
+
+  // ── Phase C: Scroll Wheel Zoom (1.9) ──────────────────────
+
+  it('has scroll wheel zoom handler', () => {
+    expect(src).toContain('onWheel');
+    expect(src).toContain('boundWheel');
+  });
+
+  it('defines zoom constants', () => {
+    expect(src).toContain('MIN_VIEW_RANGE');
+    expect(src).toContain('MAX_VIEW_RANGE');
+    expect(src).toContain('ZOOM_FACTOR');
+  });
+
+  it('zooms around cursor position', () => {
+    // Zoom computes beat-under-cursor and maintains it stationary
+    expect(src).toContain('e.deltaY');
+    expect(src).toContain('viewStart');
+    expect(src).toContain('viewEnd');
+  });
+
+  // ── Phase C: Preset Curves Toolbar (3.3) ──────────────────
+
+  it('has preset curves toolbar', () => {
+    expect(src).toContain('toolbar');
+    expect(src).toContain('Presets:');
+  });
+
+  it('includes Ramp Up preset', () => {
+    expect(src).toContain('generateRampUp');
+  });
+
+  it('includes Ramp Down preset', () => {
+    expect(src).toContain('generateRampDown');
+  });
+
+  it('includes Triangle preset', () => {
+    expect(src).toContain('Triangle');
+  });
+
+  it('includes S-Curve preset', () => {
+    expect(src).toContain('S-Curve');
+  });
+
+  it('includes Sawtooth preset', () => {
+    expect(src).toContain('Sawtooth');
+  });
+
+  it('uses flex column layout for toolbar + canvas stacking', () => {
+    expect(src).toContain('flexDirection');
+    expect(src).toContain("'column'");
+  });
+
+  it('defines TOOLBAR_HEIGHT constant', () => {
+    expect(src).toContain('TOOLBAR_HEIGHT');
+  });
+
+  // ── Phase B: Enhanced Curve Visualization (2.6) ───────────
+
+  it('draws glow pass on curve', () => {
+    // Glow pass: wider lineWidth with lower alpha
+    expect(src).toContain('lineWidth');
+  });
+
+  it('uses gradient fill under curve', () => {
+    expect(src).toContain('createLinearGradient');
+  });
+
+  // ── Phase D: Touch Support (4.3) ─────────────────────────
+
+  it('has touch event handlers', () => {
+    expect(src).toContain('onTouchStart');
+    expect(src).toContain('onTouchMove');
+    expect(src).toContain('onTouchEnd');
+  });
+
+  it('binds touch handlers', () => {
+    expect(src).toContain('boundTouchStart');
+    expect(src).toContain('boundTouchMove');
+    expect(src).toContain('boundTouchEnd');
+  });
+
+  it('adds touch event listeners to canvas', () => {
+    expect(src).toContain("addEventListener('touchstart'");
+    expect(src).toContain("addEventListener('touchmove'");
+    expect(src).toContain("addEventListener('touchend'");
+  });
+
+  it('removes touch event listeners in destroy', () => {
+    expect(src).toContain("removeEventListener('touchstart'");
+    expect(src).toContain("removeEventListener('touchmove'");
+    expect(src).toContain("removeEventListener('touchend'");
+  });
 });
 
 // ── Protocol: ClientMessage Types ─────────────────────────────

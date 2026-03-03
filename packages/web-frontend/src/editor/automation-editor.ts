@@ -28,10 +28,17 @@ const GRID_BAR = 'rgba(255,255,255,0.12)';
 const POINT_RADIUS = 7;
 const HIT_RADIUS = 14;
 
+const TOOLBAR_HEIGHT = 28;
+
+const MIN_VIEW_RANGE = 4;
+const MAX_VIEW_RANGE = 256;
+const ZOOM_FACTOR = 1.1;
+
 export class AutomationEditor {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private container: HTMLElement;
+  private toolbar: HTMLElement;
 
   private trackId: string | null = null;
   private param: AutomatableParam = 'volume';
@@ -54,11 +61,63 @@ export class AutomationEditor {
   private boundMouseUp: (e: MouseEvent) => void;
   private boundDblClick: (e: MouseEvent) => void;
   private boundContextMenu: (e: MouseEvent) => void;
+  private boundWheel: (e: WheelEvent) => void;
+  private boundTouchStart: (e: TouchEvent) => void;
+  private boundTouchMove: (e: TouchEvent) => void;
+  private boundTouchEnd: (e: TouchEvent) => void;
 
   constructor(container: HTMLElement) {
     this.container = container;
+
+    // Ensure container uses flex column layout for toolbar + canvas stacking
+    this.container.style.display = 'flex';
+    this.container.style.flexDirection = 'column';
+
+    // --- Preset toolbar ---
+    this.toolbar = document.createElement('div');
+    this.toolbar.style.cssText = `display: flex; gap: 6px; padding: 4px 8px; background: rgba(10,14,31,0.7); border-bottom: 1px solid rgba(196,164,65,0.1); align-items: center; flex-shrink: 0; height: ${TOOLBAR_HEIGHT}px; box-sizing: border-box;`;
+
+    const presetLabel = document.createElement('span');
+    presetLabel.textContent = 'Presets:';
+    presetLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.5); font-family: sans-serif; white-space: nowrap;';
+    this.toolbar.appendChild(presetLabel);
+
+    const presetDefs: { label: string; generate: () => AutomationPoint[] }[] = [
+      { label: 'Ramp \u2191', generate: () => this.generateRampUp() },
+      { label: 'Ramp \u2193', generate: () => this.generateRampDown() },
+      { label: '\u25B2 Triangle', generate: () => this.generateTriangle() },
+      { label: 'S-Curve', generate: () => this.generateSCurve() },
+      { label: '\u2AE8 Sawtooth', generate: () => this.generateSawtooth() },
+    ];
+
+    const btnBaseStyle = 'background: rgba(196,164,65,0.08); border: 1px solid rgba(196,164,65,0.15); color: rgba(196,164,65,0.6); border-radius: 4px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-family: sans-serif;';
+    const btnHoverStyle = 'background: rgba(196,164,65,0.2); color: rgba(196,164,65,0.9);';
+
+    for (const preset of presetDefs) {
+      const btn = document.createElement('button');
+      btn.textContent = preset.label;
+      btn.style.cssText = btnBaseStyle;
+      btn.addEventListener('mouseenter', () => {
+        btn.style.background = 'rgba(196,164,65,0.2)';
+        btn.style.color = 'rgba(196,164,65,0.9)';
+      });
+      btn.addEventListener('mouseleave', () => {
+        btn.style.background = 'rgba(196,164,65,0.08)';
+        btn.style.color = 'rgba(196,164,65,0.6)';
+      });
+      btn.addEventListener('click', () => {
+        this.points = preset.generate();
+        this.emitChange();
+        this.draw();
+      });
+      this.toolbar.appendChild(btn);
+    }
+
+    this.container.appendChild(this.toolbar);
+
+    // --- Canvas ---
     this.canvas = document.createElement('canvas');
-    this.canvas.style.cssText = 'width: 100%; height: 100%; display: block; cursor: crosshair;';
+    this.canvas.style.cssText = 'width: 100%; flex: 1; display: block; cursor: crosshair; min-height: 0;';
     this.container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
 
@@ -67,15 +126,77 @@ export class AutomationEditor {
     this.boundMouseUp = this.onMouseUp.bind(this);
     this.boundDblClick = this.onDblClick.bind(this);
     this.boundContextMenu = this.onContextMenu.bind(this);
+    this.boundWheel = this.onWheel.bind(this);
+    this.boundTouchStart = this.onTouchStart.bind(this);
+    this.boundTouchMove = this.onTouchMove.bind(this);
+    this.boundTouchEnd = this.onTouchEnd.bind(this);
 
     this.canvas.addEventListener('mousedown', this.boundMouseDown);
     this.canvas.addEventListener('mousemove', this.boundMouseMove);
     this.canvas.addEventListener('mouseup', this.boundMouseUp);
     this.canvas.addEventListener('dblclick', this.boundDblClick);
     this.canvas.addEventListener('contextmenu', this.boundContextMenu);
+    this.canvas.addEventListener('wheel', this.boundWheel, { passive: false });
+    this.canvas.addEventListener('touchstart', this.boundTouchStart, { passive: false });
+    this.canvas.addEventListener('touchmove', this.boundTouchMove, { passive: false });
+    this.canvas.addEventListener('touchend', this.boundTouchEnd);
 
     this.resize();
     this.draw();
+  }
+
+  // --- Preset generators ---
+
+  private generateRampUp(): AutomationPoint[] {
+    const { min, max } = this.info;
+    return [
+      { beat: this.viewStart, value: min, curve: 'linear' as InterpolationMode },
+      { beat: this.viewEnd, value: max, curve: 'linear' as InterpolationMode },
+    ];
+  }
+
+  private generateRampDown(): AutomationPoint[] {
+    const { min, max } = this.info;
+    return [
+      { beat: this.viewStart, value: max, curve: 'linear' as InterpolationMode },
+      { beat: this.viewEnd, value: min, curve: 'linear' as InterpolationMode },
+    ];
+  }
+
+  private generateTriangle(): AutomationPoint[] {
+    const { min, max } = this.info;
+    const mid = (this.viewStart + this.viewEnd) / 2;
+    return [
+      { beat: this.viewStart, value: min, curve: 'linear' as InterpolationMode },
+      { beat: mid, value: max, curve: 'linear' as InterpolationMode },
+      { beat: this.viewEnd, value: min, curve: 'linear' as InterpolationMode },
+    ];
+  }
+
+  private generateSCurve(): AutomationPoint[] {
+    const { min, max } = this.info;
+    return [
+      { beat: this.viewStart, value: min, curve: 'smooth' as InterpolationMode },
+      { beat: this.viewEnd, value: max, curve: 'smooth' as InterpolationMode },
+    ];
+  }
+
+  private generateSawtooth(): AutomationPoint[] {
+    const { min, max } = this.info;
+    const range = this.viewEnd - this.viewStart;
+    const teethCount = 4;
+    const toothWidth = range / teethCount;
+    const pts: AutomationPoint[] = [];
+    for (let i = 0; i < teethCount; i++) {
+      const start = this.viewStart + i * toothWidth;
+      const end = start + toothWidth;
+      pts.push({ beat: start, value: min, curve: 'linear' as InterpolationMode });
+      // Just before the reset, push the max value
+      pts.push({ beat: end - 0.01, value: max, curve: 'step' as InterpolationMode });
+    }
+    // Final point at min to close the last tooth
+    pts.push({ beat: this.viewEnd, value: min, curve: 'linear' as InterpolationMode });
+    return pts;
   }
 
   setLane(trackId: string | null, param: AutomatableParam, points: AutomationPoint[]): void {
@@ -107,7 +228,7 @@ export class AutomationEditor {
   }
 
   resize(): void {
-    const rect = this.container.getBoundingClientRect();
+    const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = rect.width * dpr;
     this.canvas.height = rect.height * dpr;
@@ -157,6 +278,84 @@ export class AutomationEditor {
       if (dx * dx + dy * dy < HIT_RADIUS * HIT_RADIUS) return i;
     }
     return -1;
+  }
+
+  // --- Scroll wheel zoom ---
+  private onWheel(e: WheelEvent): void {
+    e.preventDefault();
+
+    const rect = this.canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const beatAtCursor = this.xToBeat(mouseX);
+
+    const currentRange = this.viewEnd - this.viewStart;
+
+    // Scroll up (negative deltaY) = zoom in, scroll down = zoom out
+    const zoomIn = e.deltaY < 0;
+    const factor = zoomIn ? (1 / ZOOM_FACTOR) : ZOOM_FACTOR;
+
+    let newRange = currentRange * factor;
+    newRange = Math.max(MIN_VIEW_RANGE, Math.min(MAX_VIEW_RANGE, newRange));
+
+    // Keep the beat under the cursor stationary
+    const cursorFraction = (beatAtCursor - this.viewStart) / currentRange;
+    const newStart = beatAtCursor - cursorFraction * newRange;
+    const newEnd = newStart + newRange;
+
+    this.viewStart = newStart;
+    this.viewEnd = newEnd;
+
+    this.draw();
+  }
+
+  // --- Touch support ---
+  private onTouchStart(e: TouchEvent): void {
+    e.preventDefault();
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const rect = this.canvas.getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+
+    const idx = this.findPointAt(x, y);
+    if (idx >= 0) {
+      this.dragIndex = idx;
+      this.isDragging = true;
+    } else {
+      const beat = Math.max(0, Math.round(this.xToBeat(x) * 4) / 4);
+      const value = this.yToValue(y);
+      const clampedValue = Math.max(this.info.min, Math.min(this.info.max, value));
+      this.points.push({ beat, value: clampedValue, curve: 'linear' as InterpolationMode });
+      this.points.sort((a, b) => a.beat - b.beat);
+      this.emitChange();
+      this.draw();
+    }
+  }
+
+  private onTouchMove(e: TouchEvent): void {
+    e.preventDefault();
+    if (!this.isDragging || this.dragIndex < 0 || e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const rect = this.canvas.getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+
+    const beat = Math.max(0, Math.round(this.xToBeat(x) * 4) / 4);
+    const value = this.yToValue(y);
+    const clampedValue = Math.max(this.info.min, Math.min(this.info.max, value));
+    this.points[this.dragIndex] = { ...this.points[this.dragIndex], beat, value: clampedValue };
+    this.points.sort((a, b) => a.beat - b.beat);
+    this.dragIndex = this.points.findIndex(p => p.beat === beat && p.value === clampedValue);
+    this.draw();
+  }
+
+  private onTouchEnd(_e: TouchEvent): void {
+    if (this.isDragging) {
+      this.isDragging = false;
+      this.emitChange();
+      this.draw();
+    }
+    this.dragIndex = -1;
   }
 
   private onMouseDown(e: MouseEvent): void {
@@ -322,36 +521,107 @@ export class AutomationEditor {
         points: this.points,
       };
 
-      ctx.strokeStyle = ACCENT;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-
+      // Build the curve path as an array of [x, y] for reuse
       const step = (this.viewEnd - this.viewStart) / w; // 1 pixel per step
-      let started = false;
+      const curvePoints: [number, number][] = [];
 
       for (let px = 0; px < w; px++) {
         const beat = this.viewStart + px * step;
         const val = evaluateAutomation(lane, beat);
         if (val === undefined) continue;
-
-        const x = px;
-        const y = this.valueToY(val);
-        if (!started) {
-          ctx.moveTo(x, y);
-          started = true;
-        } else {
-          ctx.lineTo(x, y);
-        }
+        curvePoints.push([px, this.valueToY(val)]);
       }
-      ctx.stroke();
 
-      // Fill under curve
-      if (started) {
-        ctx.lineTo(this.beatToX(this.points[this.points.length - 1].beat), this.valueToY(min));
-        ctx.lineTo(this.beatToX(this.points[0].beat), this.valueToY(min));
+      if (curvePoints.length > 0) {
+        // --- Glow pass (soft wide stroke under the main curve) ---
+        ctx.strokeStyle = 'rgba(196, 164, 65, 0.15)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(curvePoints[0][0], curvePoints[0][1]);
+        for (let i = 1; i < curvePoints.length; i++) {
+          ctx.lineTo(curvePoints[i][0], curvePoints[i][1]);
+        }
+        ctx.stroke();
+
+        // --- Main curve ---
+        ctx.strokeStyle = ACCENT;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(curvePoints[0][0], curvePoints[0][1]);
+        for (let i = 1; i < curvePoints.length; i++) {
+          ctx.lineTo(curvePoints[i][0], curvePoints[i][1]);
+        }
+        ctx.stroke();
+
+        // --- Gradient fill under curve ---
+        const firstPt = curvePoints[0];
+        const lastPt = curvePoints[curvePoints.length - 1];
+        const bottomY = this.valueToY(min);
+
+        // Create vertical gradient from curve area to bottom
+        const gradientTopY = Math.min(...curvePoints.map(p => p[1]));
+        const fillGradient = ctx.createLinearGradient(0, gradientTopY, 0, bottomY);
+        fillGradient.addColorStop(0, 'rgba(196, 164, 65, 0.15)');
+        fillGradient.addColorStop(1, 'rgba(196, 164, 65, 0.0)');
+
+        ctx.beginPath();
+        ctx.moveTo(firstPt[0], firstPt[1]);
+        for (let i = 1; i < curvePoints.length; i++) {
+          ctx.lineTo(curvePoints[i][0], curvePoints[i][1]);
+        }
+        ctx.lineTo(lastPt[0], bottomY);
+        ctx.lineTo(firstPt[0], bottomY);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.08)';
+        ctx.fillStyle = fillGradient;
         ctx.fill();
+
+        // --- Curve type indicators between consecutive points ---
+        for (let i = 0; i < this.points.length - 1; i++) {
+          const p0 = this.points[i];
+          const p1 = this.points[i + 1];
+          const midBeat = (p0.beat + p1.beat) / 2;
+          const midX = this.beatToX(midBeat);
+          // Evaluate actual curve value at midpoint for vertical position
+          const midVal = evaluateAutomation(lane, midBeat);
+          if (midVal === undefined) continue;
+          const midY = this.valueToY(midVal);
+
+          if (p0.curve === 'step') {
+            // Draw a small right-angle symbol
+            const sz = 4;
+            ctx.strokeStyle = 'rgba(196, 164, 65, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(midX - sz, midY - sz);
+            ctx.lineTo(midX - sz, midY + sz);
+            ctx.lineTo(midX + sz, midY + sz);
+            ctx.stroke();
+          } else if (p0.curve === 'exponential') {
+            // Draw segment in slightly brighter color (subtle highlight line)
+            const segStartX = this.beatToX(p0.beat);
+            const segEndX = this.beatToX(p1.beat);
+            ctx.strokeStyle = 'rgba(196, 164, 65, 0.25)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            // Draw a short highlight in the middle portion of the segment
+            const highlightStart = segStartX + (segEndX - segStartX) * 0.3;
+            const highlightEnd = segStartX + (segEndX - segStartX) * 0.7;
+            let firstInSegment = true;
+            for (let px = Math.floor(highlightStart); px <= Math.ceil(highlightEnd); px++) {
+              const beat = this.viewStart + px * step;
+              const val = evaluateAutomation(lane, beat);
+              if (val === undefined) continue;
+              const y = this.valueToY(val);
+              if (firstInSegment) {
+                ctx.moveTo(px, y);
+                firstInSegment = false;
+              } else {
+                ctx.lineTo(px, y);
+              }
+            }
+            ctx.stroke();
+          }
+        }
       }
     }
 
@@ -381,8 +651,8 @@ export class AutomationEditor {
       ctx.fillText(sym, x, y);
       ctx.textBaseline = 'alphabetic';
 
-      // Tooltip on hover
-      if (isHovered) {
+      // Tooltip on hover (static)
+      if (isHovered && !this.isDragging) {
         const text = `${this.formatValue(p.value)} @ beat ${p.beat.toFixed(2)} [${p.curve}]`;
         ctx.fillStyle = 'rgba(0,0,0,0.8)';
         const tw = ctx.measureText(text).width + 12;
@@ -394,6 +664,48 @@ export class AutomationEditor {
         ctx.textAlign = 'center';
         ctx.fillText(text, Math.max(4 + tw / 2, x), ty + 13);
       }
+    }
+
+    // Value readout during drag
+    if (this.isDragging && this.dragIndex >= 0 && this.dragIndex < this.points.length) {
+      const dp = this.points[this.dragIndex];
+      const dx = this.beatToX(dp.beat);
+      const dy = this.valueToY(dp.value);
+
+      const valText = this.formatValue(dp.value);
+      const beatText = `beat ${dp.beat.toFixed(2)}`;
+      const dragLabel = `${valText}  ${beatText}`;
+
+      ctx.font = '11px sans-serif';
+      const labelWidth = ctx.measureText(dragLabel).width + 12;
+      const labelHeight = 20;
+      // Position above the point, offset up
+      let labelX = dx - labelWidth / 2;
+      let labelY = dy - POINT_RADIUS - 28;
+      // Clamp to canvas bounds
+      if (labelX < 4) labelX = 4;
+      if (labelX + labelWidth > w - 4) labelX = w - 4 - labelWidth;
+      if (labelY < 4) labelY = dy + POINT_RADIUS + 8; // flip below if too high
+
+      ctx.fillStyle = 'rgba(196, 164, 65, 0.9)';
+      ctx.beginPath();
+      // Rounded rect
+      const r = 4;
+      ctx.moveTo(labelX + r, labelY);
+      ctx.lineTo(labelX + labelWidth - r, labelY);
+      ctx.arcTo(labelX + labelWidth, labelY, labelX + labelWidth, labelY + r, r);
+      ctx.lineTo(labelX + labelWidth, labelY + labelHeight - r);
+      ctx.arcTo(labelX + labelWidth, labelY + labelHeight, labelX + labelWidth - r, labelY + labelHeight, r);
+      ctx.lineTo(labelX + r, labelY + labelHeight);
+      ctx.arcTo(labelX, labelY + labelHeight, labelX, labelY + labelHeight - r, r);
+      ctx.lineTo(labelX, labelY + r);
+      ctx.arcTo(labelX, labelY, labelX + r, labelY, r);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0d0d1a';
+      ctx.textAlign = 'center';
+      ctx.fillText(dragLabel, labelX + labelWidth / 2, labelY + 14);
     }
 
     // Playhead
@@ -424,5 +736,14 @@ export class AutomationEditor {
     this.canvas.removeEventListener('mouseup', this.boundMouseUp);
     this.canvas.removeEventListener('dblclick', this.boundDblClick);
     this.canvas.removeEventListener('contextmenu', this.boundContextMenu);
+    this.canvas.removeEventListener('wheel', this.boundWheel);
+    this.canvas.removeEventListener('touchstart', this.boundTouchStart);
+    this.canvas.removeEventListener('touchmove', this.boundTouchMove);
+    this.canvas.removeEventListener('touchend', this.boundTouchEnd);
+
+    // Clean up DOM
+    if (this.toolbar.parentElement) {
+      this.toolbar.parentElement.removeChild(this.toolbar);
+    }
   }
 }

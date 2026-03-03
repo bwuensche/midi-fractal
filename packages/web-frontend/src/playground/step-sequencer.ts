@@ -24,6 +24,22 @@ const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
   choir: '#f9a8d4',
   subbass: '#4338ca',
   wobble: '#4ade80',
+  timpani: '#d97706',
+  tabla: '#fb923c',
+  vibraphone: '#93c5fd',
+  clavinet: '#fbbf24',
+  harpsichord: '#a78bfa',
+  steelpan: '#34d399',
+  noise: '#6b7280',
+  accordion: '#f87171',
+  glockenspiel: '#bef264',
+  rain: '#7dd3fc',
+  wind: '#a5b4fc',
+  ocean: '#67e8f9',
+  musicbox: '#fcd34d',
+  rhodes: '#fdba74',
+  supersaw: '#c084fc',
+  didgeridoo: '#a16207',
 };
 
 /** Maximum number of track rows displayed */
@@ -65,6 +81,19 @@ export class StepSequencer {
   private currentPlayheadStep: number = -1;
   private toggleCallbacks: ToggleCallback[] = [];
 
+  // Drag-to-paint state
+  private isPainting = false;
+  private paintMode = false; // true = painting ON, false = painting OFF
+
+  // Mute/Solo state
+  private muteState: boolean[] = [];
+  private soloState: boolean[] = [];
+  private muteCallbacks: ((trackIndex: number, muted: boolean) => void)[] = [];
+  private soloCallbacks: ((trackIndex: number, soloed: boolean) => void)[] = [];
+
+  // Document-level mouseup handler for drag-to-paint
+  private boundDocMouseUp = () => { this.isPainting = false; };
+
   /** Called when there are no tracks to display (empty state). */
   onEmptyState: (() => void) | null = null;
 
@@ -92,6 +121,9 @@ export class StepSequencer {
     this.gridContainer.appendChild(this.playheadLine);
 
     this.container.appendChild(this.gridContainer);
+
+    // Document-level mouseup to stop drag-to-paint
+    document.addEventListener('mouseup', this.boundDocMouseUp);
   }
 
   /** Set or update the track list (up to MAX_ROWS). */
@@ -175,6 +207,11 @@ export class StepSequencer {
         this.playheadLine.style.left = `${left}px`;
         this.playheadLine.style.display = '';
       }
+      // Loop wrap detection: flash the grid container border
+      if (prevStep >= 0 && step < prevStep) {
+        this.gridContainer.classList.add('seq-loop-wrap');
+        setTimeout(() => this.gridContainer.classList.remove('seq-loop-wrap'), 300);
+      }
     } else {
       this.playheadLine.style.display = 'none';
     }
@@ -183,6 +220,21 @@ export class StepSequencer {
   /** Register a callback for step toggle events. */
   onToggle(cb: ToggleCallback): void {
     this.toggleCallbacks.push(cb);
+  }
+
+  /** Register a callback for track mute events. */
+  onMute(cb: (trackIndex: number, muted: boolean) => void): void {
+    this.muteCallbacks.push(cb);
+  }
+
+  /** Register a callback for track solo events. */
+  onSolo(cb: (trackIndex: number, soloed: boolean) => void): void {
+    this.soloCallbacks.push(cb);
+  }
+
+  /** Clean up document-level event listeners. */
+  destroy(): void {
+    document.removeEventListener('mouseup', this.boundDocMouseUp);
   }
 
   /** Clear all steps to inactive. */
@@ -242,14 +294,23 @@ export class StepSequencer {
     for (let s = 0; s < total; s++) {
       const numEl = document.createElement('div');
       numEl.className = 'seq-step-number';
-      if (s % this.stepsPerBar === 0 && s > 0) {
+      if (s % this.stepsPerBar === 0) {
         // Bar boundary
+        if (s > 0) numEl.classList.add('beat-start');
+        const barNumber = Math.floor(s / this.stepsPerBar) + 1;
+        numEl.textContent = `B${barNumber}`;
+        numEl.classList.add('seq-bar-label');
+        numEl.style.fontWeight = '600';
+        numEl.style.color = 'rgba(196, 164, 65, 0.5)';
+      } else if (s % 4 === 0) {
+        // Beat boundary within bar
         numEl.classList.add('beat-start');
-      } else if (s % 4 === 0 && s > 0) {
-        // Beat boundary (every 4 16th-notes)
-        numEl.classList.add('beat-start');
+        const beatInBar = Math.floor((s % this.stepsPerBar) / 4) + 1;
+        numEl.textContent = String(beatInBar);
+      } else {
+        // Sub-beat step: leave blank
+        numEl.textContent = '';
       }
-      numEl.textContent = String(s + 1);
       numbersContainer.appendChild(numEl);
     }
     this.stepNumbersRow.appendChild(numbersContainer);
@@ -261,6 +322,12 @@ export class StepSequencer {
       }
       return;
     }
+
+    // Ensure mute/solo arrays are sized
+    while (this.muteState.length < this.tracks.length) this.muteState.push(false);
+    while (this.soloState.length < this.tracks.length) this.soloState.push(false);
+    this.muteState.length = this.tracks.length;
+    this.soloState.length = this.tracks.length;
 
     // Build rows
     for (let t = 0; t < this.tracks.length; t++) {
@@ -278,6 +345,76 @@ export class StepSequencer {
       labelEl.appendChild(document.createTextNode(track.name));
       labelEl.title = `${track.name} (${track.instrument})`;
       rowEl.appendChild(labelEl);
+
+      // Mute/Solo controls
+      const controlsDiv = document.createElement('div');
+      controlsDiv.style.cssText = 'display: flex; gap: 2px; margin-right: 6px; flex-shrink: 0;';
+
+      const createMSButton = (label: string, trackIdx: number, isMute: boolean): HTMLElement => {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.style.cssText = 'background: rgba(10,14,31,0.5); border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.25); cursor: pointer; width: 20px; height: 20px; border-radius: 3px; font-size: 9px; font-family: sans-serif; padding: 0; display: flex; align-items: center; justify-content: center;';
+
+        const isActive = isMute ? this.muteState[trackIdx] : this.soloState[trackIdx];
+        if (isActive) {
+          if (isMute) {
+            btn.style.background = 'rgba(200, 60, 60, 0.8)';
+            btn.style.borderColor = 'rgba(200, 60, 60, 0.8)';
+            btn.style.color = '#fff';
+          } else {
+            btn.style.background = 'rgba(196, 164, 65, 0.8)';
+            btn.style.borderColor = 'rgba(196, 164, 65, 0.8)';
+            btn.style.color = '#fff';
+          }
+        }
+
+        btn.addEventListener('mouseenter', () => {
+          if (!(isMute ? this.muteState[trackIdx] : this.soloState[trackIdx])) {
+            btn.style.color = 'rgba(255,255,255,0.5)';
+          }
+        });
+        btn.addEventListener('mouseleave', () => {
+          if (!(isMute ? this.muteState[trackIdx] : this.soloState[trackIdx])) {
+            btn.style.color = 'rgba(255,255,255,0.25)';
+          }
+        });
+
+        btn.addEventListener('click', () => {
+          if (isMute) {
+            this.muteState[trackIdx] = !this.muteState[trackIdx];
+            const muted = this.muteState[trackIdx];
+            if (muted) {
+              btn.style.background = 'rgba(200, 60, 60, 0.8)';
+              btn.style.borderColor = 'rgba(200, 60, 60, 0.8)';
+              btn.style.color = '#fff';
+            } else {
+              btn.style.background = 'rgba(10,14,31,0.5)';
+              btn.style.borderColor = 'rgba(255,255,255,0.08)';
+              btn.style.color = 'rgba(255,255,255,0.25)';
+            }
+            for (const cb of this.muteCallbacks) cb(trackIdx, muted);
+          } else {
+            this.soloState[trackIdx] = !this.soloState[trackIdx];
+            const soloed = this.soloState[trackIdx];
+            if (soloed) {
+              btn.style.background = 'rgba(196, 164, 65, 0.8)';
+              btn.style.borderColor = 'rgba(196, 164, 65, 0.8)';
+              btn.style.color = '#fff';
+            } else {
+              btn.style.background = 'rgba(10,14,31,0.5)';
+              btn.style.borderColor = 'rgba(255,255,255,0.08)';
+              btn.style.color = 'rgba(255,255,255,0.25)';
+            }
+            for (const cb of this.soloCallbacks) cb(trackIdx, soloed);
+          }
+        });
+
+        return btn;
+      };
+
+      controlsDiv.appendChild(createMSButton('M', t, true));
+      controlsDiv.appendChild(createMSButton('S', t, false));
+      rowEl.appendChild(controlsDiv);
 
       // Cells
       const cellsEl = document.createElement('div');
@@ -298,12 +435,42 @@ export class StepSequencer {
         pad.style.setProperty('--pad-color-bg', this.hexToRgba(track.color, 0.2));
         pad.style.setProperty('--pad-color-glow', this.hexToRgba(track.color, 0.3));
 
-        // Click handler
+        // Store track/step indices on the element for drag-to-paint lookup
+        pad.dataset.trackIdx = String(t);
+        pad.dataset.stepIdx = String(s);
+
+        // Drag-to-paint: mousedown
         const trackIdx = t;
         const stepIdx = s;
-        pad.addEventListener('click', () => {
+        pad.addEventListener('mousedown', (e: MouseEvent) => {
+          e.preventDefault(); // prevent text selection
+          this.isPainting = true;
+          // Determine paint mode from current pad state
+          this.paintMode = !this.grid[trackIdx][stepIdx];
           this.handleToggle(trackIdx, stepIdx);
         });
+
+        // Drag-to-paint: mouseenter (while dragging)
+        pad.addEventListener('mouseenter', () => {
+          if (this.isPainting) {
+            const current = this.grid[trackIdx][stepIdx];
+            if (current !== this.paintMode) {
+              this.grid[trackIdx][stepIdx] = this.paintMode;
+              this.updatePadVisual(trackIdx, stepIdx);
+              for (const cb of this.toggleCallbacks) {
+                cb(trackIdx, stepIdx, this.paintMode);
+              }
+            }
+          }
+        });
+
+        // Touch support: touchstart
+        pad.addEventListener('touchstart', (e: TouchEvent) => {
+          e.preventDefault(); // prevent scroll while painting
+          this.isPainting = true;
+          this.paintMode = !this.grid[trackIdx][stepIdx];
+          this.handleToggle(trackIdx, stepIdx);
+        }, { passive: false });
 
         // Apply initial state
         if (this.grid[t][s]) {
@@ -313,6 +480,31 @@ export class StepSequencer {
         cellsEl.appendChild(pad);
         rowPads.push(pad);
       }
+
+      // Touch support: touchmove on cells container
+      cellsEl.addEventListener('touchmove', (e: TouchEvent) => {
+        if (!this.isPainting || e.touches.length === 0) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const el = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+        if (el && el.dataset.trackIdx !== undefined && el.dataset.stepIdx !== undefined) {
+          const ti = parseInt(el.dataset.trackIdx, 10);
+          const si = parseInt(el.dataset.stepIdx, 10);
+          const current = this.grid[ti]?.[si];
+          if (current !== undefined && current !== this.paintMode) {
+            this.grid[ti][si] = this.paintMode;
+            this.updatePadVisual(ti, si);
+            for (const cb of this.toggleCallbacks) {
+              cb(ti, si, this.paintMode);
+            }
+          }
+        }
+      }, { passive: false });
+
+      // Touch support: touchend on cells container
+      cellsEl.addEventListener('touchend', () => {
+        this.isPainting = false;
+      });
 
       rowEl.appendChild(cellsEl);
       this.gridEl.appendChild(rowEl);

@@ -103,6 +103,12 @@ export class GenrePicker {
     }
     tile.appendChild(dots);
 
+    // Instrument names text
+    const instNames = document.createElement('div');
+    instNames.className = 'genre-tile-instruments';
+    instNames.textContent = genre.instruments.join(', ');
+    tile.appendChild(instNames);
+
     tile.addEventListener('click', () => this.onSelect(genre.id));
     return tile;
   }

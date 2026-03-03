@@ -284,6 +284,171 @@ describe('PlaygroundPage (playground-page.ts)', () => {
   });
 });
 
+// ── PlaygroundPage Phase A: Keyboard Shortcuts ──────────────
+
+describe('PlaygroundPage keyboard shortcuts', () => {
+  const src = read('playground-page.ts');
+
+  it('has boundKeyDown handler property', () => {
+    expect(src).toContain('boundKeyDown');
+  });
+
+  it('listens for Space key to play/pause', () => {
+    expect(src).toContain("e.code === 'Space'");
+  });
+
+  it('listens for Escape key to stop', () => {
+    expect(src).toContain("e.code === 'Escape'");
+  });
+
+  it('adds keydown listener to document', () => {
+    expect(src).toContain("document.addEventListener('keydown', this.boundKeyDown)");
+  });
+
+  it('removes keydown listener on destroy', () => {
+    expect(src).toContain("document.removeEventListener('keydown', this.boundKeyDown)");
+  });
+});
+
+// ── PlaygroundPage Phase A: BPM/Key Display ─────────────────
+
+describe('PlaygroundPage BPM/key display', () => {
+  const src = read('playground-page.ts');
+
+  it('has bpmKeyLabel element', () => {
+    expect(src).toContain('bpmKeyLabel');
+    expect(src).toContain('playground-bpm-key');
+  });
+
+  it('displays tempo and key after genre selection', () => {
+    expect(src).toContain('result.tempo');
+    expect(src).toContain('result.key.root');
+  });
+});
+
+// ── PlaygroundPage Phase A: Loading State ───────────────────
+
+describe('PlaygroundPage loading state', () => {
+  const src = read('playground-page.ts');
+
+  it('has showLoading method', () => {
+    expect(src).toContain('showLoading()');
+  });
+
+  it('has hideLoading method', () => {
+    expect(src).toContain('hideLoading()');
+  });
+
+  it('has loadingOverlay property', () => {
+    expect(src).toContain('loadingOverlay');
+    expect(src).toContain('playground-loading');
+  });
+
+  it('shows loading during genre selection', () => {
+    // showLoading called inside handleGenreSelect
+    expect(src).toContain('this.showLoading()');
+  });
+});
+
+// ── PlaygroundPage Phase A: Clear Confirmation ──────────────
+
+describe('PlaygroundPage clear confirmation', () => {
+  const src = read('playground-page.ts');
+
+  it('has clearConfirming state', () => {
+    expect(src).toContain('clearConfirming');
+  });
+
+  it('has clearConfirmTimeout for 2-second revert', () => {
+    expect(src).toContain('clearConfirmTimeout');
+  });
+
+  it('shows Sure? text on first click', () => {
+    expect(src).toContain('Sure?');
+  });
+
+  it('reverts confirmation state after timeout', () => {
+    expect(src).toContain('this.clearConfirming = false');
+  });
+
+  it('clears timeout on destroy', () => {
+    expect(src).toContain('if (this.clearConfirmTimeout) clearTimeout(this.clearConfirmTimeout)');
+  });
+});
+
+// ── PlaygroundPage Phase A: Vibe Tooltips ───────────────────
+
+describe('PlaygroundPage vibe tooltips', () => {
+  const src = read('playground-page.ts');
+
+  it('sets title attribute on vibe tiles', () => {
+    expect(src).toContain('tile.title');
+  });
+
+  it('includes mood in tooltip', () => {
+    expect(src).toContain('vibe.mood');
+  });
+
+  it('includes theme in tooltip', () => {
+    expect(src).toContain('vibe.theme');
+  });
+});
+
+// ── PlaygroundPage Phase C: Shuffle/Randomize ───────────────
+
+describe('PlaygroundPage shuffle button', () => {
+  const src = read('playground-page.ts');
+
+  it('has randomBtn element', () => {
+    expect(src).toContain('randomBtn');
+  });
+
+  it('button says Shuffle', () => {
+    expect(src).toContain("'Shuffle'");
+  });
+
+  it('has tooltip explaining function', () => {
+    expect(src).toContain('Randomly mutate the pattern');
+  });
+
+  it('cleans up event listener on destroy', () => {
+    expect(src).toContain('this.randomBtn');
+    expect(src).toContain('boundRandomClick');
+  });
+});
+
+// ── PlaygroundPage Phase D: Time Signature Fix ──────────────
+
+describe('PlaygroundPage time signature support (4.2)', () => {
+  const src = read('playground-page.ts');
+
+  it('has beatsPerBar property', () => {
+    expect(src).toContain('beatsPerBar: number');
+  });
+
+  it('derives beatsPerBar from composition metadata', () => {
+    expect(src).toContain('ts ? ts.numerator : 4');
+  });
+
+  it('uses beatsPerBar for step calculations', () => {
+    expect(src).toContain('this.stepsPerBar / this.beatsPerBar');
+  });
+
+  it('uses beatsPerBar for end beat calculation', () => {
+    expect(src).toContain('this.currentBars * this.beatsPerBar');
+  });
+});
+
+// ── PlaygroundPage Phase B: Larger Play Button ──────────────
+
+describe('PlaygroundPage larger play button', () => {
+  const src = read('playground-page.ts');
+
+  it('adds playground-play-btn class to play button', () => {
+    expect(src).toContain('playground-play-btn');
+  });
+});
+
 // ── StepSequencer Enhancements ────────────────────────────────
 
 describe('StepSequencer enhancements (step-sequencer.ts)', () => {
@@ -313,6 +478,165 @@ describe('StepSequencer enhancements (step-sequencer.ts)', () => {
   });
 });
 
+// ── StepSequencer Phase A: Drag-to-Paint ────────────────────
+
+describe('StepSequencer drag-to-paint (1.4)', () => {
+  const src = read('step-sequencer.ts');
+
+  it('has isPainting state', () => {
+    expect(src).toContain('isPainting');
+  });
+
+  it('has paintMode state for on/off toggle direction', () => {
+    expect(src).toContain('paintMode');
+  });
+
+  it('sets paint mode on mousedown', () => {
+    expect(src).toContain('this.isPainting = true');
+    expect(src).toContain('this.paintMode = !this.grid[trackIdx][stepIdx]');
+  });
+
+  it('paints on mouseenter while dragging', () => {
+    expect(src).toContain('if (this.isPainting)');
+  });
+
+  it('stops painting on mouseup via document listener', () => {
+    expect(src).toContain('boundDocMouseUp');
+  });
+
+  it('supports touch drag via touchstart', () => {
+    expect(src).toContain('touchstart');
+  });
+
+  it('supports touch drag via touchmove with elementFromPoint', () => {
+    expect(src).toContain('touchmove');
+    expect(src).toContain('elementFromPoint');
+  });
+
+  it('stops touch painting on touchend', () => {
+    expect(src).toContain('touchend');
+    expect(src).toContain('this.isPainting = false');
+  });
+});
+
+// ── StepSequencer Phase A: Missing Instrument Colors ────────
+
+describe('StepSequencer missing instrument colors (1.7)', () => {
+  const src = read('step-sequencer.ts');
+
+  const missingInstruments = [
+    'timpani', 'tabla', 'vibraphone', 'clavinet', 'harpsichord',
+    'steelpan', 'noise', 'accordion', 'glockenspiel', 'rain',
+    'wind', 'ocean', 'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
+  ];
+
+  for (const inst of missingInstruments) {
+    it(`has color for ${inst}`, () => {
+      expect(src).toContain(`${inst}:`);
+    });
+  }
+});
+
+// ── StepSequencer Phase B: Bar/Beat Labels ──────────────────
+
+describe('StepSequencer bar/beat labels (2.5)', () => {
+  const src = read('step-sequencer.ts');
+
+  it('shows bar labels with B prefix', () => {
+    expect(src).toContain('`B${barNumber}`');
+  });
+
+  it('has bar-label CSS class for styling', () => {
+    expect(src).toContain('seq-bar-label');
+  });
+
+  it('shows beat number within bar at beat boundaries', () => {
+    expect(src).toContain('beatInBar');
+  });
+
+  it('leaves sub-beat steps blank', () => {
+    // Sub-beat steps get empty string
+    expect(src).toContain("numEl.textContent = ''");
+  });
+});
+
+// ── StepSequencer Phase C: Mute/Solo ────────────────────────
+
+describe('StepSequencer mute/solo buttons (3.2)', () => {
+  const src = read('step-sequencer.ts');
+
+  it('has muteState array', () => {
+    expect(src).toContain('muteState');
+  });
+
+  it('has soloState array', () => {
+    expect(src).toContain('soloState');
+  });
+
+  it('has onMute callback method', () => {
+    expect(src).toContain('onMute(cb:');
+  });
+
+  it('has onSolo callback method', () => {
+    expect(src).toContain('onSolo(cb:');
+  });
+
+  it('renders M button per track', () => {
+    expect(src).toContain("'M'");
+  });
+
+  it('renders S button per track', () => {
+    expect(src).toContain("'S'");
+  });
+
+  it('toggles mute state on click', () => {
+    expect(src).toContain('this.muteState[trackIdx] = !this.muteState[trackIdx]');
+  });
+
+  it('toggles solo state on click', () => {
+    expect(src).toContain('this.soloState[trackIdx] = !this.soloState[trackIdx]');
+  });
+});
+
+// ── StepSequencer Phase D: Loop Wrap Flash ──────────────────
+
+describe('StepSequencer loop wrap flash (2.3)', () => {
+  const src = read('step-sequencer.ts');
+
+  it('adds seq-loop-wrap class on loop boundary', () => {
+    expect(src).toContain('seq-loop-wrap');
+  });
+
+  it('removes seq-loop-wrap class after 300ms', () => {
+    expect(src).toContain("setTimeout(() => this.gridContainer.classList.remove('seq-loop-wrap'), 300)");
+  });
+});
+
+// ── StepSequencer Cleanup ───────────────────────────────────
+
+describe('StepSequencer destroy method', () => {
+  const src = read('step-sequencer.ts');
+
+  it('has destroy method for cleanup', () => {
+    expect(src).toContain('destroy()');
+  });
+
+  it('removes document mouseup listener', () => {
+    expect(src).toContain('document.removeEventListener');
+    expect(src).toContain('boundDocMouseUp');
+  });
+});
+
+// ── GenrePicker Phase B: Instrument Names ───────────────────
+
+describe('GenrePicker instrument names (2.8)', () => {
+  const src = read('genre-picker.ts');
+
+  it('adds genre-tile-instruments text below dots', () => {
+    expect(src).toContain('genre-tile-instruments');
+  });
+});
+
 // ── Playground Styles ─────────────────────────────────────────
 
 describe('Playground styles (playground-styles.ts)', () => {
@@ -333,5 +657,48 @@ describe('Playground styles (playground-styles.ts)', () => {
 
   it('includes responsive breakpoints', () => {
     expect(src).toContain('@media');
+  });
+});
+
+// ── Playground Styles Phase A/B/C/D Additions ───────────────
+
+describe('Playground styles new additions', () => {
+  const src = read('playground-styles.ts');
+
+  it('has BPM/key display styles (1.2)', () => {
+    expect(src).toContain('.playground-bpm-key');
+  });
+
+  it('has loading overlay styles (1.3)', () => {
+    expect(src).toContain('.playground-loading');
+    expect(src).toContain('.playground-loading-spinner');
+    expect(src).toContain('.playground-loading-text');
+  });
+
+  it('has genre picker entrance animation (2.1)', () => {
+    expect(src).toContain('genrePickerEnter');
+  });
+
+  it('has staggered tile entrance animation (2.1)', () => {
+    // nth-child delays for staggered tile entrance
+    expect(src).toContain('nth-child');
+    expect(src).toContain('animation-delay');
+  });
+
+  it('has pad glow animation on toggle (2.2)', () => {
+    expect(src).toContain('padGlowOn');
+  });
+
+  it('has larger play button styles (2.4)', () => {
+    expect(src).toContain('.playground-play-btn');
+  });
+
+  it('has loop wrap flash animation (2.3)', () => {
+    expect(src).toContain('loopWrapFlash');
+    expect(src).toContain('.seq-grid-container.seq-loop-wrap');
+  });
+
+  it('has genre tile instruments text style (2.8)', () => {
+    expect(src).toContain('.genre-tile-instruments');
   });
 });

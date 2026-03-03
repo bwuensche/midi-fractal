@@ -39,6 +39,7 @@ export class PlaygroundPage {
   private currentBars: number = 2;
   private tracks: Track[] = [];
   private stepsPerBar: number = 16;
+  private beatsPerBar: number = 4;
 
   private built = false;
   private showingGenrePicker = true;
@@ -61,6 +62,23 @@ export class PlaygroundPage {
 
   // Vibe callbacks
   private onVibeChange: ((vibe: VibePreset) => void) | null = null;
+
+  // Keyboard shortcuts
+  private boundKeyDown: ((e: KeyboardEvent) => void) | null = null;
+
+  // BPM/key display
+  private bpmKeyLabel: HTMLElement | null = null;
+
+  // Clear confirmation
+  private clearConfirming = false;
+  private clearConfirmTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  // Loading overlay
+  private loadingOverlay: HTMLElement | null = null;
+
+  // Randomize button
+  private randomBtn: HTMLElement | null = null;
+  private boundRandomClick: (() => void) | null = null;
 
   constructor(container: HTMLElement, router: Router) {
     this.container = container;
@@ -166,6 +184,12 @@ export class PlaygroundPage {
     }
     controls.appendChild(barsGroup);
 
+    // BPM/Key info label (shown after genre selection)
+    this.bpmKeyLabel = document.createElement('span');
+    this.bpmKeyLabel.className = 'playground-bpm-key';
+    this.bpmKeyLabel.style.display = 'none';
+    controls.appendChild(this.bpmKeyLabel);
+
     header.appendChild(controls);
 
     // Right: expand to editor button
@@ -214,15 +238,49 @@ export class PlaygroundPage {
     this.clearBtn.className = 'playground-btn playground-clear-btn';
     this.clearBtn.textContent = 'Clear';
     this.boundHandleClearClick = () => {
+      if (!this.clearConfirming) {
+        this.clearConfirming = true;
+        if (this.clearBtn) this.clearBtn.textContent = 'Sure?';
+        this.clearConfirmTimeout = setTimeout(() => {
+          this.clearConfirming = false;
+          if (this.clearBtn) this.clearBtn.textContent = 'Clear';
+        }, 2000);
+        return;
+      }
+      this.clearConfirming = false;
+      if (this.clearConfirmTimeout) clearTimeout(this.clearConfirmTimeout);
+      if (this.clearBtn) this.clearBtn.textContent = 'Clear';
       this.sequencer?.clearAll();
       if (this.callbacks) this.callbacks.onClear();
     };
     this.clearBtn.addEventListener('click', this.boundHandleClearClick);
     bottomBar.appendChild(this.clearBtn);
 
+    // Randomize/shuffle
+    this.randomBtn = document.createElement('button');
+    this.randomBtn.className = 'playground-btn';
+    this.randomBtn.textContent = 'Shuffle';
+    this.randomBtn.title = 'Randomly mutate the pattern';
+    this.boundRandomClick = () => {
+      if (!this.sequencer) return;
+      const grid = this.sequencer.getGrid();
+      const totalSteps = this.sequencer.totalSteps;
+      for (let t = 0; t < grid.length; t++) {
+        for (let s = 0; s < totalSteps; s++) {
+          if (Math.random() < 0.15) {
+            const newState = !grid[t][s];
+            this.sequencer.setStep(t, s, newState);
+            if (this.callbacks) this.callbacks.onStepToggle(t, s, newState);
+          }
+        }
+      }
+    };
+    this.randomBtn.addEventListener('click', this.boundRandomClick);
+    bottomBar.appendChild(this.randomBtn);
+
     // Play/pause
     this.playBtn = document.createElement('button');
-    this.playBtn.className = 'playground-transport-btn';
+    this.playBtn.className = 'playground-transport-btn playground-play-btn';
     this.playBtn.textContent = '\u25B6';
     this.playBtn.title = 'Play / Pause';
     this.boundHandlePlayClick = () => {
@@ -265,6 +323,25 @@ export class PlaygroundPage {
 
     // Fire initial loop change
     this.emitLoopChange();
+
+    // Keyboard shortcuts (Space = play/pause, Escape = stop)
+    this.boundKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (this.callbacks) {
+          this.callbacks.onPlayPause();
+          this.updatePlayState(this.callbacks.isPlaying());
+        }
+      } else if (e.code === 'Escape') {
+        if (this.callbacks) {
+          this.callbacks.onStop();
+          this.updatePlayState(false);
+          this.sequencer?.updatePlayhead(-1);
+        }
+      }
+    };
+    document.addEventListener('keydown', this.boundKeyDown);
   }
 
   /**
@@ -288,16 +365,20 @@ export class PlaygroundPage {
   /** Tear down the playground page. */
   destroy(): void {
     // Remove event listeners before clearing DOM
+    if (this.boundKeyDown) document.removeEventListener('keydown', this.boundKeyDown);
     if (this.backBtn) this.backBtn.removeEventListener('click', this.boundHandleBackClick);
     if (this.editorBtn) this.editorBtn.removeEventListener('click', this.boundHandleEditorClick);
     if (this.clearBtn && this.boundHandleClearClick) this.clearBtn.removeEventListener('click', this.boundHandleClearClick);
     if (this.playBtn && this.boundHandlePlayClick) this.playBtn.removeEventListener('click', this.boundHandlePlayClick);
     if (this.stopBtn && this.boundHandleStopClick) this.stopBtn.removeEventListener('click', this.boundHandleStopClick);
+    if (this.randomBtn && this.boundRandomClick) this.randomBtn.removeEventListener('click', this.boundRandomClick);
+    if (this.clearConfirmTimeout) clearTimeout(this.clearConfirmTimeout);
     for (let i = 0; i < this.barButtons.length; i++) {
       if (this.boundBarHandlers[i]) {
         this.barButtons[i].removeEventListener('click', this.boundBarHandlers[i]);
       }
     }
+    this.sequencer?.destroy();
     this.container.innerHTML = '';
     this.sequencer = null;
     this.canvasContainer = null;
@@ -313,6 +394,10 @@ export class PlaygroundPage {
     this.editorBtn = null;
     this.barButtons = [];
     this.boundBarHandlers = [];
+    this.bpmKeyLabel = null;
+    this.loadingOverlay = null;
+    this.randomBtn = null;
+    this.boundKeyDown = null;
     this.built = false;
   }
 
@@ -320,6 +405,8 @@ export class PlaygroundPage {
   updateComposition(composition: Composition): void {
     this.tracks = composition.tracks.slice(0, 8);
     this.stepsPerBar = this.computeStepsPerBar(composition);
+    const ts = composition.metadata?.timeSignature;
+    this.beatsPerBar = ts ? ts.numerator : 4;
 
     if (this.sequencer) {
       this.sequencer.setStepsPerBar(this.stepsPerBar);
@@ -339,8 +426,7 @@ export class PlaygroundPage {
     if (!this.sequencer) return;
 
     // Convert beat (1-based) to step index (0-based)
-    const beatsPerBar = 4; // assume 4/4
-    const stepFloat = (beat - 1) * (this.stepsPerBar / beatsPerBar);
+    const stepFloat = (beat - 1) * (this.stepsPerBar / this.beatsPerBar);
     const totalSteps = this.stepsPerBar * this.currentBars;
     const step = Math.floor(stepFloat % totalSteps);
 
@@ -419,6 +505,29 @@ export class PlaygroundPage {
     if (this.vibeBar) this.vibeBar.style.display = '';
   }
 
+  private showLoading(): void {
+    if (this.loadingOverlay) return;
+    this.loadingOverlay = document.createElement('div');
+    this.loadingOverlay.className = 'playground-loading';
+    this.loadingOverlay.innerHTML = '<div class="playground-loading-spinner"></div><div class="playground-loading-text">Generating\u2026</div>';
+    if (this.genrePickerEl) this.genrePickerEl.style.display = 'none';
+    if (this.overlay) {
+      const bottomBar = this.overlay.querySelector('.playground-bottom-bar');
+      if (bottomBar) {
+        this.overlay.insertBefore(this.loadingOverlay, bottomBar);
+      } else {
+        this.overlay.appendChild(this.loadingOverlay);
+      }
+    }
+  }
+
+  private hideLoading(): void {
+    if (this.loadingOverlay) {
+      this.loadingOverlay.remove();
+      this.loadingOverlay = null;
+    }
+  }
+
   private async handleGenreSelect(genreId: string): Promise<void> {
     if (!this.state) return;
 
@@ -429,8 +538,18 @@ export class PlaygroundPage {
       return;
     }
 
+    // Show loading overlay
+    this.showLoading();
+
     // Generate starter patterns
     const result = generateStarterPatterns(genreId);
+
+    // Update BPM/key display
+    if (this.bpmKeyLabel) {
+      const modeName = result.key.mode === 'major' ? 'Major' : 'Minor';
+      this.bpmKeyLabel.textContent = `${result.tempo} BPM \u00B7 ${result.key.root} ${modeName}`;
+      this.bpmKeyLabel.style.display = '';
+    }
 
     // Clear state
     this.state.send({ type: 'new_composition' });
@@ -468,12 +587,12 @@ export class PlaygroundPage {
       }
     }
 
-    // Hide genre picker, show sequencer
+    // Hide loading + genre picker, show sequencer
+    this.hideLoading();
     this.hideGenrePicker();
 
     // Set loop and auto-play
-    const beatsPerBar = 4;
-    const endBeat = 1 + this.currentBars * beatsPerBar;
+    const endBeat = 1 + this.currentBars * this.beatsPerBar;
     if (this.callbacks) {
       this.callbacks.onLoopChange(1, endBeat);
       // Auto-start playback
@@ -500,6 +619,7 @@ export class PlaygroundPage {
       emojiSpan.textContent = vibe.emoji;
       tile.appendChild(emojiSpan);
       tile.appendChild(document.createTextNode(vibe.label));
+      tile.title = `${vibe.label} \u2014 ${vibe.mood} mood, ${vibe.theme} theme`;
 
       tile.addEventListener('click', () => {
         // Toggle: clicking active vibe deselects it
@@ -554,8 +674,7 @@ export class PlaygroundPage {
   private emitLoopChange(): void {
     if (!this.callbacks) return;
     // Loop from beat 1 to endBeat
-    const beatsPerBar = 4;
-    const endBeat = 1 + this.currentBars * beatsPerBar;
+    const endBeat = 1 + this.currentBars * this.beatsPerBar;
     this.callbacks.onLoopChange(1, endBeat);
   }
 

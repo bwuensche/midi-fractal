@@ -552,8 +552,8 @@ export function injectPlaygroundStyles(): void {
     }
 
     .genre-tile-dot {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       opacity: 0.7;
     }
@@ -656,6 +656,115 @@ export function injectPlaygroundStyles(): void {
       .genre-tile-label {
         font-size: 11px;
       }
+    }
+
+    /* ===== BPM/Key Display ===== */
+    .playground-bpm-key {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px;
+      color: rgba(196, 164, 65, 0.45);
+      letter-spacing: 0.06em;
+      margin-left: 12px;
+      white-space: nowrap;
+    }
+
+    /* ===== Loading Overlay ===== */
+    .playground-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px;
+    }
+
+    .playground-loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 2px solid rgba(196, 164, 65, 0.15);
+      border-top-color: rgba(196, 164, 65, 0.6);
+      border-radius: 50%;
+      animation: playgroundSpin 0.8s linear infinite;
+    }
+
+    @keyframes playgroundSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .playground-loading-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 15px;
+      color: rgba(196, 164, 65, 0.5);
+      letter-spacing: 0.1em;
+    }
+
+    /* ===== Genre Picker Entrance Animation ===== */
+    .genre-picker {
+      animation: genrePickerEnter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes genrePickerEnter {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .genre-tile {
+      animation: genreTileEnter 0.35s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+    }
+
+    .genre-tile:nth-child(1) { animation-delay: 0.04s; }
+    .genre-tile:nth-child(2) { animation-delay: 0.07s; }
+    .genre-tile:nth-child(3) { animation-delay: 0.10s; }
+    .genre-tile:nth-child(4) { animation-delay: 0.13s; }
+    .genre-tile:nth-child(5) { animation-delay: 0.16s; }
+    .genre-tile:nth-child(6) { animation-delay: 0.19s; }
+    .genre-tile:nth-child(7) { animation-delay: 0.22s; }
+    .genre-tile:nth-child(8) { animation-delay: 0.25s; }
+
+    @keyframes genreTileEnter {
+      from { opacity: 0; transform: scale(0.9) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ===== Pad Glow Animation ===== */
+    @keyframes padGlowOn {
+      0% { box-shadow: 0 0 0 transparent; }
+      40% { box-shadow: 0 0 16px var(--pad-color-glow, rgba(196, 164, 65, 0.4)), inset 0 0 10px var(--pad-color-glow, rgba(196, 164, 65, 0.2)); }
+      100% { box-shadow: 0 0 8px var(--pad-color-glow, rgba(196, 164, 65, 0.2)), inset 0 0 6px var(--pad-color-glow, rgba(196, 164, 65, 0.1)); }
+    }
+
+    .seq-pad.active:not(.playhead) {
+      animation: padGlowOn 0.25s ease-out;
+    }
+
+    /* ===== Larger Play Button ===== */
+    .playground-play-btn {
+      width: 52px;
+      height: 52px;
+      font-size: 20px;
+    }
+
+    .playground-play-btn.playing {
+      box-shadow: 0 0 24px rgba(196, 164, 65, 0.3), 0 0 8px rgba(196, 164, 65, 0.15);
+    }
+
+    /* ===== Loop Wrap Flash ===== */
+    @keyframes loopWrapFlash {
+      0% { border-color: rgba(196, 164, 65, 0.4); }
+      100% { border-color: rgba(196, 164, 65, 0.1); }
+    }
+
+    .seq-grid-container.seq-loop-wrap {
+      animation: loopWrapFlash 0.3s ease-out;
+    }
+
+    /* ===== Genre Tile Instrument Names ===== */
+    .genre-tile-instruments {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 10px;
+      color: rgba(196, 164, 65, 0.3);
+      text-align: center;
+      margin-top: 2px;
     }
   `;
   document.head.appendChild(style);
