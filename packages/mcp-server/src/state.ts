@@ -80,8 +80,8 @@ export class CompositionState extends EventEmitter {
   private saveToDisk(): void {
     try {
       writeFileSync(STATE_FILE, JSON.stringify(this.composition, null, 2));
-    } catch {
-      // Silently ignore write errors
+    } catch (e) {
+      console.error('[CompositionState] Failed to save state to disk:', e);
     }
   }
 
@@ -470,8 +470,14 @@ export class CompositionState extends EventEmitter {
       this.composition.automation.push(lane);
     }
 
+    // Filter out invalid points
+    const validPoints = points.filter(p =>
+      typeof p.beat === 'number' && !isNaN(p.beat) && p.beat >= 1 &&
+      typeof p.value === 'number' && !isNaN(p.value)
+    );
+
     // Merge new points, replacing any at the same beat
-    for (const newPoint of points) {
+    for (const newPoint of validPoints) {
       const existingIdx = lane.points.findIndex(p => p.beat === newPoint.beat);
       if (existingIdx >= 0) {
         lane.points[existingIdx] = newPoint;
@@ -588,7 +594,7 @@ export class CompositionState extends EventEmitter {
     }
 
     // Find chords that overlap the beat range
-    const chords = blueprint.harmonicRhythm.filter(
+    const chords = (blueprint.harmonicRhythm ?? []).filter(
       h => h.startBeat < endBeat && (h.startBeat + h.duration) > startBeat
     );
 

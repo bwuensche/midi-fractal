@@ -41,6 +41,7 @@ export class TrackEditor {
   private selectedTrackId: string | null = null;
   private trackSelectListeners: ((trackId: string | null) => void)[] = [];
   private soloChangeListeners: ((soloIds: Set<string>) => void)[] = [];
+  private sidechainChangeListeners: ((targetTrackId: string, sourceTrackId: string | null) => void)[] = [];
   private soloedTracks = new Set<string>();
   private tracks: Track[] = [];
   private pendingSelectNew = false;
@@ -96,6 +97,10 @@ export class TrackEditor {
 
   onSoloChange(cb: (soloIds: Set<string>) => void): void {
     this.soloChangeListeners.push(cb);
+  }
+
+  onSidechainChange(cb: (targetTrackId: string, sourceTrackId: string | null) => void): void {
+    this.sidechainChangeListeners.push(cb);
   }
 
   getSoloedTracks(): Set<string> {
@@ -203,6 +208,35 @@ export class TrackEditor {
       });
       actions.appendChild(instSelect);
 
+      // Sidechain source select (duck this track when source plays)
+      const otherTracks = this.tracks.filter(t => t.id !== track.id);
+      if (otherTracks.length > 0) {
+        const scSelect = document.createElement('select');
+        scSelect.className = 'editor-select';
+        scSelect.style.fontSize = '10px';
+        scSelect.style.padding = '2px 4px';
+        scSelect.style.maxWidth = '60px';
+        scSelect.title = 'Sidechain source (ducks this track)';
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = 'SC:Off';
+        scSelect.appendChild(noneOpt);
+        for (const ot of otherTracks) {
+          const opt = document.createElement('option');
+          opt.value = ot.id;
+          opt.textContent = `SC:${ot.name.substring(0, 6)}`;
+          if (track.sidechainSource === ot.id) opt.selected = true;
+          scSelect.appendChild(opt);
+        }
+        scSelect.addEventListener('click', (e) => e.stopPropagation());
+        scSelect.addEventListener('change', (e) => {
+          e.stopPropagation();
+          const sourceId = scSelect.value || null;
+          this.sidechainChangeListeners.forEach(cb => cb(track.id, sourceId));
+        });
+        actions.appendChild(scSelect);
+      }
+
       // Solo toggle
       const isSoloed = this.soloedTracks.has(track.id);
       const soloBtn = document.createElement('button');
@@ -227,7 +261,7 @@ export class TrackEditor {
       // Mute toggle
       const muteBtn = document.createElement('button');
       muteBtn.className = 'editor-btn small';
-      muteBtn.textContent = track.muted ? 'M' : 'M';
+      muteBtn.textContent = track.muted ? 'M✕' : 'M';
       muteBtn.style.opacity = track.muted ? '1' : '0.4';
       muteBtn.style.color = track.muted ? 'rgba(200,60,60,0.9)' : '';
       muteBtn.title = track.muted ? 'Unmute' : 'Mute';

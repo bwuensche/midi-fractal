@@ -1,0 +1,180 @@
+import { EditorPage } from '../editor/editor-page';
+import { decompressComposition } from '../utils/share';
+import type { AppContext } from './app-context';
+
+/** Wire router, page switching, and URL-based composition loading */
+export function wireRoutes(ctx: AppContext): void {
+  const { canvas, renderer, state, mapper, player, agentLayer, sanskritLayer,
+          mixerPanel, noteEmitter, nowPlaying, controls, router, playback } = ctx;
+
+  const viewerPage = document.getElementById('viewer-page')!;
+  const editorPageEl = document.getElementById('editor-page')!;
+  const playgroundPageEl = document.getElementById('playground-page')!;
+  const galleryPageEl = document.getElementById('gallery-page')!;
+
+  /** Apply a full composition to all subsystems */
+  function loadCompositionIntoApp(composition: any) {
+    mapper.updateFromComposition(composition);
+    if (composition.sections) mapper.updateSections(composition.sections);
+    try { player.scheduleComposition(composition); } catch {}
+    agentLayer.updateComposition(composition);
+    sanskritLayer.updateComposition(composition);
+    mixerPanel.updateComposition(composition);
+    noteEmitter.updateTracks(composition.tracks);
+    nowPlaying.setComposition(composition);
+    sanskritLayer.setTheme(mapper.getCurrentThemeId());
+    ctx.renderIdleFrame();
+  }
+
+  function switchPage(route: 'viewer' | 'editor' | 'playground' | 'gallery') {
+    viewerPage.style.display = 'none';
+    editorPageEl.style.display = 'none';
+    playgroundPageEl.style.display = 'none';
+    galleryPageEl.style.display = 'none';
+
+    if (route === 'gallery') {
+      if (!ctx.galleryPage) {
+        import('../gallery/gallery-page').then(({ GalleryPage }) => {
+          ctx.galleryPage = new GalleryPage(galleryPageEl, router);
+          ctx.galleryPage.build();
+          ctx.galleryPage.onLoad(loadCompositionIntoApp);
+          ctx.galleryPage.refresh();
+          galleryPageEl.style.display = '';
+        });
+      } else {
+        ctx.galleryPage.refresh();
+        galleryPageEl.style.display = '';
+      }
+      return;
+    }
+
+    if (route === 'playground') {
+      if (!ctx.playgroundPage) {
+        import('../playground/playground-page').then(({ PlaygroundPage }) => {
+          ctx.playgroundPage = new PlaygroundPage(playgroundPageEl, router);
+          ctx.playgroundPage.build();
+          ctx.playgroundPage.setCallbacks({
+            onPlayPause() {
+              if (playback.playing) {
+                player.pause(); playback.playing = false; ctx.stopRenderLoop();
+              } else {
+                player.play(); playback.playing = true; ctx.startRenderLoop();
+              }
+              controls.updatePlayButton(playback.playing);
+              ctx.playgroundPage?.updatePlayState(playback.playing);
+            },
+            onStop() {
+              player.stop(); playback.playing = false; ctx.stopRenderLoop();
+              controls.updatePlayButton(false);
+              ctx.resetVisuals(); ctx.renderIdleFrame();
+              ctx.playgroundPage?.updatePlayState(false);
+            },
+            isPlaying() { return playback.playing; },
+            onLoopChange(start, end) { player.setLoop(start, end); },
+            onStepToggle() {},
+            onClear() {},
+          });
+          const canvasContainer = ctx.playgroundPage.setCanvas(canvas);
+          canvasContainer.appendChild(canvas);
+          playgroundPageEl.style.display = '';
+          renderer.resize();
+          const comp = state.getComposition();
+          if (comp) ctx.playgroundPage.updateComposition(comp);
+        });
+      } else {
+        const canvasContainer = ctx.playgroundPage.setCanvas(canvas);
+        canvasContainer.appendChild(canvas);
+        playgroundPageEl.style.display = '';
+        renderer.resize();
+      }
+      return;
+    }
+
+    if (route === 'editor') {
+      if (!ctx.editorPage) {
+        ctx.editorPage = new EditorPage(editorPageEl, state, router);
+        ctx.editorPage.build();
+        ctx.editorPage.setCallbacks({
+          onPlayPause() {
+            if (playback.playing) {
+              player.pause(); playback.playing = false; ctx.stopRenderLoop();
+            } else {
+              player.play(); playback.playing = true; ctx.startRenderLoop();
+            }
+            controls.updatePlayButton(playback.playing);
+            nowPlaying.setPlaying(playback.playing);
+          },
+          onStop() {
+            player.stop(); playback.playing = false; ctx.stopRenderLoop();
+            controls.updatePlayButton(false);
+            nowPlaying.setPlaying(false); nowPlaying.updateProgress(1);
+            ctx.resetVisuals(); ctx.renderIdleFrame();
+          },
+          onSave(name) { state.send({ type: 'save_composition', name }); },
+          isPlaying() { return playback.playing; },
+          onSoloChange(soloIds) {
+            playback.currentSoloIds = soloIds;
+            const comp = state.getComposition();
+            if (comp) {
+              const allTrackIds = comp.tracks.map(t => t.id);
+              const mutedTrackIds = new Set(comp.tracks.filter(t => t.muted).map(t => t.id));
+              player.setSoloTracks(soloIds, allTrackIds, mutedTrackIds);
+            }
+          },
+          onLoopChange(start, end) { player.setLoop(start, end); },
+        });
+        // Wire tab changes to resize canvas when preview becomes visible
+        ctx.editorPage.onTabChange((tabId) => {
+          if (tabId === 'preview') requestAnimationFrame(() => renderer.resize());
+        });
+
+        // Wire sidechain changes from track editor to player
+        ctx.editorPage.onSidechainChange((targetTrackId, sourceTrackId) => {
+          player.setSidechainSource(targetTrackId, sourceTrackId);
+        });
+      }
+
+      ctx.editorPage.setVisualDeps({
+        mapper,
+        particleSystem: ctx.particleSystem,
+        onRenderIdle: () => { if (!playback.playing) ctx.renderIdleFrame(); },
+        onReverbPreset: (preset) => { player.setReverbPreset(preset as any); },
+        getReverbPreset: () => player.getReverbPreset(),
+      });
+      editorPageEl.style.display = 'flex';
+      const previewPanel = ctx.editorPage.getRightPanel();
+      previewPanel.appendChild(canvas);
+      renderer.resize();
+    } else {
+      // Viewer mode
+      viewerPage.style.display = '';
+      viewerPage.insertBefore(canvas, viewerPage.firstChild);
+      renderer.resize();
+    }
+  }
+
+  router.onChange((route) => switchPage(route));
+
+  // Load shared composition from URL if present
+  const sharedComp = router.getQueryParams().composition;
+  if (sharedComp) {
+    try {
+      const composition = decompressComposition(sharedComp);
+      state.onConnectionChange((connected) => {
+        if (connected && sharedComp) {
+          const name = `shared-${Date.now()}`;
+          state.send({ type: 'save_composition', name });
+          setTimeout(() => loadCompositionIntoApp(composition), 100);
+        }
+      });
+    } catch (err) {
+      console.warn('[route-wiring] Failed to load shared composition:', err);
+    }
+  }
+
+  // Apply initial route
+  const initialRoute = router.getRoute();
+  if (initialRoute === 'editor' || initialRoute === 'playground' || initialRoute === 'gallery') {
+    switchPage(initialRoute);
+  }
+}

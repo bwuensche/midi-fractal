@@ -1,0 +1,375 @@
+import { createControls } from '../ui/controls';
+import { toast } from '../ui/toast';
+import { GestureManager } from '../ui/gestures';
+import { toggleKeyboardHelp, closeKeyboardHelp } from '../ui/keyboard-help';
+import { generateShareUrl } from '../utils/share';
+import { generateSoundprint } from '../ui/soundprint';
+import { generateRemix, generateRemixSummary } from '@midi-fractal/shared';
+import { publishComposition } from '../api-client';
+import type { AppContext } from './app-context';
+import { VIZ_MODES } from './app-context';
+
+function applyOBSMode(bg: string | null) {
+  document.body.classList.add('obs-mode');
+  if (bg === 'green') {
+    document.body.style.background = '#00ff00';
+    const canvas = document.getElementById('fractal-canvas') as HTMLCanvasElement;
+    if (canvas) canvas.style.background = '#00ff00';
+  } else if (bg === 'black') {
+    document.body.style.background = '#000000';
+  }
+}
+
+let obsMode = false;
+function toggleOBSMode() {
+  obsMode = !obsMode;
+  document.body.classList.toggle('obs-mode', obsMode);
+}
+
+/** Wire controls, keyboard shortcuts, touch gestures, OBS mode */
+export function wireControls(ctx: AppContext): void {
+  const { canvas, state, renderer, mapper, player, visualPanel,
+          nowPlaying, remixModal, agentLayer, sanskritLayer, mixerPanel,
+          noteEmitter, particleSystem, theremin, momentCapture, perfMonitor,
+          router, playback } = ctx;
+
+  // OBS mode from URL
+  if (router.isOBSMode()) {
+    obsMode = true;
+    applyOBSMode(router.getQueryParams().bg);
+  }
+
+  // Global keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.shiftKey && e.key === 'O' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      toggleOBSMode();
+      return;
+    }
+    if (e.shiftKey && e.key === 'P' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      perfMonitor.toggle();
+      return;
+    }
+    if (e.key === ' ' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (playback.playing) {
+        player.pause();
+        playback.playing = false;
+        ctx.stopRenderLoop();
+        nowPlaying.setPlaying(false);
+      } else {
+        player.play();
+        playback.playing = true;
+        ctx.startRenderLoop();
+        nowPlaying.setPlaying(true);
+      }
+      ctx.controls.updatePlayButton(playback.playing);
+      ctx.editorPage?.updatePlayState(playback.playing);
+      return;
+    }
+    if ((e.key === 'm' || e.key === 'M') && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      const current = renderer.getMode();
+      const idx = VIZ_MODES.indexOf(current);
+      const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
+      renderer.setMode(next);
+      mapper.setVisualizationMode(next);
+      ctx.controls.updateMode(next);
+      visualPanel.updateMode(next);
+      if (!playback.playing) ctx.renderIdleFrame();
+      return;
+    }
+    if (e.key === '?') { toggleKeyboardHelp(); return; }
+    if (e.key === 'Escape') { closeKeyboardHelp(); return; }
+  });
+
+  // Build controls bar
+  const controlsEl = document.getElementById('controls')!;
+  const controls = createControls(controlsEl, {
+    onPlayPause() {
+      if (playback.playing) {
+        player.pause();
+        playback.playing = false;
+        ctx.stopRenderLoop();
+        nowPlaying.setPlaying(false);
+      } else {
+        player.play();
+        playback.playing = true;
+        ctx.startRenderLoop();
+        nowPlaying.setPlaying(true);
+      }
+      ctx.editorPage?.updatePlayState(playback.playing);
+    },
+    onStop() {
+      player.stop();
+      playback.playing = false;
+      ctx.stopRenderLoop();
+      nowPlaying.setPlaying(false);
+      nowPlaying.updateProgress(1);
+      ctx.editorPage?.updatePlayState(false);
+      ctx.resetVisuals();
+      ctx.renderIdleFrame();
+    },
+    onCycleMode() {
+      const current = renderer.getMode();
+      const idx = VIZ_MODES.indexOf(current);
+      const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
+      renderer.setMode(next);
+      mapper.setVisualizationMode(next);
+      visualPanel.updateMode(next);
+      if (!playback.playing) ctx.renderIdleFrame();
+    },
+    getCurrentMode() { return renderer.getMode(); },
+    isPlaying() { return playback.playing; },
+    onSave(name) { state.send({ type: 'save_composition', name }); },
+    onLoad(name) { state.send({ type: 'load_composition', name }); },
+    onDelete(name) { state.send({ type: 'delete_composition', name }); },
+    onListCompositions() { state.send({ type: 'list_compositions' }); },
+    onEditorOpen() { router.navigate('editor'); },
+    onPlaygroundOpen() { router.navigate('playground'); },
+    onGalleryOpen() { router.navigate('gallery'); },
+    async onPublish() {
+      const comp = state.getComposition();
+      if (!comp) return;
+      const author = prompt('Your name (optional):') || undefined;
+      try {
+        const result = await publishComposition(comp, comp.metadata?.title, author);
+        toast.show(`Published! ID: ${result.id}`, 'success');
+      } catch (err) {
+        console.error('[controls] Publish failed:', err);
+        toast.show('Failed to publish. Is the API server running?', 'error');
+      }
+    },
+    async onJamSession() {
+      try {
+        const { JamSession } = await import('../jam/jam-session');
+        const { JamUI } = await import('../jam/jam-ui');
+        const session = new JamSession();
+        session.connect('http://localhost:3001');
+        const jamContainer = document.createElement('div');
+        document.body.appendChild(jamContainer);
+        const jamUi = new JamUI(jamContainer, session);
+        const result = await jamUi.showJoinModal();
+        if (!result) { jamContainer.remove(); session.disconnect(); return; }
+        if (result.action === 'create') {
+          const comp = state.getComposition();
+          if (comp) session.createSession(result.name, comp);
+        } else if (result.sessionId) {
+          session.joinSession(result.sessionId, result.name);
+        }
+        jamUi.buildPanel();
+        jamUi.show();
+        session.onTrackEdit(() => { ctx.renderIdleFrame(); });
+        session.onTransport((command) => {
+          if (command === 'play') {
+            player.play(); playback.playing = true; ctx.startRenderLoop(); controls.updatePlayButton(true);
+          } else if (command === 'pause') {
+            player.pause(); playback.playing = false; ctx.stopRenderLoop(); controls.updatePlayButton(false);
+          } else if (command === 'stop') {
+            player.stop(); playback.playing = false; ctx.stopRenderLoop(); controls.updatePlayButton(false);
+            ctx.resetVisuals(); ctx.renderIdleFrame();
+          }
+        });
+      } catch (err) {
+        console.error('[controls] Jam session failed:', err);
+        toast.show('Failed to start jam session. Is the API server running?', 'error');
+      }
+    },
+    onShare() {
+      const comp = state.getComposition();
+      if (!comp) return;
+      const result = generateShareUrl(comp);
+      const overlay = document.createElement('div');
+      overlay.className = 'share-modal-overlay';
+      const modal = document.createElement('div');
+      modal.className = 'share-modal';
+      if (result.url) {
+        modal.innerHTML = `<h3>Share Composition</h3>`;
+        const urlBox = document.createElement('div');
+        urlBox.className = 'share-url-box';
+        const urlInput = document.createElement('input');
+        urlInput.type = 'text'; urlInput.readOnly = true; urlInput.value = result.url;
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(result.url).then(() => {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+          });
+        });
+        urlBox.appendChild(urlInput); urlBox.appendChild(copyBtn); modal.appendChild(urlBox);
+      } else {
+        modal.innerHTML = `<h3>Share Composition</h3>
+          <p style="color: rgba(196,164,65,0.6); font-size: 12px; margin-bottom: 12px;">
+            Composition too large for URL. Copy JSON below:
+          </p>`;
+        const textarea = document.createElement('textarea');
+        textarea.value = result.fallbackJson || ''; textarea.readOnly = true;
+        modal.appendChild(textarea);
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = 'Copy JSON';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(textarea.value).then(() => {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 2000);
+          });
+        });
+        modal.appendChild(copyBtn);
+      }
+      const footer = document.createElement('div');
+      footer.className = 'share-modal-footer';
+      const closeBtn = document.createElement('button');
+      closeBtn.textContent = 'Close';
+      closeBtn.addEventListener('click', () => overlay.remove());
+      footer.appendChild(closeBtn); modal.appendChild(footer);
+      overlay.appendChild(modal);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
+    },
+    async onVideoExport() {
+      const comp = state.getComposition();
+      if (!comp) return;
+      try {
+        const { ExportModal } = await import('../ui/export-modal');
+        const { VideoExporter } = await import('../export/video-exporter');
+        const exportModal = new ExportModal();
+        const options = await exportModal.show();
+        if (!options) return;
+        const exporter = new VideoExporter(renderer, mapper);
+        const progress = exportModal.showProgress(() => exporter.cancel());
+        try {
+          const blob = await exporter.export(comp, options, (phase, pct) => { progress.update(phase, pct); });
+          progress.close();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const name = comp.metadata?.title || 'fractal-video';
+          const ext = options.format === 'webm' ? 'webm' : 'mp4';
+          a.download = `${name}.${ext}`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          ctx.renderIdleFrame();
+        } catch (err) {
+          progress.close();
+          if ((err as Error).message !== 'Export cancelled') console.error('[controls] Video export failed:', err);
+          ctx.renderIdleFrame();
+        }
+      } catch (err) {
+        console.error('[controls] Failed to load video export modules:', err);
+      }
+    },
+    onRemix() {
+      const comp = state.getComposition();
+      if (!comp) return;
+      const doRemix = async () => {
+        const remixed = generateRemix(comp);
+        const summary = generateRemixSummary(comp, remixed);
+        const result = await remixModal.show(comp, remixed, summary);
+        if (result === 'accept') {
+          mapper.updateFromComposition(remixed);
+          if (remixed.sections) mapper.updateSections(remixed.sections);
+          try { player.scheduleComposition(remixed); } catch {}
+          agentLayer.updateComposition(remixed);
+          sanskritLayer.updateComposition(remixed);
+          mixerPanel.updateComposition(remixed);
+          noteEmitter.updateTracks(remixed.tracks);
+          nowPlaying.setComposition(remixed);
+          sanskritLayer.setTheme(mapper.getCurrentThemeId());
+          ctx.renderIdleFrame();
+        } else if (result === 'retry') {
+          doRemix();
+        }
+      };
+      doRemix();
+    },
+    async onScreenshot() {
+      ctx.renderIdleFrame();
+      try {
+        const blob = await renderer.captureFrame();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const comp = state.getComposition();
+        const name = comp?.metadata?.title || 'fractal';
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.download = `${name}-${timestamp}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.show('Screenshot saved', 'success');
+      } catch (err) {
+        console.error('[controls] Screenshot failed:', err);
+        toast.show('Screenshot failed', 'error');
+      }
+    },
+    async onAlbumArt() {
+      const comp = state.getComposition();
+      if (!comp) return;
+      ctx.renderIdleFrame();
+      try {
+        const blob = await generateSoundprint(renderer, comp, { size: 2048 });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const name = comp.metadata?.title || 'soundprint';
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.download = `${name}-album-art-${timestamp}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        ctx.renderIdleFrame();
+      } catch (err) {
+        console.error('[controls] Album art generation failed:', err);
+        ctx.renderIdleFrame();
+      }
+    },
+  });
+
+  // Store controls reference on context
+  ctx.controls = controls;
+
+  // Insert theremin toggle and moment capture buttons
+  const controlsEl2 = document.getElementById('controls')!;
+  const libSep = controlsEl2.querySelectorAll('.controls-separator')[2];
+  if (libSep) {
+    controlsEl2.insertBefore(momentCapture.getSaveButton(), libSep);
+    controlsEl2.insertBefore(momentCapture.getToggleButton(), momentCapture.getSaveButton());
+    controlsEl2.insertBefore(theremin.getToggleButton(), momentCapture.getToggleButton());
+  } else {
+    controlsEl2.appendChild(theremin.getToggleButton());
+    controlsEl2.appendChild(momentCapture.getToggleButton());
+    controlsEl2.appendChild(momentCapture.getSaveButton());
+  }
+
+  // Touch gestures for mobile
+  new GestureManager(canvas, {
+    onPinchZoom(delta) {
+      mapper.adjustZoom(delta);
+      if (!playback.playing) ctx.renderIdleFrame();
+    },
+    onSwipeLeft() {
+      const current = renderer.getMode();
+      const idx = VIZ_MODES.indexOf(current);
+      const next = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
+      renderer.setMode(next); mapper.setVisualizationMode(next);
+      controls.updateMode(next); visualPanel.updateMode(next);
+      if (!playback.playing) ctx.renderIdleFrame();
+    },
+    onSwipeRight() {
+      const current = renderer.getMode();
+      const idx = VIZ_MODES.indexOf(current);
+      const prev = VIZ_MODES[(idx - 1 + VIZ_MODES.length) % VIZ_MODES.length];
+      renderer.setMode(prev); mapper.setVisualizationMode(prev);
+      controls.updateMode(prev); visualPanel.updateMode(prev);
+      if (!playback.playing) ctx.renderIdleFrame();
+    },
+    onTap() {
+      if (playback.playing) {
+        player.pause(); playback.playing = false; ctx.stopRenderLoop(); nowPlaying.setPlaying(false);
+      } else {
+        player.play(); playback.playing = true; ctx.startRenderLoop(); nowPlaying.setPlaying(true);
+      }
+      controls.updatePlayButton(playback.playing);
+      ctx.editorPage?.updatePlayState(playback.playing);
+    },
+  });
+}

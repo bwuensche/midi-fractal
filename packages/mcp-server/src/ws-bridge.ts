@@ -8,6 +8,16 @@ export class WebSocketBridge {
   private wss: WebSocketServer;
   private state: CompositionState;
 
+  private safeSend(ws: WebSocket, data: string): void {
+    try {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(data);
+      }
+    } catch {
+      // Client disconnected during send
+    }
+  }
+
   constructor(state: CompositionState) {
     this.state = state;
     this.wss = new WebSocketServer({ port: WS_PORT });
@@ -18,53 +28,53 @@ export class WebSocketBridge {
         type: 'state_update',
         composition: this.state.getComposition(),
       };
-      ws.send(JSON.stringify(msg));
+      this.safeSend(ws, JSON.stringify(msg));
 
       // Send composition list to newly connected client
       const listMsg: CompositionListMessage = {
         type: 'composition_list',
         compositions: this.state.listCompositions(),
       };
-      ws.send(JSON.stringify(listMsg));
+      this.safeSend(ws, JSON.stringify(listMsg));
 
       // Send agent visuals to newly connected client
       const visualsMsg: AgentVisualsUpdateMessage = {
         type: 'agent_visuals_update',
         visuals: this.state.getAgentVisuals(),
       };
-      ws.send(JSON.stringify(visualsMsg));
+      this.safeSend(ws, JSON.stringify(visualsMsg));
 
       // Send current theme to newly connected client
       const themeMsg: ThemeUpdateMessage = {
         type: 'theme_update',
         themeId: this.state.getTheme(),
       };
-      ws.send(JSON.stringify(themeMsg));
+      this.safeSend(ws, JSON.stringify(themeMsg));
 
       // Send current visualization mode to newly connected client
       const vizMsg: VisualizationModeMessage = {
         type: 'visualization_mode',
         mode: this.state.getVisualizationMode(),
       };
-      ws.send(JSON.stringify(vizMsg));
+      this.safeSend(ws, JSON.stringify(vizMsg));
 
       // Send current blueprint to newly connected client
       const blueprint = this.state.getBlueprint();
       if (blueprint) {
         const bpMsg: BlueprintUpdateMessage = { type: 'blueprint_update', blueprint };
-        ws.send(JSON.stringify(bpMsg));
+        this.safeSend(ws, JSON.stringify(bpMsg));
       }
 
       // Send current camera path to newly connected client
       const cameraPath = this.state.getCameraPath();
       if (cameraPath) {
-        ws.send(JSON.stringify({ type: 'camera_path_update', cameraPath } as CameraPathUpdateMessage));
+        this.safeSend(ws, JSON.stringify({ type: 'camera_path_update', cameraPath } as CameraPathUpdateMessage));
       }
 
       // Send current layer setup to newly connected client
       const layerSetup = this.state.getLayerSetup();
       if (layerSetup) {
-        ws.send(JSON.stringify({ type: 'layer_setup_update', layerSetup } as LayerSetupUpdateMessage));
+        this.safeSend(ws, JSON.stringify({ type: 'layer_setup_update', layerSetup } as LayerSetupUpdateMessage));
       }
 
       // Handle incoming messages from client

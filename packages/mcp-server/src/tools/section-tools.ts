@@ -53,6 +53,12 @@ export function registerSectionTools(
           isError: true,
         };
       }
+      if (args.startBeat < 1) {
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify({ error: 'startBeat must be >= 1' }) }],
+          isError: true,
+        };
+      }
       const section = state.addSection(args);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ sectionId: section.id, name: section.name, type: section.type, beats: `${section.startBeat}-${section.endBeat}` }) }],

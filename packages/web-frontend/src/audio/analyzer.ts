@@ -97,9 +97,9 @@ export class AudioAnalyzer {
     }
 
     // Normalize band energies (empirical scaling for 0-1 range)
-    const bass = Math.min(1, Math.sqrt(bassEnergy) * 4);
-    const mid = Math.min(1, Math.sqrt(midEnergy) * 3);
-    const high = Math.min(1, Math.sqrt(highEnergy) * 5);
+    const bass = Math.min(1, Math.sqrt(Math.max(0, bassEnergy)) * 4);
+    const mid = Math.min(1, Math.sqrt(Math.max(0, midEnergy)) * 3);
+    const high = Math.min(1, Math.sqrt(Math.max(0, highEnergy)) * 5);
 
     // ── 8 bark-scale perceptual bands ──
     const bands = new Array(NUM_BANDS).fill(0);
@@ -114,7 +114,7 @@ export class AudioAnalyzer {
           bandPower += linearPower[i];
         }
       }
-      bands[b] = Math.min(1, Math.sqrt(bandPower) * bandScaling[b]);
+      bands[b] = Math.min(1, Math.sqrt(Math.max(0, bandPower)) * bandScaling[b]);
     }
 
     // ── Per-band onset detection ──
@@ -130,7 +130,9 @@ export class AudioAnalyzer {
       }
 
       // Per-band adaptive threshold
-      const avgBandFlux = this.bandFluxHistory[b].reduce((a, v) => a + v, 0) / this.bandFluxHistory[b].length;
+      const avgBandFlux = this.bandFluxHistory[b].length > 0
+        ? this.bandFluxHistory[b].reduce((a, v) => a + v, 0) / this.bandFluxHistory[b].length
+        : 0;
       const bandThreshold = avgBandFlux * 1.5 + 0.02;
 
       bandOnsets[b] = bandFlux > bandThreshold;
@@ -169,7 +171,7 @@ export class AudioAnalyzer {
     let logSum = 0;
     let linSum = 0;
     let validBins = 0;
-    for (let i = 1; i < spectrum.length; i++) {
+    for (let i = 0; i < spectrum.length; i++) {
       // Use linear power, clamped to avoid log(0)
       const p = Math.max(linearPower[i], 1e-12);
       logSum += Math.log(p);
@@ -196,7 +198,9 @@ export class AudioAnalyzer {
       }
     }
     // Normalize to 0-1 relative to Nyquist (half of spectrum bins)
-    const spectralRolloff = Math.min(1, rolloffBin / (spectrum.length - 1));
+    const spectralRolloff = spectrum.length > 1
+      ? Math.min(1, rolloffBin / (spectrum.length - 1))
+      : 0;
 
     // ── Beat detection via spectral flux ──
     let flux = 0;

@@ -5,3 +5,4 @@ export * from './avatar-presets.js';
 export * from './visual-themes.js';
 export * from './automation.js';
 export * from './camera.js';
+export * from './remix.js';

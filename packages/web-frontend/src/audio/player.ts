@@ -1,7 +1,7 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
 import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from './instruments';
-import { EffectsManager } from './effects';
+import { EffectsManager, type ReverbPreset } from './effects';
 import { AutomationEngine } from './automation-engine';
 import { ExpressionEngine } from './expression-engine';
 
@@ -14,6 +14,17 @@ function midiToNoteName(pitch: number): string {
   const octave = Math.floor(pitch / 12) - 1;
   const note = NOTE_NAMES[pitch % 12];
   return `${note}${octave}`;
+}
+
+/** Safely parse Tone.Transport position string "bars:beats:sixteenths" to a beat number */
+function parsePositionToBeat(pos: string | number): number {
+  const str = String(pos);
+  const parts = str.split(':');
+  if (parts.length < 3) return 0;
+  const bars = parseFloat(parts[0]) || 0;
+  const beats = parseFloat(parts[1]) || 0;
+  const sixteenths = parseFloat(parts[2]) || 0;
+  return bars * 4 + beats + sixteenths / 4;
 }
 
 export class AudioPlayer {
@@ -66,6 +77,13 @@ export class AudioPlayer {
       this.effects.muteTrack(track.id, track.muted ?? false);
     }
 
+    // Set up sidechain routing from composition data
+    for (const track of composition.tracks) {
+      if (track.sidechainSource) {
+        this.effects.setupSidechain(track.sidechainSource, track.id);
+      }
+    }
+
     for (const track of composition.tracks) {
       if (track.muted) continue;
       const instrument = this.instruments.get(track.instrument);
@@ -86,9 +104,7 @@ export class AudioPlayer {
     // Schedule a repeating beat callback every quarter note
     this.beatEvent = Tone.getTransport().scheduleRepeat((time) => {
       const beat = Tone.getTransport().position;
-      // Parse position string "bars:beats:sixteenths" to a beat number
-      const parts = (beat as string).split(':');
-      const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
+      const totalBeat = parsePositionToBeat(beat as string);
       // Use Tone.getDraw() for UI-safe callbacks
       Tone.getDraw().schedule(() => {
         this.beatCallbacks.forEach((cb) => cb(totalBeat + 1));
@@ -101,8 +117,7 @@ export class AudioPlayer {
     // Schedule automation evaluation at 16th-note resolution for smooth parameter changes
     this.automationEvent = Tone.getTransport().scheduleRepeat(() => {
       const pos = Tone.getTransport().position;
-      const parts = (pos as string).split(':');
-      const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
+      const totalBeat = parsePositionToBeat(pos as string);
       // Convert to 1-based beat position to match automation point beats
       this.automationEngine.applyAtBeat(totalBeat + 1);
     }, '16n');
@@ -133,6 +148,11 @@ export class AudioPlayer {
     const timeInBeats = `0:${adjustedTime}:0`;
 
     const eventId = Tone.getTransport().schedule((time) => {
+      // Trigger sidechain ducking on target tracks
+      if (type === 'drums') {
+        this.effects.triggerSidechainDuck(note.trackId, time);
+      }
+
       // Notify note callbacks (UI-safe via Tone.getDraw)
       Tone.getDraw().schedule(() => {
         this.noteCallbacks.forEach((cb) => cb(note));
@@ -234,9 +254,7 @@ export class AudioPlayer {
 
   getCurrentBeat(): number {
     const pos = Tone.getTransport().position;
-    const parts = (pos as string).split(':');
-    const totalBeat = parseFloat(parts[0]) * 4 + parseFloat(parts[1]) + parseFloat(parts[2]) / 4;
-    return totalBeat + 1;
+    return parsePositionToBeat(pos as string) + 1;
   }
 
   play() {
@@ -305,6 +323,22 @@ export class AudioPlayer {
       const effectiveMute = mutedTrackIds.has(trackId) || (soloIds.size > 0 && !soloIds.has(trackId));
       this.effects.muteTrack(trackId, effectiveMute);
     }
+  }
+
+  setSidechainSource(targetTrackId: string, sourceTrackId: string | null): void {
+    if (sourceTrackId) {
+      this.effects.setupSidechain(sourceTrackId, targetTrackId);
+    } else {
+      this.effects.clearSidechain(targetTrackId);
+    }
+  }
+
+  setReverbPreset(preset: ReverbPreset): void {
+    this.effects.setReverbPreset(preset);
+  }
+
+  getReverbPreset(): ReverbPreset {
+    return this.effects.getReverbPreset();
   }
 
   destroy() {

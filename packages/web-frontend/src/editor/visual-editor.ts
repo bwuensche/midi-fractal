@@ -7,6 +7,8 @@ export interface VisualEditorDeps {
   mapper: FractalMapper;
   particleSystem: ParticleSystem;
   onRenderIdle: () => void;
+  onReverbPreset?: (preset: string) => void;
+  getReverbPreset?: () => string;
 }
 
 const VISUALIZATION_MODES: VisualizationType[] = [
@@ -355,6 +357,49 @@ export class VisualEditor {
       deps.particleSystem.setIntensity(value);
     });
     body.appendChild(piRow);
+
+    // ── REVERB ──
+    if (deps.onReverbPreset) {
+      body.appendChild(this.createSubheading('Master Reverb'));
+
+      const reverbRow = document.createElement('div');
+      reverbRow.className = 'visual-theme-row';
+
+      const reverbLabel = document.createElement('span');
+      reverbLabel.className = 'visual-slider-label';
+      reverbLabel.textContent = 'Preset';
+      reverbRow.appendChild(reverbLabel);
+
+      const reverbSelect = document.createElement('select');
+      reverbSelect.className = 'editor-select';
+      reverbSelect.style.flex = '1';
+
+      const presets = [
+        { value: 'algorithmic', label: 'Algorithmic (Default)' },
+        { value: 'hall', label: 'Concert Hall' },
+        { value: 'cathedral', label: 'Cathedral' },
+        { value: 'plate', label: 'Plate' },
+        { value: 'room', label: 'Small Room' },
+      ];
+      for (const p of presets) {
+        const opt = document.createElement('option');
+        opt.value = p.value;
+        opt.textContent = p.label;
+        reverbSelect.appendChild(opt);
+      }
+
+      // Set initial value
+      if (deps.getReverbPreset) {
+        reverbSelect.value = deps.getReverbPreset();
+      }
+
+      reverbSelect.addEventListener('change', () => {
+        deps.onReverbPreset!(reverbSelect.value);
+      });
+      reverbRow.appendChild(reverbSelect);
+
+      body.appendChild(reverbRow);
+    }
 
     this.panelEl.appendChild(body);
     container.appendChild(this.panelEl);

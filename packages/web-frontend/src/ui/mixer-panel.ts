@@ -33,12 +33,17 @@ export class MixerPanel {
     this.toggleBtn.id = 'mixer-toggle';
     this.toggleBtn.innerHTML = '\u{266B}';
     this.toggleBtn.title = 'Toggle Mixer';
+    this.toggleBtn.setAttribute('aria-label', 'Toggle mixer panel');
+    this.toggleBtn.setAttribute('aria-expanded', 'false');
     this.toggleBtn.addEventListener('click', () => this.toggle());
     document.body.appendChild(this.toggleBtn);
 
     // Panel
     this.panel = document.createElement('div');
     this.panel.id = 'mixer-panel';
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-label', 'Track mixer');
+    this.panel.setAttribute('aria-hidden', 'true');
 
     const header = document.createElement('div');
     header.className = 'mixer-header';
@@ -220,6 +225,8 @@ export class MixerPanel {
   private toggle() {
     this.isOpen = !this.isOpen;
     this.panel.classList.toggle('open', this.isOpen);
+    this.toggleBtn.setAttribute('aria-expanded', String(this.isOpen));
+    this.panel.setAttribute('aria-hidden', String(!this.isOpen));
   }
 
   updateComposition(composition: Composition) {
@@ -271,6 +278,7 @@ export class MixerPanel {
       muteBtn.className = 'mixer-mute-btn' + (track.muted ? ' muted' : '');
       muteBtn.textContent = 'M';
       muteBtn.title = track.muted ? 'Unmute' : 'Mute';
+      muteBtn.setAttribute('aria-label', `${track.muted ? 'Unmute' : 'Mute'} ${track.name}`);
       muteBtn.addEventListener('click', () => {
         const newMuted = !track.muted;
         this.muteCallbacks.forEach(cb => cb(track.id, newMuted));
@@ -286,6 +294,7 @@ export class MixerPanel {
       vol.step = '0.01';
       vol.value = String(track.volume);
       vol.title = `Volume: ${Math.round(track.volume * 100)}%`;
+      vol.setAttribute('aria-label', `Volume for ${track.name}`);
       vol.addEventListener('input', () => {
         const newVol = parseFloat(vol.value);
         vol.title = `Volume: ${Math.round(newVol * 100)}%`;

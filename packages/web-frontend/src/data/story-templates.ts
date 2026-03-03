@@ -1,0 +1,375 @@
+import type { SectionType, VisualizationType, VisualTransitionType } from '../types';
+
+export interface StoryCard {
+  narrativeName: string;
+  sectionType: SectionType;
+  energyLevel: number;
+  defaultBeats: number;
+  visualMode?: VisualizationType;
+  visualTheme?: string;
+  transitionIn?: VisualTransitionType;
+}
+
+export interface StoryTemplate {
+  id: string;
+  name: string;
+  description: string;
+  cards: StoryCard[];
+}
+
+export const STORY_TEMPLATES: StoryTemplate[] = [
+  {
+    id: 'heros-journey',
+    name: "Hero's Journey",
+    description: 'A mythic arc from humble beginnings through trials to triumphant resolution',
+    cards: [
+      {
+        narrativeName: 'Opening',
+        sectionType: 'intro',
+        energyLevel: 0.25,
+        defaultBeats: 16,
+        visualMode: 'domain-warp',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Call to Adventure',
+        sectionType: 'verse',
+        energyLevel: 0.4,
+        defaultBeats: 32,
+        transitionIn: 'bloom-burst',
+      },
+      {
+        narrativeName: 'Rising Action',
+        sectionType: 'buildup',
+        energyLevel: 0.65,
+        defaultBeats: 32,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Climax',
+        sectionType: 'drop',
+        energyLevel: 0.95,
+        defaultBeats: 32,
+        transitionIn: 'flash-white',
+      },
+      {
+        narrativeName: 'Resolution',
+        sectionType: 'chorus',
+        energyLevel: 0.7,
+        defaultBeats: 32,
+        visualMode: 'kaleidoscope',
+        transitionIn: 'zoom-punch',
+      },
+      {
+        narrativeName: 'Epilogue',
+        sectionType: 'outro',
+        energyLevel: 0.2,
+        defaultBeats: 16,
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+  {
+    id: 'sunrise-to-sunset',
+    name: 'Sunrise to Sunset',
+    description: 'The gentle passage of a day, from first light through radiant noon to starlit dusk',
+    cards: [
+      {
+        narrativeName: 'Dawn',
+        sectionType: 'intro',
+        energyLevel: 0.3,
+        defaultBeats: 16,
+        visualTheme: 'sunrise',
+        visualMode: 'domain-warp',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Morning',
+        sectionType: 'verse',
+        energyLevel: 0.5,
+        defaultBeats: 32,
+        visualTheme: 'aurora',
+        transitionIn: 'bloom-burst',
+      },
+      {
+        narrativeName: 'Noon',
+        sectionType: 'chorus',
+        energyLevel: 0.85,
+        defaultBeats: 32,
+        visualTheme: 'crystal',
+        transitionIn: 'flash-white',
+      },
+      {
+        narrativeName: 'Afternoon',
+        sectionType: 'verse',
+        energyLevel: 0.6,
+        defaultBeats: 32,
+        visualTheme: 'earth-ambient',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Twilight',
+        sectionType: 'bridge',
+        energyLevel: 0.4,
+        defaultBeats: 16,
+        visualTheme: 'warm-jazz',
+        transitionIn: 'pull-back',
+      },
+      {
+        narrativeName: 'Night',
+        sectionType: 'outro',
+        energyLevel: 0.15,
+        defaultBeats: 16,
+        visualTheme: 'midnight',
+        visualMode: 'julia',
+        transitionIn: 'crossfade',
+      },
+    ],
+  },
+  {
+    id: 'emotional-arc',
+    name: 'Emotional Arc',
+    description: 'From inner stillness through emotional upheaval to cathartic release and peace',
+    cards: [
+      {
+        narrativeName: 'Calm',
+        sectionType: 'intro',
+        energyLevel: 0.2,
+        defaultBeats: 16,
+        visualMode: 'flow-field',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Tension',
+        sectionType: 'buildup',
+        energyLevel: 0.55,
+        defaultBeats: 32,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Conflict',
+        sectionType: 'drop',
+        energyLevel: 0.9,
+        defaultBeats: 32,
+        visualMode: 'reaction-diffusion',
+        transitionIn: 'flash-black',
+      },
+      {
+        narrativeName: 'Catharsis',
+        sectionType: 'chorus',
+        energyLevel: 0.75,
+        defaultBeats: 32,
+        visualMode: 'kaleidoscope',
+        transitionIn: 'bloom-burst',
+      },
+      {
+        narrativeName: 'Peace',
+        sectionType: 'outro',
+        energyLevel: 0.15,
+        defaultBeats: 16,
+        visualMode: 'domain-warp',
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+  {
+    id: 'electronic-build',
+    name: 'Electronic Build',
+    description: 'The classic EDM arc: tension, release, breakdown, and a massive final drop',
+    cards: [
+      {
+        narrativeName: 'Intro',
+        sectionType: 'intro',
+        energyLevel: 0.3,
+        defaultBeats: 16,
+        visualMode: 'voronoi',
+        visualTheme: 'neon-electric',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Buildup',
+        sectionType: 'buildup',
+        energyLevel: 0.7,
+        defaultBeats: 32,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Drop',
+        sectionType: 'drop',
+        energyLevel: 0.95,
+        defaultBeats: 32,
+        transitionIn: 'flash-white',
+      },
+      {
+        narrativeName: 'Breakdown',
+        sectionType: 'breakdown',
+        energyLevel: 0.35,
+        defaultBeats: 16,
+        transitionIn: 'hard-cut',
+      },
+      {
+        narrativeName: 'Final Build',
+        sectionType: 'buildup',
+        energyLevel: 0.8,
+        defaultBeats: 16,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Final Drop',
+        sectionType: 'drop',
+        energyLevel: 1.0,
+        defaultBeats: 32,
+        transitionIn: 'flash-white',
+      },
+      {
+        narrativeName: 'Outro',
+        sectionType: 'outro',
+        energyLevel: 0.2,
+        defaultBeats: 16,
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+  {
+    id: 'three-act',
+    name: 'Three-Act',
+    description: 'Classical dramatic structure: setup, confrontation, and resolution',
+    cards: [
+      {
+        narrativeName: 'Setup',
+        sectionType: 'intro',
+        energyLevel: 0.35,
+        defaultBeats: 32,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Development',
+        sectionType: 'verse',
+        energyLevel: 0.5,
+        defaultBeats: 32,
+        transitionIn: 'bloom-burst',
+      },
+      {
+        narrativeName: 'Confrontation',
+        sectionType: 'chorus',
+        energyLevel: 0.85,
+        defaultBeats: 32,
+        transitionIn: 'zoom-punch',
+      },
+      {
+        narrativeName: 'Resolution',
+        sectionType: 'bridge',
+        energyLevel: 0.55,
+        defaultBeats: 32,
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Denouement',
+        sectionType: 'outro',
+        energyLevel: 0.25,
+        defaultBeats: 16,
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+  {
+    id: 'nocturne',
+    name: 'Nocturne',
+    description: 'A night reverie: stillness gives way to moonlit wandering and starlit dreams',
+    cards: [
+      {
+        narrativeName: 'Stillness',
+        sectionType: 'intro',
+        energyLevel: 0.15,
+        defaultBeats: 16,
+        visualTheme: 'midnight',
+        visualMode: 'julia',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Moonrise',
+        sectionType: 'verse',
+        energyLevel: 0.35,
+        defaultBeats: 32,
+        visualTheme: 'ocean-deep',
+        transitionIn: 'bloom-burst',
+      },
+      {
+        narrativeName: 'Wandering',
+        sectionType: 'bridge',
+        energyLevel: 0.5,
+        defaultBeats: 32,
+        visualTheme: 'forest-night',
+        visualMode: 'flow-field',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Starlight',
+        sectionType: 'solo',
+        energyLevel: 0.65,
+        defaultBeats: 32,
+        visualTheme: 'aurora',
+        visualMode: 'voronoi',
+        transitionIn: 'ripple',
+      },
+      {
+        narrativeName: 'Fading',
+        sectionType: 'outro',
+        energyLevel: 0.1,
+        defaultBeats: 16,
+        visualTheme: 'midnight',
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+  {
+    id: 'storm-cycle',
+    name: 'Storm Cycle',
+    description: 'Gathering clouds, unleashed fury, eye of the storm, and aftermath',
+    cards: [
+      {
+        narrativeName: 'Gathering',
+        sectionType: 'buildup',
+        energyLevel: 0.45,
+        defaultBeats: 32,
+        visualMode: 'flow-field',
+        visualTheme: 'ocean-deep',
+        transitionIn: 'crossfade',
+      },
+      {
+        narrativeName: 'Unleashed',
+        sectionType: 'drop',
+        energyLevel: 0.95,
+        defaultBeats: 32,
+        visualMode: 'reaction-diffusion',
+        visualTheme: 'fire-forge',
+        transitionIn: 'flash-white',
+      },
+      {
+        narrativeName: 'Eye of the Storm',
+        sectionType: 'breakdown',
+        energyLevel: 0.2,
+        defaultBeats: 16,
+        visualMode: 'julia',
+        transitionIn: 'hard-cut',
+      },
+      {
+        narrativeName: 'Second Wave',
+        sectionType: 'chorus',
+        energyLevel: 0.85,
+        defaultBeats: 32,
+        visualMode: 'kaleidoscope',
+        transitionIn: 'zoom-punch',
+      },
+      {
+        narrativeName: 'Aftermath',
+        sectionType: 'outro',
+        energyLevel: 0.25,
+        defaultBeats: 16,
+        visualMode: 'domain-warp',
+        visualTheme: 'earth-ambient',
+        transitionIn: 'pull-back',
+      },
+    ],
+  },
+];

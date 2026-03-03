@@ -9,10 +9,13 @@ export type CameraPathCallback = (cameraPath: CameraPath | null) => void;
 export type LayerSetupCallback = (layerSetup: LayerSetup | null) => void;
 export type TransitionTriggerCallback = (transitionType: VisualTransitionType, duration?: number) => void;
 
+const MESSAGE_QUEUE_CAP = 50;
+
 export class StateManager {
   private ws: WebSocket | null = null;
   private composition: Composition | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private messageQueue: object[] = [];
 
   private stateListeners: StateUpdateCallback[] = [];
   private playbackListeners: PlaybackCommandCallback[] = [];
@@ -41,6 +44,14 @@ export class StateManager {
       this.ws.onopen = () => {
         console.log('[state] WebSocket connected');
         this.notifyConnection(true);
+        // Flush queued messages from disconnection period
+        if (this.messageQueue.length > 0) {
+          const queued = this.messageQueue.splice(0);
+          console.log(`[state] Flushing ${queued.length} queued messages`);
+          for (const msg of queued) {
+            this.ws!.send(JSON.stringify(msg));
+          }
+        }
         this.send({ type: 'list_compositions' });
         if (this.reconnectTimer) {
           clearTimeout(this.reconnectTimer);
@@ -186,8 +197,19 @@ export class StateManager {
       this.ws.send(JSON.stringify(msg));
       return true;
     }
-    console.warn('[state] Message dropped (WebSocket not connected):', msg);
+    // Queue message for later delivery when reconnected
+    if (this.messageQueue.length < MESSAGE_QUEUE_CAP) {
+      this.messageQueue.push(msg);
+      console.log(`[state] Queued message (${this.messageQueue.length}/${MESSAGE_QUEUE_CAP}):`, (msg as { type?: string }).type);
+    } else {
+      console.warn('[state] Message queue full, dropping:', (msg as { type?: string }).type);
+    }
     return false;
+  }
+
+  /** Number of messages waiting to be sent on reconnection */
+  getQueuedCount(): number {
+    return this.messageQueue.length;
   }
 
   destroy() {

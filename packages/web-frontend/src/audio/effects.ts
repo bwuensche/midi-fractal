@@ -12,6 +12,8 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   cello: -0.25, flute: 0.3, choir: 0, subbass: 0, wobble: 0.05,
 };
 
+export type ReverbPreset = 'algorithmic' | 'hall' | 'cathedral' | 'plate' | 'room';
+
 /** Named effect node references for a track, enabling automation addressing */
 interface TrackEffectNodes {
   automationFilter: Tone.Filter; // Transparent filter for automation sweeps
@@ -26,9 +28,13 @@ export class EffectsManager {
   private masterCompressor: Tone.Compressor;
   private masterReverb: Tone.Reverb;
   private masterLimiter: Tone.Limiter;
+  private masterConvolver: Tone.Convolver | null = null;
+  private currentReverbPreset: ReverbPreset = 'algorithmic';
   private trackChannels: Map<string, Tone.Channel> = new Map();
   private perTrackEffects: Map<string, Tone.ToneAudioNode[]> = new Map();
   private trackEffectNodes: Map<string, TrackEffectNodes> = new Map();
+  private sidechainGains: Map<string, Tone.Gain> = new Map();
+  private sidechainTargets: Map<string, Set<string>> = new Map();
 
   constructor() {
     // Master signal chain: masterChannel -> compressor -> reverb -> limiter -> destination
@@ -321,8 +327,12 @@ export class EffectsManager {
       }
     }
 
-    // Automation filter → channel → master
-    automationFilter.connect(channel);
+    // Automation filter → sidechain gain → channel → master
+    const sidechainGain = new Tone.Gain(1);
+    automationFilter.connect(sidechainGain);
+    sidechainGain.connect(channel);
+    this.sidechainGains.set(trackId, sidechainGain);
+    effects.push(sidechainGain);
     this.perTrackEffects.set(trackId, effects);
     this.trackEffectNodes.set(trackId, namedNodes);
     channel.connect(this.masterChannel);
@@ -359,7 +369,7 @@ export class EffectsManager {
     switch (param) {
       case 'volume':
         if (channel) {
-          channel.volume.rampTo(value <= 0 ? -60 : 20 * Math.log10(value), 0.05);
+          channel.volume.rampTo(value <= 0.001 ? -60 : 20 * Math.log10(Math.max(0.001, value)), 0.05);
         }
         break;
       case 'pan':
@@ -412,6 +422,114 @@ export class EffectsManager {
     }
   }
 
+  // ── Sidechain Compression (Ducking) ──────────────────────
+
+  setupSidechain(sourceTrackId: string, targetTrackId: string): void {
+    if (!this.sidechainTargets.has(sourceTrackId)) {
+      this.sidechainTargets.set(sourceTrackId, new Set());
+    }
+    this.sidechainTargets.get(sourceTrackId)!.add(targetTrackId);
+  }
+
+  clearSidechain(targetTrackId: string): void {
+    for (const [, targets] of this.sidechainTargets) {
+      targets.delete(targetTrackId);
+    }
+  }
+
+  /** Trigger sidechain duck on all targets of the given source track */
+  triggerSidechainDuck(sourceTrackId: string, time?: number): void {
+    const targets = this.sidechainTargets.get(sourceTrackId);
+    if (!targets || targets.size === 0) return;
+    const now = time ?? Tone.now();
+    for (const targetId of targets) {
+      const gain = this.sidechainGains.get(targetId);
+      if (!gain) continue;
+      // Duck: -12dB (≈0.25 linear) in 100ms attack, release back in 200ms
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0.25, now + 0.01);  // fast attack
+      gain.gain.linearRampToValueAtTime(1.0, now + 0.21);   // 200ms release
+    }
+  }
+
+  // ── Convolution Reverb ──────────────────────────────────
+
+  setReverbPreset(preset: ReverbPreset): void {
+    if (preset === this.currentReverbPreset) return;
+
+    if (preset === 'algorithmic') {
+      // Switch back to algorithmic reverb
+      if (this.masterConvolver) {
+        this.masterCompressor.disconnect(this.masterConvolver);
+        this.masterConvolver.disconnect(this.masterLimiter);
+        this.masterConvolver.dispose();
+        this.masterConvolver = null;
+      }
+      this.masterCompressor.connect(this.masterReverb);
+      this.masterReverb.connect(this.masterLimiter);
+      this.currentReverbPreset = 'algorithmic';
+      return;
+    }
+
+    // Generate synthetic impulse response for the preset
+    const ir = this.generateIR(preset);
+
+    // Disconnect current reverb from chain
+    if (this.currentReverbPreset === 'algorithmic') {
+      this.masterCompressor.disconnect(this.masterReverb);
+      this.masterReverb.disconnect(this.masterLimiter);
+    } else if (this.masterConvolver) {
+      this.masterCompressor.disconnect(this.masterConvolver);
+      this.masterConvolver.disconnect(this.masterLimiter);
+      this.masterConvolver.dispose();
+    }
+
+    // Create convolver with generated IR
+    this.masterConvolver = new Tone.Convolver(ir);
+    this.masterConvolver.wet.value = 0.3;
+    this.masterCompressor.connect(this.masterConvolver);
+    this.masterConvolver.connect(this.masterLimiter);
+    this.currentReverbPreset = preset;
+  }
+
+  getReverbPreset(): ReverbPreset { return this.currentReverbPreset; }
+
+  private generateIR(preset: ReverbPreset): AudioBuffer {
+    const ctx = Tone.getContext().rawContext;
+    const sampleRate = ctx.sampleRate;
+
+    // Preset parameters: duration (seconds), decay rate, lowpass cutoff (Hz)
+    let duration: number, decay: number, cutoff: number;
+    switch (preset) {
+      case 'hall':       duration = 3.0; decay = 2.0; cutoff = 8000;  break;
+      case 'cathedral':  duration = 5.0; decay = 1.2; cutoff = 4000;  break;
+      case 'plate':      duration = 1.5; decay = 4.0; cutoff = 16000; break;
+      case 'room':       duration = 0.8; decay = 5.0; cutoff = 10000; break;
+      default:           duration = 2.0; decay = 2.5; cutoff = 8000;  break;
+    }
+
+    const length = Math.ceil(sampleRate * duration);
+    const buffer = ctx.createBuffer(2, length, sampleRate);
+    // One-pole lowpass coefficient
+    const rc = 1.0 / (2 * Math.PI * cutoff);
+    const dt = 1.0 / sampleRate;
+    const alpha = dt / (rc + dt);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let prev = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / sampleRate;
+        const noise = Math.random() * 2 - 1;
+        const filtered = alpha * noise + (1 - alpha) * prev;
+        prev = filtered;
+        data[i] = filtered * Math.exp(-decay * t);
+      }
+    }
+    return buffer;
+  }
+
   dispose() {
     for (const [, effects] of this.perTrackEffects) {
       effects.forEach(e => e.dispose());
@@ -422,6 +540,12 @@ export class EffectsManager {
     this.perTrackEffects.clear();
     this.trackChannels.clear();
     this.trackEffectNodes.clear();
+    this.sidechainGains.clear();
+    this.sidechainTargets.clear();
+    if (this.masterConvolver) {
+      this.masterConvolver.dispose();
+      this.masterConvolver = null;
+    }
     this.masterChannel.dispose();
     this.masterCompressor.dispose();
     this.masterReverb.dispose();

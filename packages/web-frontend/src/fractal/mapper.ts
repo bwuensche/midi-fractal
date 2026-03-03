@@ -120,6 +120,10 @@ export class FractalMapper {
   private audioColorSpeed = 0;
   private audioJuliaSpeed = 1.0;
 
+  // Symmetry state
+  private symmetryMode = 0;
+  private symmetryAmount = 0;
+
   // UI-driven overrides
   private audioReactivityScale = 1.0;
   private postOverrides: Partial<{
@@ -175,8 +179,10 @@ export class FractalMapper {
     flashIntensity: number;
     rippleCenter: [number, number];
     rippleAmount: number;
+    symmetryMode: number;
+    symmetryAmount: number;
   } {
-    return this.postParams;
+    return { ...this.postParams, symmetryMode: this.symmetryMode, symmetryAmount: this.symmetryAmount };
   }
 
   triggerTransition(type: VisualTransitionType, duration?: number): void {
@@ -189,6 +195,12 @@ export class FractalMapper {
 
   setCameraPath(path: CameraPath | null): void {
     this.cameraPath = path;
+  }
+
+  /** Adjust zoom by a relative delta (used for pinch-to-zoom gestures) */
+  adjustZoom(delta: number): void {
+    this.targetParams.zoom *= (1.0 + delta);
+    this.targetParams.zoom = Math.max(0.01, Math.min(10, this.targetParams.zoom));
   }
 
   setAudioReactivityScale(scale: number): void {
@@ -213,6 +225,15 @@ export class FractalMapper {
 
   clearPostProcessOverrides(): void {
     this.postOverrides = {};
+  }
+
+  setCustomPalette(stops: { position: number; color: [number, number, number] }[]): void {
+    this.targetParams.palette = stops.map(s => [...s.color] as [number, number, number]);
+  }
+
+  setSymmetryMode(mode: number, amount: number): void {
+    this.symmetryMode = mode;
+    this.symmetryAmount = amount;
   }
 
   private getEnergyFromCurve(beat: number): number {

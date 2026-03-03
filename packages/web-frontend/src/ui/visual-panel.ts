@@ -1,11 +1,41 @@
 import { VISUAL_THEMES } from '@midi-fractal/shared';
 import type { VisualizationType } from '../types';
 import type { MoodPreset } from '../fractal/mapper';
+import { PaletteEditor } from './palette-editor';
+import type { PaletteStop } from './palette-editor';
 
 type ThemeCallback = (themeId: string) => void;
 type ModeCallback = (mode: VisualizationType) => void;
 type MoodCallback = (preset: MoodPreset) => void;
 type ReactivityCallback = (value: number) => void;
+
+export interface VibePreset {
+  id: string;
+  label: string;
+  emoji: string;
+  theme: string;
+  mode: VisualizationType;
+  mood: MoodPreset;
+  reactivity: number;
+  particleIntensity: number;
+}
+
+type PaletteChangeCallback = (stops: PaletteStop[]) => void;
+type SymmetryCallback = (mode: number, amount: number) => void;
+type VibeCallback = (vibe: VibePreset) => void;
+
+const VIBE_PRESETS: VibePreset[] = [
+  { id: 'club-night', label: 'Club Night', emoji: '\u{1F3B6}', theme: 'neon-electric', mode: 'flow-field', mood: 'intense', reactivity: 1.0, particleIntensity: 1.5 },
+  { id: 'deep-space', label: 'Deep Space', emoji: '\u{1F30C}', theme: 'cosmic', mode: 'julia', mood: 'cinematic', reactivity: 0.7, particleIntensity: 0.8 },
+  { id: 'campfire', label: 'Campfire', emoji: '\u{1F525}', theme: 'fire-forge', mode: 'domain-warp', mood: 'dreamy', reactivity: 0.5, particleIntensity: 1.0 },
+  { id: 'rainy-day', label: 'Rainy Day', emoji: '\u{1F327}\u{FE0F}', theme: 'ocean-deep', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.4, particleIntensity: 0.6 },
+  { id: 'sunrise', label: 'Sunrise', emoji: '\u{1F305}', theme: 'sunrise', mode: 'kaleidoscope', mood: 'clean', reactivity: 0.6, particleIntensity: 1.0 },
+  { id: 'fever-dream', label: 'Fever Dream', emoji: '\u{1F300}', theme: 'vapor-wave', mode: 'voronoi', mood: 'intense', reactivity: 1.0, particleIntensity: 1.8 },
+  { id: 'sacred', label: 'Sacred', emoji: '\u{1F549}\u{FE0F}', theme: 'aurora', mode: 'kaleidoscope', mood: 'cinematic', reactivity: 0.5, particleIntensity: 0.7 },
+  { id: 'neon-city', label: 'Neon City', emoji: '\u{1F307}', theme: 'hip-hop-gold', mode: 'flow-field', mood: 'reactive', reactivity: 0.9, particleIntensity: 1.3 },
+  { id: 'enchanted', label: 'Enchanted', emoji: '\u{2728}', theme: 'forest-night', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.6, particleIntensity: 1.0 },
+  { id: 'zen', label: 'Zen', emoji: '\u{1F9D8}', theme: 'earth-ambient', mode: 'domain-warp', mood: 'clean', reactivity: 0.3, particleIntensity: 0.4 },
+];
 
 const MODES: { id: VisualizationType; label: string }[] = [
   { id: 'julia', label: 'Julia' },
@@ -43,31 +73,43 @@ export class VisualPanel {
   private modeCallbacks: ModeCallback[] = [];
   private moodCallbacks: MoodCallback[] = [];
   private reactivityCallbacks: ReactivityCallback[] = [];
+  private vibeCallbacks: VibeCallback[] = [];
+  private paletteCallbacks: PaletteChangeCallback[] = [];
+  private symmetryCallbacks: SymmetryCallback[] = [];
+  private paletteEditor!: PaletteEditor;
 
   private activeThemeId = 'auto';
   private activeModeId: VisualizationType = 'julia';
   private activeMoodId: MoodPreset = 'reactive';
+  private activeVibeId: string | null = null;
 
   private themeSwatches: Map<string, HTMLButtonElement> = new Map();
   private modeBtns: Map<VisualizationType, HTMLButtonElement> = new Map();
   private moodBtns: Map<MoodPreset, HTMLButtonElement> = new Map();
+  private vibeBtns: Map<string, HTMLButtonElement> = new Map();
   private reactivitySlider!: HTMLInputElement;
   private reactivityReadout!: HTMLSpanElement;
 
   constructor() {
     this.injectStyles();
+    PaletteEditor.injectStyles();
 
     // Toggle button -- small tab on left edge
     this.toggleBtn = document.createElement('button');
     this.toggleBtn.id = 'visual-toggle';
     this.toggleBtn.innerHTML = '&#9671;'; // diamond
     this.toggleBtn.title = 'Toggle Visual Controls';
+    this.toggleBtn.setAttribute('aria-label', 'Toggle visual controls panel');
+    this.toggleBtn.setAttribute('aria-expanded', 'false');
     this.toggleBtn.addEventListener('click', () => this.toggle());
     document.body.appendChild(this.toggleBtn);
 
     // Panel
     this.panel = document.createElement('div');
     this.panel.id = 'visual-panel';
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-label', 'Visual controls');
+    this.panel.setAttribute('aria-hidden', 'true');
 
     // Header
     const header = document.createElement('div');
@@ -79,9 +121,12 @@ export class VisualPanel {
     const content = document.createElement('div');
     content.className = 'visual-content';
 
+    content.appendChild(this.buildVibeSection());
     content.appendChild(this.buildThemeSection());
+    content.appendChild(this.buildPaletteSection());
     content.appendChild(this.buildModeSection());
     content.appendChild(this.buildMoodSection());
+    content.appendChild(this.buildSymmetrySection());
     content.appendChild(this.buildReactivitySection());
 
     this.panel.appendChild(content);
@@ -95,6 +140,60 @@ export class VisualPanel {
     title.className = 'visual-section-title';
     title.textContent = text;
     return title;
+  }
+
+  private buildVibeSection(): HTMLDivElement {
+    const section = document.createElement('div');
+    section.className = 'visual-section';
+    section.appendChild(this.buildSectionTitle('Vibes'));
+
+    const grid = document.createElement('div');
+    grid.className = 'visual-vibe-grid';
+
+    for (const vibe of VIBE_PRESETS) {
+      const btn = document.createElement('button');
+      btn.className = 'visual-vibe-tile';
+      btn.title = vibe.label;
+
+      const emoji = document.createElement('span');
+      emoji.className = 'visual-vibe-emoji';
+      emoji.textContent = vibe.emoji;
+      btn.appendChild(emoji);
+
+      const label = document.createElement('span');
+      label.className = 'visual-vibe-label';
+      label.textContent = vibe.label;
+      btn.appendChild(label);
+
+      btn.addEventListener('click', () => {
+        this.setActiveVibe(vibe.id);
+        // Update individual control states to reflect the vibe
+        this.setActiveTheme(vibe.theme);
+        this.setActiveMode(vibe.mode);
+        this.setActiveMood(vibe.mood);
+        this.reactivitySlider.value = String(Math.round(vibe.reactivity * 100));
+        this.reactivityReadout.textContent = `${Math.round(vibe.reactivity * 100)}%`;
+        this.vibeCallbacks.forEach(cb => cb(vibe));
+      });
+
+      grid.appendChild(btn);
+      this.vibeBtns.set(vibe.id, btn);
+    }
+
+    section.appendChild(grid);
+    return section;
+  }
+
+  private setActiveVibe(vibeId: string | null): void {
+    if (this.activeVibeId) {
+      const oldBtn = this.vibeBtns.get(this.activeVibeId);
+      if (oldBtn) oldBtn.classList.remove('visual-vibe-tile--active');
+    }
+    this.activeVibeId = vibeId;
+    if (vibeId) {
+      const newBtn = this.vibeBtns.get(vibeId);
+      if (newBtn) newBtn.classList.add('visual-vibe-tile--active');
+    }
   }
 
   private buildThemeSection(): HTMLDivElement {
@@ -115,6 +214,7 @@ export class VisualPanel {
     autoLabel.textContent = 'A';
     autoBtn.appendChild(autoLabel);
     autoBtn.addEventListener('click', () => {
+      this.setActiveVibe(null);
       this.setActiveTheme('auto');
       this.themeCallbacks.forEach(cb => cb('auto'));
     });
@@ -128,6 +228,7 @@ export class VisualPanel {
       btn.title = theme.name;
       btn.style.background = paletteToConicGradient(theme.palette);
       btn.addEventListener('click', () => {
+        this.setActiveVibe(null);
         this.setActiveTheme(id);
         this.themeCallbacks.forEach(cb => cb(id));
       });
@@ -136,6 +237,19 @@ export class VisualPanel {
     }
 
     section.appendChild(grid);
+    return section;
+  }
+
+  private buildPaletteSection(): HTMLDivElement {
+    const section = document.createElement('div');
+    section.className = 'visual-section';
+    section.appendChild(this.buildSectionTitle('Palette'));
+
+    this.paletteEditor = new PaletteEditor(section);
+    this.paletteEditor.onChange((stops) => {
+      this.paletteCallbacks.forEach(cb => cb(stops));
+    });
+
     return section;
   }
 
@@ -152,6 +266,7 @@ export class VisualPanel {
       btn.className = 'visual-pill' + (mode.id === this.activeModeId ? ' visual-pill--active' : '');
       btn.textContent = mode.label;
       btn.addEventListener('click', () => {
+        this.setActiveVibe(null);
         this.setActiveMode(mode.id);
         this.modeCallbacks.forEach(cb => cb(mode.id));
       });
@@ -176,6 +291,7 @@ export class VisualPanel {
       btn.className = 'visual-pill visual-pill--mood' + (mood.id === this.activeMoodId ? ' visual-pill--mood-active' : '');
       btn.textContent = mood.label;
       btn.addEventListener('click', () => {
+        this.setActiveVibe(null);
         this.setActiveMood(mood.id);
         this.moodCallbacks.forEach(cb => cb(mood.id));
       });
@@ -184,6 +300,74 @@ export class VisualPanel {
     }
 
     section.appendChild(row);
+    return section;
+  }
+
+  private buildSymmetrySection(): HTMLDivElement {
+    const SYMMETRY_MODES = [
+      { id: 0, label: 'Off' },
+      { id: 1, label: 'H-Mirror' },
+      { id: 2, label: 'V-Mirror' },
+      { id: 3, label: 'Radial 4' },
+      { id: 4, label: 'Radial 6' },
+      { id: 5, label: 'Radial 8' },
+    ];
+
+    const section = document.createElement('div');
+    section.className = 'visual-section';
+    section.appendChild(this.buildSectionTitle('Symmetry'));
+
+    const row = document.createElement('div');
+    row.className = 'visual-pill-row';
+
+    let activeMode = 0;
+    let activeAmount = 1.0;
+    const btns = new Map<number, HTMLButtonElement>();
+
+    for (const mode of SYMMETRY_MODES) {
+      const btn = document.createElement('button');
+      btn.className = 'visual-pill' + (mode.id === 0 ? ' visual-pill--active' : '');
+      btn.textContent = mode.label;
+      btn.addEventListener('click', () => {
+        const oldBtn = btns.get(activeMode);
+        if (oldBtn) oldBtn.classList.remove('visual-pill--active');
+        activeMode = mode.id;
+        btn.classList.add('visual-pill--active');
+        this.symmetryCallbacks.forEach(cb => cb(activeMode, activeAmount));
+      });
+      row.appendChild(btn);
+      btns.set(mode.id, btn);
+    }
+
+    section.appendChild(row);
+
+    // Amount slider
+    const sliderRow = document.createElement('div');
+    sliderRow.className = 'visual-slider-row';
+    sliderRow.style.marginTop = '6px';
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'visual-slider';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '1';
+    slider.value = '100';
+
+    const readout = document.createElement('span');
+    readout.className = 'visual-slider-readout';
+    readout.textContent = '100%';
+
+    slider.addEventListener('input', () => {
+      activeAmount = parseInt(slider.value, 10) / 100;
+      readout.textContent = `${Math.round(activeAmount * 100)}%`;
+      this.symmetryCallbacks.forEach(cb => cb(activeMode, activeAmount));
+    });
+
+    sliderRow.appendChild(slider);
+    sliderRow.appendChild(readout);
+    section.appendChild(sliderRow);
+
     return section;
   }
 
@@ -267,6 +451,18 @@ export class VisualPanel {
     this.reactivityCallbacks.push(cb);
   }
 
+  onVibeChange(cb: VibeCallback): void {
+    this.vibeCallbacks.push(cb);
+  }
+
+  onPaletteChange(cb: PaletteChangeCallback): void {
+    this.paletteCallbacks.push(cb);
+  }
+
+  onSymmetryChange(cb: SymmetryCallback): void {
+    this.symmetryCallbacks.push(cb);
+  }
+
   /** Sync theme selection from server / external source */
   updateTheme(themeId: string): void {
     this.setActiveTheme(themeId);
@@ -282,6 +478,8 @@ export class VisualPanel {
   private toggle(): void {
     this.isOpen = !this.isOpen;
     this.panel.classList.toggle('open', this.isOpen);
+    this.toggleBtn.setAttribute('aria-expanded', String(this.isOpen));
+    this.panel.setAttribute('aria-hidden', String(!this.isOpen));
   }
 
   // ── Style Injection ──────────────────────────────────────────
@@ -369,6 +567,86 @@ export class VisualPanel {
         text-transform: uppercase;
         color: rgba(196, 164, 65, 0.55);
         margin-bottom: 8px;
+      }
+
+      /* ── Vibe Tiles ─────────────────────────────── */
+
+      .visual-vibe-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+
+      .visual-vibe-tile {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(196, 164, 65, 0.08);
+        background: linear-gradient(135deg, rgba(10, 14, 31, 0.5) 0%, rgba(16, 20, 42, 0.3) 100%);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-align: left;
+        color: rgba(255, 255, 255, 0.5);
+        font-family: 'Cormorant Garamond', serif;
+        overflow: hidden;
+      }
+      /* Subtle top edge shimmer line */
+      .visual-vibe-tile::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 10%;
+        right: 10%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.15), transparent);
+        transition: opacity 0.3s;
+        opacity: 0;
+      }
+      .visual-vibe-tile:hover::before {
+        opacity: 1;
+      }
+      .visual-vibe-tile:hover {
+        border-color: rgba(196, 164, 65, 0.25);
+        background: linear-gradient(135deg, rgba(196, 164, 65, 0.06) 0%, rgba(10, 14, 31, 0.5) 100%);
+        color: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+        transform: translateY(-1px);
+      }
+      .visual-vibe-tile--active {
+        border-color: rgba(196, 164, 65, 0.45);
+        background: linear-gradient(135deg, rgba(196, 164, 65, 0.1) 0%, rgba(26, 58, 138, 0.08) 100%);
+        color: rgba(196, 164, 65, 0.95);
+        box-shadow: 0 0 16px rgba(196, 164, 65, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      .visual-vibe-tile--active::before {
+        opacity: 1;
+        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.4), transparent);
+      }
+      .visual-vibe-tile:active {
+        transform: scale(0.97);
+        transition-duration: 0.1s;
+      }
+      .visual-vibe-emoji {
+        font-size: 15px;
+        line-height: 1;
+        flex-shrink: 0;
+        filter: grayscale(0.3);
+        transition: filter 0.3s;
+      }
+      .visual-vibe-tile:hover .visual-vibe-emoji,
+      .visual-vibe-tile--active .visual-vibe-emoji {
+        filter: grayscale(0);
+      }
+      .visual-vibe-label {
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       /* ── Theme Swatches ─────────────────────────── */

@@ -299,6 +299,7 @@ export class ParticleSystem {
 
     // Save state
     const prevFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    const prevViewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
 
     // Bind write FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[writeIdx]);
@@ -341,12 +342,14 @@ export class ParticleSystem {
     gl.disable(gl.BLEND);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(posLoc);
 
     // Swap ping-pong
     this.pingPong = writeIdx;
 
-    // Restore framebuffer
+    // Restore framebuffer and viewport
     gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
+    gl.viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
   }
 
   /**

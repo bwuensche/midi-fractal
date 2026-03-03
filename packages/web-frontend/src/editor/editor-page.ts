@@ -6,6 +6,7 @@ import { PianoRoll } from './piano-roll';
 import { SectionEditor } from './section-editor';
 import { VisualEditor } from './visual-editor';
 import type { VisualEditorDeps } from './visual-editor';
+import { StoryArcBuilder } from './story-arc';
 import { RightPanel } from './right-panel';
 import { exportMidi, importMidi } from './midi-io';
 import { ChordHelper } from './chord-helper';
@@ -44,6 +45,7 @@ export class EditorPage {
   private generationToolbar!: GenerationToolbar;
   private quickStart!: QuickStart;
   private visualEditor: VisualEditor | null = null;
+  private storyArc!: StoryArcBuilder;
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
@@ -231,6 +233,24 @@ export class EditorPage {
     this.sectionEditor = new SectionEditor(sectionContainer, send);
     this.leftPanel.appendChild(sectionContainer);
 
+    // Story Arc builder (alternative to section editor)
+    const storyArcContainer = document.createElement('div');
+    this.storyArc = new StoryArcBuilder(storyArcContainer);
+    this.storyArc.onChange((sections) => {
+      // Remove existing sections via server commands, then add new ones
+      const comp = this.state.getComposition();
+      if (comp?.sections) {
+        for (const s of comp.sections) {
+          send({ type: 'remove_section', sectionId: s.id });
+        }
+      }
+      for (const s of sections) {
+        const { id: _id, ...sectionData } = s;
+        send({ type: 'add_section', section: sectionData });
+      }
+    });
+    this.leftPanel.appendChild(storyArcContainer);
+
     // Chord helper
     const chordContainer = document.createElement('div');
     this.chordHelper = new ChordHelper(chordContainer, send);
@@ -313,6 +333,7 @@ export class EditorPage {
     this.metadataEditor.updateFromComposition(comp);
     this.trackEditor.updateFromComposition(comp);
     this.sectionEditor.updateSections(comp.sections ?? []);
+    this.storyArc.setFromSections(comp.sections ?? []);
     this.pianoRoll.setSections(comp.sections ?? []);
     this.pianoRoll.setComposition(comp);
     this.generationToolbar.setComposition(comp);
@@ -367,6 +388,10 @@ export class EditorPage {
 
   onTabChange(cb: (tabId: string) => void): void {
     this.tabChangeCallbacks.push(cb);
+  }
+
+  onSidechainChange(cb: (targetTrackId: string, sourceTrackId: string | null) => void): void {
+    this.trackEditor?.onSidechainChange(cb);
   }
 
   setVisualDeps(deps: VisualEditorDeps): void {

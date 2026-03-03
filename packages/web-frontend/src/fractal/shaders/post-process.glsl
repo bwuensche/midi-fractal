@@ -17,6 +17,10 @@ uniform float u_flashIntensity;
 uniform vec2 u_rippleCenter;
 uniform float u_rippleAmount;
 
+// Symmetry uniforms
+uniform int u_symmetryMode;    // 0=off, 1=horiz, 2=vert, 3=radial-4, 4=radial-6, 5=radial-8
+uniform float u_symmetryAmount; // 0-1 blend
+
 // Simple pseudo-random for film grain
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -24,6 +28,28 @@ float hash(vec2 p) {
 
 void main() {
   vec2 uv = v_uv;
+
+  // ── Symmetry Mirror ────────────────────────────────────
+  if (u_symmetryMode > 0 && u_symmetryAmount > 0.001) {
+    vec2 sym_uv = uv;
+    if (u_symmetryMode == 1) {
+      // Horizontal mirror
+      sym_uv.x = mix(uv.x, 1.0 - uv.x, step(0.5, uv.x));
+    } else if (u_symmetryMode == 2) {
+      // Vertical mirror
+      sym_uv.y = mix(uv.y, 1.0 - uv.y, step(0.5, uv.y));
+    } else if (u_symmetryMode >= 3) {
+      // Radial symmetry: 4, 6, or 8 segments
+      float segments = float(u_symmetryMode == 3 ? 4 : (u_symmetryMode == 4 ? 6 : 8));
+      float angle = atan(uv.y - 0.5, uv.x - 0.5);
+      float segAngle = 6.28318 / segments;
+      angle = mod(angle + 3.14159, segAngle);
+      if (angle > segAngle * 0.5) angle = segAngle - angle;
+      float r = length(uv - 0.5);
+      sym_uv = vec2(0.5) + r * vec2(cos(angle), sin(angle));
+    }
+    uv = mix(uv, sym_uv, u_symmetryAmount);
+  }
 
   // ── Ripple Distortion ─────────────────────────────────
   // Apply UV distortion before sampling to create ripple wave effect

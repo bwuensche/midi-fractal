@@ -5,14 +5,22 @@
   "workspaces": [
     "packages/shared",
     "packages/mcp-server",
+    "packages/api-server",
     "packages/web-frontend"
   ],
   "scripts": {
-    "build": "npm run build:shared && npm run build:mcp-server && npm run build:web-frontend",
+    "build": "npm run build:shared && npm run build:mcp-server && npm run build:api-server && npm run build:web-frontend",
     "build:shared": "npm run build -w packages/shared",
     "build:mcp-server": "npm run build -w packages/mcp-server",
+    "build:api-server": "npm run build -w packages/api-server",
     "build:web-frontend": "npm run build -w packages/web-frontend",
     "dev:frontend": "npm run dev -w packages/web-frontend",
-    "dev:mcp": "npm run dev -w packages/mcp-server"
+    "dev:mcp": "npm run dev -w packages/mcp-server",
+    "dev:api": "npm run dev -w packages/api-server",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.18"
   }
 }

@@ -152,6 +152,15 @@ export function registerNoteTools(
       }
 
       const destTrackId = args.targetTrackId ?? args.trackId;
+      if (args.targetTrackId) {
+        const destTrack = composition.tracks.find(t => t.id === args.targetTrackId);
+        if (!destTrack) {
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify({ error: `Destination track not found: ${args.targetTrackId}` }) }],
+            isError: true,
+          };
+        }
+      }
       const transpose = args.transpose ?? 0;
       const beatOffset = args.targetStart - args.sourceStart;
 

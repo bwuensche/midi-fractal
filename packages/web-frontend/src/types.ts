@@ -34,6 +34,7 @@ export interface Track {
   muted: boolean;
   volume: number;      // 0.0 - 1.0
   expression?: TrackExpression;
+  sidechainSource?: string;  // trackId of sidechain source (drums duck this track)
 }
 
 export interface KeySignature {
@@ -261,6 +262,14 @@ export interface LayerSetup {
 
 // ── Composition ──────────────────────────────────────────
 
+export interface CompositionProvenance {
+  originalId: string;
+  originalTitle: string;
+  originalAuthor?: string;
+  forkDate: string;
+  generation: number;
+}
+
 export interface Composition {
   metadata: CompositionMetadata;
   tracks: Track[];
@@ -272,6 +281,7 @@ export interface Composition {
   blueprint?: CompositionBlueprint;
   cameraPath?: CameraPath;
   layerSetup?: LayerSetup;
+  provenance?: CompositionProvenance;
 }
 
 // ── WebSocket Message Types ─────────────────────────────────

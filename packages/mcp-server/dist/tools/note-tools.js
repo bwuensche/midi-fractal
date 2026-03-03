@@ -91,6 +91,15 @@ export function registerNoteTools(server, state, bridge) {
             };
         }
         const destTrackId = args.targetTrackId ?? args.trackId;
+        if (args.targetTrackId) {
+            const destTrack = composition.tracks.find(t => t.id === args.targetTrackId);
+            if (!destTrack) {
+                return {
+                    content: [{ type: 'text', text: JSON.stringify({ error: `Destination track not found: ${args.targetTrackId}` }) }],
+                    isError: true,
+                };
+            }
+        }
         const transpose = args.transpose ?? 0;
         const beatOffset = args.targetStart - args.sourceStart;
         const sourceNotes = sourceTrack.notes.filter(n => n.startBeat >= args.sourceStart && n.startBeat < args.sourceEnd);

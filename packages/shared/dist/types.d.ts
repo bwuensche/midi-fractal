@@ -22,6 +22,7 @@ export interface Track {
     muted: boolean;
     volume: number;
     expression?: TrackExpression;
+    sidechainSource?: string;
 }
 export interface KeySignature {
     root: string;
@@ -273,6 +274,13 @@ export interface TextureOptions {
     octave?: number;
     density?: number;
 }
+export interface CompositionProvenance {
+    originalId: string;
+    originalTitle: string;
+    originalAuthor?: string;
+    forkDate: string;
+    generation: number;
+}
 export interface Composition {
     metadata: CompositionMetadata;
     tracks: Track[];
@@ -284,6 +292,7 @@ export interface Composition {
     blueprint?: CompositionBlueprint;
     cameraPath?: CameraPath;
     layerSetup?: LayerSetup;
+    provenance?: CompositionProvenance;
 }
 export interface StateUpdateMessage {
     type: 'state_update';

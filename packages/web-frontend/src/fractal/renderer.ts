@@ -45,6 +45,9 @@ export interface FractalParams {
   flashIntensity?: number;
   rippleCenter?: [number, number];
   rippleAmount?: number;
+  // Symmetry params
+  symmetryMode?: number;     // 0=off, 1=horiz, 2=vert, 3=radial-4, 4=radial-6, 5=radial-8
+  symmetryAmount?: number;   // 0-1 blend
   // Layer compositing params (optional - only used when dual-layer active)
   layerSetup?: {
     layer0Mode: VisualizationType;
@@ -121,7 +124,7 @@ export class FractalRenderer {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    const gl = canvas.getContext('webgl');
+    const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
     if (!gl) throw new Error('WebGL not supported');
     this.gl = gl;
 
@@ -259,11 +262,12 @@ export class FractalRenderer {
 
   setMode(mode: VisualizationType) {
     if (this.activeMode === mode) return;
-    // Clean up reaction-diffusion resources when switching away
-    if (this.activeMode === 'reaction-diffusion' && mode !== 'reaction-diffusion') {
+    // Mark mode for switching - actual RD cleanup deferred to avoid race with active render
+    this.activeMode = mode;
+    // Clean up reaction-diffusion resources when switching away (safe: render() checks rdInitialized)
+    if (mode !== 'reaction-diffusion' && this.rdInitialized) {
       this.cleanupReactionDiffusion();
     }
-    this.activeMode = mode;
   }
 
   getMode(): VisualizationType {
@@ -273,6 +277,10 @@ export class FractalRenderer {
   /** Expose the WebGL context for shared use (e.g., particle system). */
   getGL(): WebGLRenderingContext {
     return this.gl;
+  }
+
+  getCanvas(): HTMLCanvasElement {
+    return this.canvas;
   }
 
   /** Expose the post-processing FBO so particles can render into it. */
@@ -318,6 +326,11 @@ export class FractalRenderer {
       const fbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+        console.error(`[FractalRenderer] RD framebuffer ${i} incomplete: ${status}`);
+      }
 
       this.rdTextures.push(tex);
       this.rdFBOs.push(fbo);
@@ -367,6 +380,11 @@ export class FractalRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 
+    const fboStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (fboStatus !== gl.FRAMEBUFFER_COMPLETE) {
+      console.error(`[FractalRenderer] Post-process framebuffer incomplete: ${fboStatus}`);
+    }
+
     this.postTexture = tex;
     this.postFBO = fbo;
 
@@ -393,6 +411,7 @@ export class FractalRenderer {
       'u_trailAmount', 'u_anamorphicStreak',
       'u_flashColor', 'u_flashIntensity',
       'u_rippleCenter', 'u_rippleAmount',
+      'u_symmetryMode', 'u_symmetryAmount',
     ];
     for (const name of postUniformNames) {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -489,8 +508,11 @@ export class FractalRenderer {
       this.params.rippleCenter?.[0] ?? 0.5,
       this.params.rippleCenter?.[1] ?? 0.5);
     gl.uniform1f(u['u_rippleAmount']!, this.params.rippleAmount ?? 0.0);
+    gl.uniform1i(u['u_symmetryMode']!, this.params.symmetryMode ?? 0);
+    gl.uniform1f(u['u_symmetryAmount']!, this.params.symmetryAmount ?? 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(posLoc);
 
     // Reset active texture to unit 0
     gl.activeTexture(gl.TEXTURE0);
@@ -509,6 +531,8 @@ export class FractalRenderer {
     flashIntensity?: number;
     rippleCenter?: [number, number];
     rippleAmount?: number;
+    symmetryMode?: number;
+    symmetryAmount?: number;
   }) {
     if (params.bloomIntensity !== undefined) this.params.bloomIntensity = params.bloomIntensity;
     if (params.vignetteStrength !== undefined) this.params.vignetteStrength = params.vignetteStrength;
@@ -519,6 +543,8 @@ export class FractalRenderer {
     if (params.flashIntensity !== undefined) this.params.flashIntensity = params.flashIntensity;
     if (params.rippleCenter !== undefined) this.params.rippleCenter = params.rippleCenter;
     if (params.rippleAmount !== undefined) this.params.rippleAmount = params.rippleAmount;
+    if (params.symmetryMode !== undefined) this.params.symmetryMode = params.symmetryMode;
+    if (params.symmetryAmount !== undefined) this.params.symmetryAmount = params.symmetryAmount;
   }
 
   // ── Multi-pass Kawase Bloom Infrastructure ─────────────────
@@ -545,6 +571,11 @@ export class FractalRenderer {
       const fbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+        console.error(`[FractalRenderer] Bloom framebuffer ${i} incomplete: ${status}`);
+      }
 
       this.bloomTextures.push(tex);
       this.bloomFBOs.push(fbo);
@@ -646,6 +677,8 @@ export class FractalRenderer {
       srcTexture = this.bloomTextures[i];
     }
 
+    gl.disableVertexAttribArray(posLoc);
+
     // Restore viewport and framebuffer state
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -672,6 +705,11 @@ export class FractalRenderer {
     const fbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    const fbStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (fbStatus !== gl.FRAMEBUFFER_COMPLETE) {
+      console.error(`[FractalRenderer] Feedback framebuffer incomplete: ${fbStatus}`);
+    }
 
     this.feedbackTexture = tex;
     this.feedbackFBO = fbo;
@@ -726,6 +764,7 @@ export class FractalRenderer {
     gl.uniform1f(u['u_offset']!, 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(posLoc);
 
     // Restore
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -769,6 +808,11 @@ export class FractalRenderer {
       const fbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+        console.error(`[FractalRenderer] Layer framebuffer ${i} incomplete: ${status}`);
+      }
 
       this.layerTextures.push(tex);
       this.layerFBOs.push(fbo);
@@ -929,6 +973,7 @@ export class FractalRenderer {
     gl.uniform1i(u['u_blendMode']!, this.params.layerSetup?.blendMode ?? 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(posLoc);
 
     // Reset active texture to unit 0
     gl.activeTexture(gl.TEXTURE0);
@@ -1105,6 +1150,16 @@ export class FractalRenderer {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;
     }
+  }
+
+  /** Capture the current canvas frame as a PNG Blob */
+  captureFrame(): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      this.canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas capture failed'));
+      }, 'image/png');
+    });
   }
 
   destroy() {

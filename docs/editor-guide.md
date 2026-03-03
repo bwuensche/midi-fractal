@@ -106,6 +106,61 @@ Define the song's structural sections. Sections drive visual transitions and ene
 
 A colored timeline shows all sections at a glance. Each section type has a distinct color.
 
+### Story Arc Builder
+
+A narrative-driven composition planner that turns song structure into a visual story. Located in the editor left panel below the Section Editor, it lets you design the energy arc and visual journey of your composition before writing any notes.
+
+**Template selector** -- A dropdown with 7 pre-built narrative arcs:
+
+| Template | Description | Cards |
+|----------|-------------|-------|
+| Hero's Journey | Mythic arc from humble beginnings through trials to triumph | Opening, Call to Adventure, Rising Action, Climax, Resolution, Epilogue |
+| Sunrise to Sunset | The passage of a day, from first light through noon to starlit dusk | Dawn, Morning, Noon, Afternoon, Twilight, Night |
+| Emotional Arc | Inner stillness through upheaval to cathartic release | Calm, Tension, Conflict, Catharsis, Peace |
+| Electronic Build | Classic EDM arc with tension, release, and a massive final drop | Intro, Buildup, Drop, Breakdown, Final Build, Final Drop, Outro |
+| Three-Act | Classical dramatic structure: setup, confrontation, resolution | Setup, Development, Confrontation, Resolution, Denouement |
+| Nocturne | A night reverie: stillness, moonlit wandering, starlit dreams | Stillness, Moonrise, Wandering, Starlight, Fading |
+| Storm Cycle | Gathering clouds, unleashed fury, eye of the storm, and aftermath | Gathering, Unleashed, Eye of the Storm, Second Wave, Aftermath |
+
+Templates come pre-configured with section types, energy levels, beat lengths, and visual overrides (mode, theme, transition) suited to each narrative moment.
+
+**Energy arc bar** -- A horizontal bar chart showing the energy progression across all cards. Each segment is proportionally sized by beat length and color-coded by section type. This gives you an at-a-glance view of the composition's dynamic shape.
+
+**Card list** -- Draggable cards that represent each section in the arc. Each card header shows:
+
+| Element | Description |
+|---------|-------------|
+| Drag handle | Grab to reorder cards via drag-and-drop |
+| Section type pill | Color-coded badge with icon and type name (e.g. "drop", "verse") |
+| Narrative name | The descriptive name (e.g. "Climax", "Eye of the Storm") |
+| Energy bar | Small horizontal bar showing the energy level as a percentage |
+| Beats badge | Beat count for this card (e.g. "32b") |
+| Expand/collapse | Arrow button to show or hide card details |
+| Delete | Remove the card from the arc |
+
+Click the expand button or the card header to reveal the detail fields:
+
+| Field | Description |
+|-------|-------------|
+| Name | Editable narrative name |
+| Type | Section type dropdown (intro, verse, chorus, bridge, outro, drop, breakdown, buildup, solo) |
+| Energy | Slider from 0% to 100% controlling post-processing intensity and fractal modulation |
+| Beats | Beat count for this section (minimum 4, step of 4) |
+| Mode | Optional visualization mode override (Auto, or one of 7 modes) |
+| Theme | Optional color theme override (Auto, or one of 16 themes) |
+| Transition | Optional visual transition at section boundary (None, or one of 8 transition types) |
+
+**Actions:**
+
+| Action | Description |
+|--------|-------------|
+| **+ Card** | Add a blank card (defaults to verse, 50% energy, 16 beats). The new card auto-scrolls into view and opens expanded |
+| **Apply to Composition** | Convert all cards into composition sections. Beats are assigned sequentially (card 1 starts at beat 1, card 2 follows immediately, etc.) |
+
+**Drag-and-drop reordering** -- Drag a card by its handle to reposition it in the arc. A gold indicator shows where the card will be placed. The energy arc bar updates immediately after reordering.
+
+**Section sync** -- When a composition already has sections, the Story Arc Builder populates its cards from the existing section data and attempts to match the current template.
+
 ### Chord Palette
 
 A collapsible panel showing the 7 diatonic chords for the current key. Click any chord button to insert it into the selected track at the specified beat position.
@@ -619,6 +674,39 @@ When a track is loaded, the view auto-centers on the note range with 4 semitones
 
 ---
 
+## Video Export
+
+Export your composition as a video file with synchronized fractal visuals and audio.
+
+**Accessing the exporter** -- Click the film icon in the controls bar to open the Export Video modal.
+
+**Configuration options:**
+
+| Setting | Choices | Default |
+|---------|---------|---------|
+| Resolution | 720p (1280x720), 1080p (1920x1080), 4K (3840x2160) | 1080p |
+| Orientation | Landscape, Portrait | Landscape |
+| Frame Rate | 30 fps, 60 fps | 30 fps |
+| Format | MP4, WebM | MP4 |
+| Quality | 10%--100% slider | 80% |
+
+Portrait orientation swaps the width and height (e.g. 1080x1920 instead of 1920x1080).
+
+**Export pipeline** -- The export proceeds in four phases, each shown with a progress bar and ETA:
+
+| Phase | Description |
+|-------|-------------|
+| Rendering audio | Offline Tone.js audio rendering of the full composition |
+| Analyzing audio | Pre-analysis of per-frame energy, beat, and spectral data |
+| Rendering frames | Frame-by-frame WebGL rendering with fractal, particles, bloom, and post-processing |
+| Finalizing video | Encoding and muxing into the chosen video format |
+
+The UI remains responsive during export (frames are rendered in batches of 30 with UI thread yielding). You can cancel at any time with the Cancel button.
+
+**Encoding strategy** -- MP4 export uses the WebCodecs API when available (hardware-accelerated). Otherwise, a MediaRecorder fallback produces WebM output.
+
+---
+
 ## Tips
 
 - **New to the app? Use "Surprise Me"** — click it in the Song Browser to generate a full composition instantly, then explore and modify the result
@@ -639,3 +727,14 @@ When a track is loaded, the view auto-centers on the note range with 4 semitones
 - **Right-click for articulation** — set staccato, legato, accent, etc. directly on notes
 - **Alt+scroll to zoom vertically** — zoom in on a pitch range or zoom out for a full overview
 - **Import a MIDI file** to bring in existing work from other DAWs
+- **Story Arc Builder** for narrative structure -- choose a template like "Hero's Journey" or "Storm Cycle" to get pre-configured sections with energy levels and visual overrides, then customize each card
+- **Export video** by clicking the film icon -- renders your composition with synchronized fractal visuals and audio to MP4 or WebM
+
+---
+
+## See Also
+
+- **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, audio-reactive effects, and post-processing
+- **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background
+- **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions, shareable links, and moment capture
+- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, sidechain compression, convolution reverb, responsive layout
