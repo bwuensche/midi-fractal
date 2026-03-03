@@ -206,6 +206,20 @@ const ClearAutomationSchema = z.object({
   param: AutomatableParamSchema,
 });
 
+const GrooveTemplateSchema = z.enum([
+  'straight', 'jazz-swing', 'funk', 'rubato', 'push', 'drag',
+]);
+
+const SetTrackExpressionSchema = z.object({
+  type: z.literal('set_track_expression'),
+  trackId: z.string().min(1).max(MAX_STRING),
+  expression: z.object({
+    grooveTemplate: GrooveTemplateSchema.optional(),
+    phraseShaping: z.boolean().optional(),
+    dynamicSynthesis: z.boolean().optional(),
+  }),
+});
+
 // ── Discriminated Union ──────────────────────────────────────
 
 const ClientMessageSchema = z.discriminatedUnion('type', [
@@ -233,6 +247,7 @@ const ClientMessageSchema = z.discriminatedUnion('type', [
   SetVisualizationModeSchema,
   SetAutomationSchema,
   ClearAutomationSchema,
+  SetTrackExpressionSchema,
 ]);
 
 // ── Validation Function ──────────────────────────────────────

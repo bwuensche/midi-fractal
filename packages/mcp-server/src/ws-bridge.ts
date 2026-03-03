@@ -216,6 +216,9 @@ export class WebSocketBridge {
               case 'clear_automation':
                 this.state.clearAutomation(message.trackId, message.param);
                 break;
+              case 'set_track_expression':
+                this.state.setTrackExpression(message.trackId, message.expression);
+                break;
             }
           } catch (err) {
             console.error('[ws-bridge] Error handling client message:', err);

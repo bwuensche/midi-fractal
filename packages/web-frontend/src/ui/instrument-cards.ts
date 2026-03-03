@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import type { InstrumentType } from '../types';
 import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
 import type { InstrumentMeta } from '../data/instrument-metadata';
+import { createInstrument, isDrumKit } from '../audio/instruments';
 
 const ALL_INSTRUMENTS: InstrumentType[] = [
   'piano', 'strings', 'bass', 'synth', 'drums',
@@ -9,10 +10,14 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 const CATEGORY_ORDER: InstrumentMeta['category'][] = [
-  'keys', 'strings', 'bass', 'synth', 'percussion', 'wind', 'vocal', 'world',
+  'keys', 'strings', 'bass', 'synth', 'percussion', 'wind', 'vocal', 'world', 'nature',
 ];
 
 const CATEGORY_LABELS: Record<InstrumentMeta['category'], string> = {
@@ -24,6 +29,7 @@ const CATEGORY_LABELS: Record<InstrumentMeta['category'], string> = {
   wind: 'Wind',
   vocal: 'Vocal',
   world: 'World',
+  nature: 'Nature',
 };
 
 let stylesInjected = false;
@@ -268,6 +274,7 @@ export class InstrumentCardModal {
   private selectedInstrument: InstrumentType | null = null;
   private cards: Map<InstrumentType, HTMLDivElement> = new Map();
   private activePreviewSynth: Tone.PolySynth | null = null;
+  private activePreviewInstrument: { dispose: () => void } | null = null;
   private activePreviewTimeout: ReturnType<typeof setTimeout> | null = null;
 
   show(currentInstrument: InstrumentType): Promise<InstrumentType | null> {
@@ -456,39 +463,104 @@ export class InstrumentCardModal {
 
     try {
       await Tone.start();
+      const instrument = createInstrument(inst);
 
-      // Create a temporary PolySynth for preview
-      const synth = new Tone.PolySynth(Tone.FMSynth, {
-        harmonicity: 2,
-        modulationIndex: 6,
-        oscillator: { type: 'sine' },
-        envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.5 },
-        modulation: { type: 'triangle' },
-        modulationEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.3 },
-      }).toDestination();
+      if (isDrumKit(instrument)) {
+        // Connect all three components
+        instrument.membrane.toDestination();
+        instrument.noise.toDestination();
+        instrument.metal.toDestination();
+        instrument.membrane.volume.value = -12;
+        instrument.noise.volume.value = -15;
+        instrument.metal.volume.value = -18;
 
-      synth.volume.value = -12;
-      this.activePreviewSynth = synth;
+        this.activePreviewInstrument = {
+          dispose: () => {
+            try { instrument.membrane.dispose(); } catch {}
+            try { instrument.noise.dispose(); } catch {}
+            try { instrument.metal.dispose(); } catch {}
+          }
+        };
 
-      const now = Tone.now();
-      let offset = 0;
+        const now = Tone.now();
+        // Quick drum pattern
+        instrument.membrane.triggerAttackRelease('C2', '8n', now);
+        instrument.metal.triggerAttackRelease('C4', '16n', now + 0.25);
+        instrument.noise.triggerAttackRelease('8n', now + 0.5);
+        instrument.metal.triggerAttackRelease('C4', '16n', now + 0.75);
+        instrument.membrane.triggerAttackRelease('C2', '8n', now + 1.0);
+        instrument.noise.triggerAttackRelease('8n', now + 1.0);
 
-      for (let i = 0; i < meta.previewNotes.length; i++) {
-        const pitch = meta.previewNotes[i];
-        const dur = meta.previewDurations[i];
-        const freq = Tone.Frequency(pitch, 'midi').toFrequency();
-        synth.triggerAttackRelease(freq, dur * 0.9, now + offset, 0.6);
-        offset += dur;
+        this.activePreviewTimeout = setTimeout(() => {
+          this.stopPreview();
+          btn.classList.remove('icm-playing');
+          btn.textContent = 'Preview';
+        }, 2000);
+
+      } else if (instrument instanceof Tone.PluckSynth) {
+        (instrument as Tone.PluckSynth).toDestination();
+        (instrument as Tone.PluckSynth).volume.value = -12;
+        this.activePreviewInstrument = instrument;
+
+        const now = Tone.now();
+        let offset = 0;
+        for (let i = 0; i < meta.previewNotes.length; i++) {
+          const freq = Tone.Frequency(meta.previewNotes[i], 'midi').toFrequency();
+          (instrument as Tone.PluckSynth).triggerAttack(freq, now + offset);
+          offset += meta.previewDurations[i];
+        }
+
+        const totalDuration = meta.previewDurations.reduce((a, b) => a + b, 0);
+        this.activePreviewTimeout = setTimeout(() => {
+          this.stopPreview();
+          btn.classList.remove('icm-playing');
+          btn.textContent = 'Preview';
+        }, (totalDuration + 0.5) * 1000);
+
+      } else if (instrument instanceof Tone.MonoSynth) {
+        (instrument as Tone.MonoSynth).toDestination();
+        (instrument as Tone.MonoSynth).volume.value = -12;
+        this.activePreviewInstrument = instrument;
+
+        const now = Tone.now();
+        let offset = 0;
+        for (let i = 0; i < meta.previewNotes.length; i++) {
+          const freq = Tone.Frequency(meta.previewNotes[i], 'midi').toFrequency();
+          const dur = meta.previewDurations[i];
+          (instrument as Tone.MonoSynth).triggerAttackRelease(freq, dur * 0.9, now + offset, 0.6);
+          offset += dur;
+        }
+
+        const totalDuration = meta.previewDurations.reduce((a, b) => a + b, 0);
+        this.activePreviewTimeout = setTimeout(() => {
+          this.stopPreview();
+          btn.classList.remove('icm-playing');
+          btn.textContent = 'Preview';
+        }, (totalDuration + 0.5) * 1000);
+
+      } else {
+        // PolySynth
+        const synth = instrument as Tone.PolySynth;
+        synth.toDestination();
+        synth.volume.value = -12;
+        this.activePreviewInstrument = synth;
+
+        const now = Tone.now();
+        let offset = 0;
+        for (let i = 0; i < meta.previewNotes.length; i++) {
+          const freq = Tone.Frequency(meta.previewNotes[i], 'midi').toFrequency();
+          const dur = meta.previewDurations[i];
+          synth.triggerAttackRelease(freq, dur * 0.9, now + offset, 0.6);
+          offset += dur;
+        }
+
+        const totalDuration = meta.previewDurations.reduce((a, b) => a + b, 0);
+        this.activePreviewTimeout = setTimeout(() => {
+          this.stopPreview();
+          btn.classList.remove('icm-playing');
+          btn.textContent = 'Preview';
+        }, (totalDuration + 0.5) * 1000);
       }
-
-      // Auto-dispose after preview finishes
-      const totalDuration = meta.previewDurations.reduce((a, b) => a + b, 0);
-      this.activePreviewTimeout = setTimeout(() => {
-        this.stopPreview();
-        btn.classList.remove('icm-playing');
-        btn.textContent = 'Preview';
-      }, (totalDuration + 0.5) * 1000);
-
     } catch {
       btn.classList.remove('icm-playing');
       btn.textContent = 'Preview';
@@ -504,10 +576,14 @@ export class InstrumentCardModal {
       try {
         this.activePreviewSynth.releaseAll();
         this.activePreviewSynth.dispose();
-      } catch {
-        // Synth may already be disposed
-      }
+      } catch {}
       this.activePreviewSynth = null;
+    }
+    if (this.activePreviewInstrument) {
+      try {
+        this.activePreviewInstrument.dispose();
+      } catch {}
+      this.activePreviewInstrument = null;
     }
   }
 

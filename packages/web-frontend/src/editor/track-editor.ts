@@ -1,32 +1,9 @@
 import { toast } from '../ui/toast';
 import type { Composition, InstrumentType, Track, ClientMessage } from '../types';
-import { LayerBuilder } from './layer-builder';
+import { InstrumentExplorer } from './instrument-explorer';
 import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
 import { createHelpIcon } from './editor-styles';
 
-const INSTRUMENT_GROUPS: { label: string; category: string }[] = [
-  { label: 'Keys', category: 'keys' },
-  { label: 'Strings', category: 'strings' },
-  { label: 'Bass', category: 'bass' },
-  { label: 'Synth', category: 'synth' },
-  { label: 'Percussion', category: 'percussion' },
-  { label: 'Wind', category: 'wind' },
-  { label: 'Vocal', category: 'vocal' },
-  { label: 'World', category: 'world' },
-  { label: 'Nature', category: 'nature' },
-];
-
-const INSTRUMENTS: InstrumentType[] = [
-  'piano', 'strings', 'bass', 'synth', 'drums',
-  'organ', 'bells', 'pluck', 'pad', 'lead',
-  'brass', 'woodwind', 'marimba', 'harp',
-  'guitar', 'sitar', 'kalimba',
-  'cello', 'flute', 'choir', 'subbass', 'wobble',
-  'timpani', 'tabla', 'vibraphone', 'clavinet',
-  'harpsichord', 'steelpan', 'noise', 'accordion',
-  'glockenspiel', 'rain', 'wind', 'ocean',
-  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
-];
 
 export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
   piano: '#c4a441',
@@ -82,12 +59,12 @@ export class TrackEditor {
   private tracks: Track[] = [];
   private pendingSelectNew = false;
   private composition: Composition | null = null;
-  private layerBuilder: LayerBuilder;
+  private instrumentExplorer: InstrumentExplorer;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.container = container;
     this.send = send;
-    this.layerBuilder = new LayerBuilder(send);
+    this.instrumentExplorer = new InstrumentExplorer();
 
     this.panelEl = document.createElement('div');
     this.panelEl.className = 'editor-panel';
@@ -105,6 +82,7 @@ export class TrackEditor {
     const addBtn = document.createElement('button');
     addBtn.className = 'editor-btn small primary';
     addBtn.textContent = '+ Add Track';
+    addBtn.setAttribute('data-tour', 'add-track');
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.showAddForm();
@@ -154,12 +132,11 @@ export class TrackEditor {
   selectTrack(trackId: string): void {
     this.selectedTrackId = trackId;
     this.trackSelectCallback?.(trackId);
-    this.renderList();
+    this.render();
   }
 
   updateFromComposition(comp: Composition): void {
     this.composition = comp;
-    this.layerBuilder.setComposition(comp);
     const oldIds = new Set(this.tracks.map(t => t.id));
     this.tracks = comp.tracks;
 
@@ -237,31 +214,20 @@ export class TrackEditor {
       const actions = document.createElement('div');
       actions.className = 'track-actions';
 
-      // Instrument select (grouped)
-      const instSelect = document.createElement('select');
-      instSelect.className = 'editor-select';
-      instSelect.style.fontSize = '10px';
-      instSelect.style.padding = '2px 4px';
-      for (const group of INSTRUMENT_GROUPS) {
-        const groupInsts = INSTRUMENTS.filter(i => INSTRUMENT_METADATA[i]?.category === group.category);
-        if (groupInsts.length === 0) continue;
-        const optgroup = document.createElement('optgroup');
-        optgroup.label = group.label;
-        for (const inst of groupInsts) {
-          const opt = document.createElement('option');
-          opt.value = inst;
-          opt.textContent = INSTRUMENT_METADATA[inst]?.name || inst;
-          if (inst === track.instrument) opt.selected = true;
-          optgroup.appendChild(opt);
-        }
-        instSelect.appendChild(optgroup);
-      }
-      instSelect.addEventListener('click', (e) => e.stopPropagation());
-      instSelect.addEventListener('change', (e) => {
+      // Instrument badge (click to open explorer in change mode)
+      const instBadge = document.createElement('button');
+      instBadge.className = 'editor-btn small';
+      instBadge.style.cssText = 'font-size: 10px; padding: 2px 8px; border-color: ' + (INSTRUMENT_COLORS[track.instrument] || '#666') + '40;';
+      instBadge.textContent = INSTRUMENT_METADATA[track.instrument]?.name || track.instrument;
+      instBadge.title = 'Change instrument';
+      instBadge.addEventListener('click', async (e) => {
         e.stopPropagation();
-        this.send({ type: 'change_instrument', trackId: track.id, instrument: instSelect.value as InstrumentType });
+        const newInst = await this.instrumentExplorer.showForChange(track.instrument);
+        if (newInst && newInst !== track.instrument) {
+          this.send({ type: 'change_instrument', trackId: track.id, instrument: newInst });
+        }
       });
-      actions.appendChild(instSelect);
+      actions.appendChild(instBadge);
 
       // Sidechain source select (duck this track when source plays)
       const otherTracks = this.tracks.filter(t => t.id !== track.id);
@@ -364,8 +330,10 @@ export class TrackEditor {
   }
 
   async showAddForm(): Promise<void> {
-    // Show guided layer builder modal
-    const result = await this.layerBuilder.show();
+    if (!this.composition) return;
+
+    // Show Instrument Explorer modal
+    const result = await this.instrumentExplorer.show(this.composition);
     if (!result) return;
 
     // Create the track via WebSocket
@@ -379,12 +347,16 @@ export class TrackEditor {
 
     this.pendingSelectNew = true;
 
-    // If notes were generated, add them after the track is created
-    if (result.notes.length > 0) {
-      // Wait briefly for the track to be created on the server
+    // If groove is set (not straight), apply expression after track creation
+    const wantsExpression = result.groove !== 'straight';
+
+    // If notes were generated or expression needs to be set, wait for server
+    if (result.notes.length > 0 || wantsExpression) {
       setTimeout(() => {
         const newTrack = this.tracks.find(t => t.name === result.name);
-        if (newTrack && result.notes.length > 0) {
+        if (!newTrack) return;
+
+        if (result.notes.length > 0) {
           this.send({
             type: 'add_notes',
             trackId: newTrack.id,
@@ -396,6 +368,14 @@ export class TrackEditor {
             })),
           });
           toast.show(`Generated ${result.notes.length} notes`, 'success');
+        }
+
+        if (wantsExpression) {
+          this.send({
+            type: 'set_track_expression',
+            trackId: newTrack.id,
+            expression: { grooveTemplate: result.groove },
+          });
         }
       }, 500);
     }

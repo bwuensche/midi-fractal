@@ -122,6 +122,7 @@ const SHORTCUTS = [
       ['Ctrl+C / V', 'Copy / Paste notes'],
       ['Delete', 'Delete selected notes'],
       ['Shift+Click', 'Select multiple notes'],
+      ['I', 'Open Instrument Browser'],
     ],
   },
   {

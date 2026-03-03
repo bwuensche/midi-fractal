@@ -28,7 +28,7 @@ export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
     id: 'editor-hint',
     trigger: 'first-editor-visit',
     delayMs: 1500,
-    message: 'Start by adding a track with the + button, then draw notes on the piano roll',
+    message: 'Click + Add Track to browse instruments with sound previews, or select a track to edit notes on the piano roll',
     durationMs: 8000,
   },
   {
@@ -95,6 +95,22 @@ export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
     message: 'Select a track and switch to the Automation tab to draw filter sweeps \u2014 try the preset curves or scroll to zoom',
     durationMs: 8000,
     shouldShow: (hs) => !hs.isFeatureDiscovered('automation-tab-opened'),
+  },
+  {
+    id: 'instrument-preview-hint',
+    trigger: 'instrument-browser-opened',
+    delayMs: 3000,
+    message: 'Click Preview on any card to hear how each instrument sounds before adding it',
+    durationMs: 8000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('instrument-previewed'),
+  },
+  {
+    id: 'groove-hint',
+    trigger: 'instrument-browser-step2',
+    delayMs: 2000,
+    message: 'Try Jazz Swing or Funk groove to add feel to your track automatically',
+    durationMs: 7000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('groove-used'),
   },
 ];
 

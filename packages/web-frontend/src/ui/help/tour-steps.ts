@@ -81,7 +81,14 @@ export const EDITOR_TOUR: TourStep[] = [
     id: 'editor-tracks',
     target: '.track-list',
     title: 'Your Tracks',
-    description: 'Each track is an instrument. Click the + button to add a new track, or select an existing one to edit its notes.',
+    description: 'Each track is an instrument. Click + Add Track to browse all 38 instruments by category, preview their sounds, and choose a groove style \u2014 or select an existing track to edit its notes.',
+    position: 'right',
+  },
+  {
+    id: 'editor-instrument-browser',
+    target: '[data-tour="add-track"]',
+    title: 'Instrument Browser',
+    description: 'Browse instruments organized by category with sound previews. Pick a groove style and auto-generate starter notes, or start with a blank canvas.',
     position: 'right',
   },
   {

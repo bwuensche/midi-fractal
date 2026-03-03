@@ -525,6 +525,21 @@ export class EditorPage {
 
     // Fetch initial data
     this.state.send({ type: 'list_compositions' });
+
+    // Editor keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      // Only handle when editor is visible and no input/modal is focused
+      if (!this.built) return;
+      const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      // Don't intercept if a modal overlay is open
+      if (document.querySelector('.ie-overlay, .icm-overlay, .lb-overlay, .save-modal-overlay')) return;
+
+      if (e.key === 'i' || e.key === 'I') {
+        e.preventDefault();
+        this.trackEditor.showAddForm();
+      }
+    });
   }
 
   private previousTrackCount = 0;

@@ -633,6 +633,12 @@ export interface ClearAutomationCommand {
   param: AutomatableParam;
 }
 
+export interface SetTrackExpressionCommand {
+  type: 'set_track_expression';
+  trackId: string;
+  expression: Partial<TrackExpression>;
+}
+
 export type ClientMessage =
   | SaveCompositionCommand
   | LoadCompositionCommand
@@ -657,7 +663,8 @@ export type ClientMessage =
   | SetThemeCommand
   | SetVisualizationModeCommand
   | SetAutomationCommand
-  | ClearAutomationCommand;
+  | ClearAutomationCommand
+  | SetTrackExpressionCommand;
 
 // ── Composition List Message (Server → Client) ─────────────
 

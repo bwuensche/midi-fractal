@@ -27,6 +27,22 @@ const INSTRUMENT_ICONS: Record<InstrumentType, string> = {
   choir: '\u{1F3A4}',
   subbass: '\u{1F50A}',
   wobble: '\u{1F30A}',
+  timpani: '\u{1F941}',
+  tabla: '\u{1F941}',
+  vibraphone: '\u{1F514}',
+  clavinet: '\u{1F3B9}',
+  harpsichord: '\u{1F3B9}',
+  steelpan: '\u{1F941}',
+  noise: '\u{1F30A}',
+  accordion: '\u{1F3B6}',
+  glockenspiel: '\u{1F514}',
+  rain: '\u{1F327}',
+  wind: '\u{1F32C}',
+  ocean: '\u{1F30A}',
+  musicbox: '\u{1F3B5}',
+  rhodes: '\u{1F3B9}',
+  supersaw: '\u{26A1}',
+  didgeridoo: '\u{1F3B6}',
 };
 
 export class MixerPanel {

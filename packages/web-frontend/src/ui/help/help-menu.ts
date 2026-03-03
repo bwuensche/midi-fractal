@@ -309,6 +309,7 @@ export class HelpMenu {
       'Open the Visual panel (left edge) for themes & moods',
       'Open the Mixer panel (right edge) for instrument volumes',
       'Visit the Editor to compose songs \u2014 use the Automation tab to draw filter sweeps and fades',
+      'Click <kbd>+ Add Track</kbd> in the Editor to browse all 38 instruments with sound previews and groove presets',
       'Try the Playground \u2014 pick a genre and start making music in one tap',
       'Browse the Gallery to hear and remix community creations',
     ];
