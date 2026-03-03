@@ -80,6 +80,22 @@ export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
     },
     shouldShow: (hs) => !hs.isFeatureDiscovered('mixer-panel-opened'),
   },
+  {
+    id: 'playground-genre-hint',
+    trigger: 'first-playground-visit',
+    delayMs: 1500,
+    message: 'Pick a genre to start making music instantly \u2014 tap pads to change the beat',
+    durationMs: 8000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('playground-genre-selected'),
+  },
+  {
+    id: 'automation-hint',
+    trigger: 'first-editor-visit',
+    delayMs: 15000,
+    message: 'Select a track and switch to the Automation tab to draw filter sweeps and volume fades',
+    durationMs: 8000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('automation-tab-opened'),
+  },
 ];
 
 let stylesInjected = false;

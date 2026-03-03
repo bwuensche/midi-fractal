@@ -1,7 +1,12 @@
 import { injectPlaygroundStyles } from './playground-styles';
 import { StepSequencer } from './step-sequencer';
-import type { Composition, Track } from '../types';
+import { GenrePicker } from './genre-picker';
+import { generateStarterPatterns } from './starter-patterns';
+import { VIBE_PRESETS } from '../ui/visual-panel';
+import type { VibePreset } from '../ui/visual-panel';
+import type { Composition, Track, VisualizationType, ClientMessage } from '../types';
 import type { Router } from '../router';
+import type { StateManager } from '../state';
 
 type StepToggleCallback = (trackIndex: number, step: number, active: boolean) => void;
 
@@ -22,6 +27,10 @@ export class PlaygroundPage {
   private overlay: HTMLElement | null = null;
   private sequencerWrapper: HTMLElement | null = null;
   private sequencer: StepSequencer | null = null;
+  private genrePickerEl: HTMLElement | null = null;
+  private vibeBar: HTMLElement | null = null;
+  private changeGenreBtn: HTMLElement | null = null;
+  private activeVibeId: string | null = null;
 
   private playBtn: HTMLElement | null = null;
   private barButtons: HTMLElement[] = [];
@@ -32,6 +41,10 @@ export class PlaygroundPage {
   private stepsPerBar: number = 16;
 
   private built = false;
+  private showingGenrePicker = true;
+
+  // State manager for sending commands
+  private state: StateManager | null = null;
 
   // Bound handlers for proper event listener cleanup
   private boundHandleBackClick: () => void;
@@ -46,11 +59,24 @@ export class PlaygroundPage {
   private backBtn: HTMLElement | null = null;
   private editorBtn: HTMLElement | null = null;
 
+  // Vibe callbacks
+  private onVibeChange: ((vibe: VibePreset) => void) | null = null;
+
   constructor(container: HTMLElement, router: Router) {
     this.container = container;
     this.router = router;
     this.boundHandleBackClick = () => this.router.navigate('viewer');
     this.boundHandleEditorClick = () => this.router.navigate('editor');
+  }
+
+  /** Set the state manager for sending commands to the server. */
+  setStateManager(stateManager: StateManager): void {
+    this.state = stateManager;
+  }
+
+  /** Set callback for vibe preset changes. */
+  setVibeCallback(cb: (vibe: VibePreset) => void): void {
+    this.onVibeChange = cb;
   }
 
   build(): void {
@@ -76,7 +102,7 @@ export class PlaygroundPage {
     const header = document.createElement('div');
     header.className = 'playground-header';
 
-    // Left: title + back button
+    // Left: title + back button + change genre
     const leftGroup = document.createElement('div');
     leftGroup.style.cssText = 'display: flex; align-items: center; gap: 12px;';
 
@@ -91,11 +117,26 @@ export class PlaygroundPage {
     title.textContent = 'Loop Playground';
     leftGroup.appendChild(title);
 
+    // Change Genre button (hidden when picker is showing)
+    this.changeGenreBtn = document.createElement('button');
+    this.changeGenreBtn.className = 'playground-btn playground-change-genre';
+    this.changeGenreBtn.textContent = 'Change Genre';
+    this.changeGenreBtn.style.display = 'none';
+    this.changeGenreBtn.addEventListener('click', () => this.showGenrePicker());
+    leftGroup.appendChild(this.changeGenreBtn);
+
     header.appendChild(leftGroup);
 
-    // Center: bar length selector
+    // Center: vibe selector + bar length selector
     const controls = document.createElement('div');
     controls.className = 'playground-header-controls';
+
+    // Vibe selector bar
+    this.vibeBar = document.createElement('div');
+    this.vibeBar.className = 'playground-vibe-bar';
+    this.vibeBar.style.display = 'none'; // hidden until genre selected
+    this.buildVibeBar();
+    controls.appendChild(this.vibeBar);
 
     const barLabel = document.createElement('span');
     barLabel.style.cssText = `
@@ -148,6 +189,11 @@ export class PlaygroundPage {
     this.sequencer = new StepSequencer(seqContainer);
     this.sequencer.setStepsPerBar(this.stepsPerBar);
     this.sequencer.setBars(this.currentBars);
+
+    // Wire empty state to show genre picker
+    this.sequencer.onEmptyState = () => {
+      this.showGenrePicker();
+    };
 
     // Wire toggle events
     this.sequencer.onToggle((trackIndex, step, active) => {
@@ -211,6 +257,10 @@ export class PlaygroundPage {
     // Apply initial track state if already available
     if (this.tracks.length > 0) {
       this.sequencer.setTracks(this.tracks);
+      this.showingGenrePicker = false;
+    } else {
+      // Show genre picker for empty state
+      this.showGenrePicker();
     }
 
     // Fire initial loop change
@@ -228,6 +278,11 @@ export class PlaygroundPage {
       this.canvasContainer.className = 'playground-canvas-container';
     }
     return this.canvasContainer;
+  }
+
+  /** Called when leaving the playground page. */
+  deactivate(): void {
+    // Nothing to do currently
   }
 
   /** Tear down the playground page. */
@@ -248,6 +303,9 @@ export class PlaygroundPage {
     this.canvasContainer = null;
     this.overlay = null;
     this.sequencerWrapper = null;
+    this.genrePickerEl = null;
+    this.vibeBar = null;
+    this.changeGenreBtn = null;
     this.playBtn = null;
     this.clearBtn = null;
     this.stopBtn = null;
@@ -269,6 +327,11 @@ export class PlaygroundPage {
       // Populate grid from existing notes
       this.populateFromNotes();
     }
+
+    // If tracks appeared, hide genre picker
+    if (this.tracks.length > 0 && this.showingGenrePicker) {
+      this.hideGenrePicker();
+    }
   }
 
   /** Animate the playhead to the given beat position. */
@@ -276,8 +339,6 @@ export class PlaygroundPage {
     if (!this.sequencer) return;
 
     // Convert beat (1-based) to step index (0-based)
-    // Each step is 1/stepsPerBar of a bar, where a bar = timeSignature.numerator beats
-    // For simplicity: step = (beat - 1) * (stepsPerBar / beatsPerBar)
     const beatsPerBar = 4; // assume 4/4
     const stepFloat = (beat - 1) * (this.stepsPerBar / beatsPerBar);
     const totalSteps = this.stepsPerBar * this.currentBars;
@@ -318,7 +379,161 @@ export class PlaygroundPage {
     return this.tracks;
   }
 
-  // ── Private ──────────────────────────────────────────────────
+  // ── Genre Picker ────────────────────────────────────────────
+
+  private showGenrePicker(): void {
+    this.showingGenrePicker = true;
+
+    // Hide sequencer, show genre picker
+    if (this.sequencerWrapper) this.sequencerWrapper.style.display = 'none';
+    if (this.changeGenreBtn) this.changeGenreBtn.style.display = 'none';
+    if (this.vibeBar) this.vibeBar.style.display = 'none';
+
+    if (this.genrePickerEl) {
+      this.genrePickerEl.style.display = '';
+      return;
+    }
+
+    // Create genre picker
+    const picker = new GenrePicker(this.container, (genreId) => {
+      this.handleGenreSelect(genreId);
+    });
+    this.genrePickerEl = picker.render();
+
+    // Insert before bottom bar
+    if (this.overlay) {
+      const bottomBar = this.overlay.querySelector('.playground-bottom-bar');
+      if (bottomBar) {
+        this.overlay.insertBefore(this.genrePickerEl, bottomBar);
+      } else {
+        this.overlay.appendChild(this.genrePickerEl);
+      }
+    }
+  }
+
+  private hideGenrePicker(): void {
+    this.showingGenrePicker = false;
+    if (this.genrePickerEl) this.genrePickerEl.style.display = 'none';
+    if (this.sequencerWrapper) this.sequencerWrapper.style.display = '';
+    if (this.changeGenreBtn) this.changeGenreBtn.style.display = '';
+    if (this.vibeBar) this.vibeBar.style.display = '';
+  }
+
+  private async handleGenreSelect(genreId: string): Promise<void> {
+    if (!this.state) return;
+
+    if (genreId === 'blank') {
+      // Just clear and show empty sequencer — user navigates to editor to add tracks
+      this.state.send({ type: 'new_composition' });
+      this.hideGenrePicker();
+      return;
+    }
+
+    // Generate starter patterns
+    const result = generateStarterPatterns(genreId);
+
+    // Clear state
+    this.state.send({ type: 'new_composition' });
+    await this.waitForState();
+
+    // Set metadata
+    this.state.send({ type: 'set_tempo', bpm: result.tempo });
+    this.state.send({ type: 'set_key', root: result.key.root, mode: result.key.mode });
+    this.state.send({ type: 'set_theme', themeId: result.theme });
+    this.state.send({ type: 'set_visualization_mode', mode: result.mode as VisualizationType });
+
+    // Create tracks and add notes
+    for (const trackDef of result.tracks) {
+      this.state.send({
+        type: 'create_track',
+        name: trackDef.name,
+        instrument: trackDef.instrument,
+      });
+
+      const trackId = await this.waitForTrack(trackDef.name);
+      if (!trackId) continue;
+
+      // Send notes
+      if (trackDef.notes.length > 0) {
+        this.state.send({
+          type: 'add_notes',
+          trackId,
+          notes: trackDef.notes.map(n => ({
+            pitch: n.pitch,
+            startBeat: n.startBeat,
+            duration: n.duration,
+            velocity: n.velocity,
+          })),
+        });
+      }
+    }
+
+    // Hide genre picker, show sequencer
+    this.hideGenrePicker();
+
+    // Set loop and auto-play
+    const beatsPerBar = 4;
+    const endBeat = 1 + this.currentBars * beatsPerBar;
+    if (this.callbacks) {
+      this.callbacks.onLoopChange(1, endBeat);
+      // Auto-start playback
+      if (!this.callbacks.isPlaying()) {
+        this.callbacks.onPlayPause();
+        this.updatePlayState(this.callbacks.isPlaying());
+      }
+    }
+  }
+
+  // ── Vibe Selector ──────────────────────────────────────────
+
+  private buildVibeBar(): void {
+    if (!this.vibeBar) return;
+    this.vibeBar.innerHTML = '';
+
+    for (const vibe of VIBE_PRESETS) {
+      const tile = document.createElement('button');
+      tile.className = 'playground-vibe-tile';
+      if (this.activeVibeId === vibe.id) tile.classList.add('active');
+
+      const emojiSpan = document.createElement('span');
+      emojiSpan.className = 'playground-vibe-emoji';
+      emojiSpan.textContent = vibe.emoji;
+      tile.appendChild(emojiSpan);
+      tile.appendChild(document.createTextNode(vibe.label));
+
+      tile.addEventListener('click', () => {
+        // Toggle: clicking active vibe deselects it
+        if (this.activeVibeId === vibe.id) {
+          this.activeVibeId = null;
+          this.updateVibeActiveStates();
+          return;
+        }
+        this.activeVibeId = vibe.id;
+        this.updateVibeActiveStates();
+
+        // Apply vibe: send theme + mode to server, notify callback
+        if (this.state) {
+          this.state.send({ type: 'set_theme', themeId: vibe.theme });
+          this.state.send({ type: 'set_visualization_mode', mode: vibe.mode });
+        }
+        if (this.onVibeChange) {
+          this.onVibeChange(vibe);
+        }
+      });
+
+      this.vibeBar.appendChild(tile);
+    }
+  }
+
+  private updateVibeActiveStates(): void {
+    if (!this.vibeBar) return;
+    const tiles = this.vibeBar.querySelectorAll('.playground-vibe-tile');
+    tiles.forEach((tile, i) => {
+      tile.classList.toggle('active', VIBE_PRESETS[i]?.id === this.activeVibeId);
+    });
+  }
+
+  // ── Private helpers ────────────────────────────────────────
 
   private selectBars(bars: number): void {
     this.currentBars = bars;
@@ -339,7 +554,6 @@ export class PlaygroundPage {
   private emitLoopChange(): void {
     if (!this.callbacks) return;
     // Loop from beat 1 to endBeat
-    // bars * beatsPerBar (assume 4/4, so beatsPerBar = 4)
     const beatsPerBar = 4;
     const endBeat = 1 + this.currentBars * beatsPerBar;
     this.callbacks.onLoopChange(1, endBeat);
@@ -382,5 +596,42 @@ export class PlaygroundPage {
         }
       }
     }
+  }
+
+  private waitForState(): Promise<void> {
+    return new Promise(resolve => {
+      if (!this.state) { resolve(); return; }
+      const state = this.state;
+      const listener = () => {
+        state.removeStateListener(listener);
+        resolve();
+      };
+      state.onStateUpdate(listener);
+      setTimeout(() => {
+        state.removeStateListener(listener);
+        resolve();
+      }, 2000);
+    });
+  }
+
+  private waitForTrack(name: string): Promise<string> {
+    return new Promise(resolve => {
+      if (!this.state) { resolve(''); return; }
+      const state = this.state;
+      const listener = (comp: Composition) => {
+        const newTrack = comp.tracks.find(t => t.name === name);
+        if (newTrack) {
+          state.removeStateListener(listener);
+          resolve(newTrack.id);
+        }
+      };
+      state.onStateUpdate(listener);
+      setTimeout(() => {
+        state.removeStateListener(listener);
+        const comp = state.getComposition();
+        const fallback = comp?.tracks.find(t => t.name === name);
+        resolve(fallback?.id || '');
+      }, 3000);
+    });
   }
 }

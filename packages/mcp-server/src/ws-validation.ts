@@ -183,6 +183,29 @@ const SetVisualizationModeSchema = z.object({
   mode: VisualizationModeSchema,
 });
 
+const AutomatableParamSchema = z.enum([
+  'volume', 'pan', 'filterCutoff', 'filterResonance',
+  'reverbWet', 'delayWet', 'delayFeedback', 'distortion',
+  'chorusWet', 'tempo',
+]);
+
+const SetAutomationSchema = z.object({
+  type: z.literal('set_automation'),
+  trackId: z.string().min(1).max(MAX_STRING),
+  param: AutomatableParamSchema,
+  points: z.array(z.object({
+    beat: z.number().min(0).max(MAX_BEAT),
+    value: z.number(),
+    curve: z.enum(['linear', 'exponential', 'step', 'smooth']),
+  })).min(1).max(1000),
+});
+
+const ClearAutomationSchema = z.object({
+  type: z.literal('clear_automation'),
+  trackId: z.string().min(1).max(MAX_STRING),
+  param: AutomatableParamSchema,
+});
+
 // ── Discriminated Union ──────────────────────────────────────
 
 const ClientMessageSchema = z.discriminatedUnion('type', [
@@ -208,6 +231,8 @@ const ClientMessageSchema = z.discriminatedUnion('type', [
   SetTitleSchema,
   SetThemeSchema,
   SetVisualizationModeSchema,
+  SetAutomationSchema,
+  ClearAutomationSchema,
 ]);
 
 // ── Validation Function ──────────────────────────────────────

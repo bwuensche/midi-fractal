@@ -71,7 +71,7 @@ export const VIEWER_TOUR: TourStep[] = [
     id: 'nav',
     target: '[data-group="nav"]',
     title: 'Explore More',
-    description: 'Visit the Editor to write your own songs, the Playground to build quick drum patterns, or browse the Gallery to hear what others have created.',
+    description: 'Visit the Editor to compose songs with a piano roll, the Playground to make instant music by picking a genre and tapping pads, or the Gallery to hear and remix community creations.',
     position: 'top',
   },
 ];

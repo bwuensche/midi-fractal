@@ -14,10 +14,24 @@ import { GenerationToolbar } from './generation-toolbar';
 import { QuickStart } from './quick-start';
 import { StickerPanel } from './sticker-panel';
 import { WelcomeCard } from './welcome-card';
+import { AutomationEditor } from './automation-editor';
 import { toast } from '../ui/toast';
 import type { StateManager } from '../state';
-import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType } from '../types';
+import type { Composition, ClientMessage, SavedCompositionInfo, VisualizationType, AutomatableParam, AutomationPoint } from '../types';
 import type { Router } from '../router';
+
+const AUTOMATABLE_PARAMS: { value: AutomatableParam; label: string }[] = [
+  { value: 'volume', label: 'Volume' },
+  { value: 'pan', label: 'Pan' },
+  { value: 'filterCutoff', label: 'Filter Cutoff' },
+  { value: 'filterResonance', label: 'Resonance' },
+  { value: 'reverbWet', label: 'Reverb' },
+  { value: 'delayWet', label: 'Delay' },
+  { value: 'delayFeedback', label: 'Delay Feedback' },
+  { value: 'distortion', label: 'Distortion' },
+  { value: 'chorusWet', label: 'Chorus' },
+  { value: 'tempo', label: 'Tempo' },
+];
 
 export interface EditorCallbacks {
   onPlayPause: () => void;
@@ -51,6 +65,10 @@ export class EditorPage {
   private visualEditor: VisualEditor | null = null;
   private storyArc!: StoryArcBuilder;
   private welcomeCard!: WelcomeCard;
+  private automationEditor!: AutomationEditor;
+  private automationParamSelect!: HTMLSelectElement;
+  private automationContainer!: HTMLElement;
+  private selectedAutomationParam: AutomatableParam = 'volume';
 
   private statusDot!: HTMLElement;
   private statusLabel!: HTMLElement;
@@ -388,22 +406,84 @@ export class EditorPage {
     this.pianoRoll = new PianoRoll(pianoContainer, send);
     this.rightPanelTabs.addTab('piano-roll', 'Piano Roll', '\u266B', pianoContainer);
 
+    // Automation tab
+    this.automationContainer = document.createElement('div');
+    this.automationContainer.style.cssText = 'display: flex; flex-direction: column; width: 100%; height: 100%;';
+
+    // Parameter selector bar
+    const autoBar = document.createElement('div');
+    autoBar.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid rgba(196,164,65,0.15); flex-shrink: 0;';
+
+    const autoLabel = document.createElement('span');
+    autoLabel.textContent = 'Parameter:';
+    autoLabel.style.cssText = 'font-size: 12px; color: rgba(255,255,255,0.5); font-family: "Cormorant Garamond", serif;';
+    autoBar.appendChild(autoLabel);
+
+    this.automationParamSelect = document.createElement('select');
+    this.automationParamSelect.style.cssText = `
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(196,164,65,0.25);
+      border-radius: 4px; color: rgba(255,255,255,0.9); padding: 4px 8px; font-size: 12px;
+      font-family: "Cormorant Garamond", serif; outline: none; cursor: pointer;
+    `;
+    for (const p of AUTOMATABLE_PARAMS) {
+      const opt = document.createElement('option');
+      opt.value = p.value;
+      opt.textContent = p.label;
+      this.automationParamSelect.appendChild(opt);
+    }
+    this.automationParamSelect.addEventListener('change', () => {
+      this.selectedAutomationParam = this.automationParamSelect.value as AutomatableParam;
+      this.loadAutomationLane();
+    });
+    autoBar.appendChild(this.automationParamSelect);
+
+    const clearAutoBtn = document.createElement('button');
+    clearAutoBtn.textContent = 'Clear';
+    clearAutoBtn.className = 'editor-btn small';
+    clearAutoBtn.style.cssText = 'margin-left: auto; font-size: 11px; padding: 3px 10px;';
+    clearAutoBtn.addEventListener('click', () => {
+      const trackId = this.trackEditor.getSelectedTrackId();
+      if (!trackId) return;
+      send({ type: 'clear_automation', trackId, param: this.selectedAutomationParam });
+    });
+    autoBar.appendChild(clearAutoBtn);
+
+    this.automationContainer.appendChild(autoBar);
+
+    const autoCanvas = document.createElement('div');
+    autoCanvas.style.cssText = 'flex: 1; min-height: 0; position: relative;';
+    this.automationEditor = new AutomationEditor(autoCanvas);
+    this.automationEditor.onChange((points: AutomationPoint[]) => {
+      const trackId = this.trackEditor.getSelectedTrackId();
+      if (!trackId) return;
+      send({ type: 'set_automation', trackId, param: this.selectedAutomationParam, points });
+    });
+    this.automationContainer.appendChild(autoCanvas);
+
+    this.rightPanelTabs.addTab('automation', 'Automation', '\u2248', this.automationContainer);
+
     // Forward tab change events
     this.rightPanelTabs.onTabChange((tabId) => {
       this.tabChangeCallback?.(tabId);
+      if (tabId === 'automation') {
+        this.loadAutomationLane();
+        // Defer resize to after display:flex takes effect
+        requestAnimationFrame(() => this.automationEditor.resize());
+      }
     });
 
     body.appendChild(this.rightPanelEl);
 
     this.container.appendChild(body);
 
-    // Wire track selection to piano roll, generation toolbar, chord helper + auto-switch tab
+    // Wire track selection to piano roll, generation toolbar, chord helper, automation + auto-switch tab
     this.trackEditor.onTrackSelect((trackId) => {
       this.stickerPanel.setTrackId(trackId);
       if (!trackId) {
         this.pianoRoll.setTrack(null);
         this.generationToolbar.setTrack(null);
         this.chordHelper.setSelectedTrack(null);
+        this.automationEditor.setLane(null, this.selectedAutomationParam, []);
         return;
       }
       const comp = this.state.getComposition();
@@ -413,7 +493,12 @@ export class EditorPage {
           this.pianoRoll.setTrack(track);
           this.generationToolbar.setTrack(track);
           this.chordHelper.setSelectedTrack(trackId);
-          this.rightPanelTabs.switchTab('piano-roll');
+          this.loadAutomationLane();
+          // Switch to piano-roll unless already on automation
+          const activeTab = this.rightPanelTabs.getActiveTabId();
+          if (activeTab !== 'automation') {
+            this.rightPanelTabs.switchTab('piano-roll');
+          }
         }
       }
     });
@@ -477,6 +562,11 @@ export class EditorPage {
     const emptyEl = this.previewContent?.querySelector('.editor-preview-empty') as HTMLElement | null;
     if (emptyEl) {
       emptyEl.style.display = hasTracks ? 'none' : '';
+    }
+
+    // Update automation editor if active
+    if (this.rightPanelTabs?.getActiveTabId() === 'automation') {
+      this.loadAutomationLane();
     }
 
     // Update key for chord helper
@@ -616,6 +706,7 @@ export class EditorPage {
   updatePlayhead(beat: number): void {
     this.pianoRoll?.setPlayheadBeat(beat);
     this.chordHelper?.setPlayheadBeat(beat);
+    this.automationEditor?.setPlayhead(beat);
   }
 
   getRightPanel(): HTMLElement {
@@ -628,6 +719,19 @@ export class EditorPage {
 
   onSidechainChange(cb: (targetTrackId: string, sourceTrackId: string | null) => void): void {
     this.trackEditor?.onSidechainChange(cb);
+  }
+
+  private loadAutomationLane(): void {
+    const trackId = this.trackEditor.getSelectedTrackId();
+    const comp = this.state.getComposition();
+    if (!trackId || !comp) {
+      this.automationEditor.setLane(null, this.selectedAutomationParam, []);
+      return;
+    }
+    const lane = (comp.automation ?? []).find(
+      l => l.trackId === trackId && l.param === this.selectedAutomationParam
+    );
+    this.automationEditor.setLane(trackId, this.selectedAutomationParam, lane?.points ?? []);
   }
 
   setVisualDeps(deps: VisualEditorDeps): void {

@@ -65,6 +65,9 @@ export class StepSequencer {
   private currentPlayheadStep: number = -1;
   private toggleCallbacks: ToggleCallback[] = [];
 
+  /** Called when there are no tracks to display (empty state). */
+  onEmptyState: (() => void) | null = null;
+
   constructor(container: HTMLElement) {
     this.container = container;
 
@@ -251,18 +254,11 @@ export class StepSequencer {
     }
     this.stepNumbersRow.appendChild(numbersContainer);
 
-    // Empty state
+    // Empty state — notify parent instead of showing dead-end message
     if (this.tracks.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'playground-empty';
-      empty.innerHTML = `
-        <div class="playground-empty-icon">\u266B</div>
-        <div class="playground-empty-text">
-          No tracks yet.<br>
-          Add tracks in the Editor to start sequencing.
-        </div>
-      `;
-      this.gridEl.appendChild(empty);
+      if (this.onEmptyState) {
+        this.onEmptyState();
+      }
       return;
     }
 

@@ -308,8 +308,8 @@ export class HelpMenu {
       'Press <kbd>W</kbd> for the conductor wand, <kbd>F</kbd> to freeze',
       'Open the Visual panel (left edge) for themes & moods',
       'Open the Mixer panel (right edge) for instrument volumes',
-      'Visit the Editor to write your own songs',
-      'Try the Playground to build quick drum patterns',
+      'Visit the Editor to compose songs \u2014 use the Automation tab to draw filter sweeps and fades',
+      'Try the Playground \u2014 pick a genre and start making music in one tap',
       'Browse the Gallery to hear and remix community creations',
     ];
     for (const tip of tips) {
@@ -324,8 +324,8 @@ export class HelpMenu {
     const pagesSection = this.createSection('Pages');
     const pages = [
       { label: 'Viewer', hash: '#/', desc: 'Watch fractal visuals react to music' },
-      { label: 'Editor', hash: '#/editor', desc: 'Compose music with tracks, notes, and sections' },
-      { label: 'Playground', hash: '#/playground', desc: 'Simple step sequencer with fractal background' },
+      { label: 'Editor', hash: '#/editor', desc: 'Compose music with piano roll, automation curves, and song sections' },
+      { label: 'Playground', hash: '#/playground', desc: 'Pick a genre and make music instantly \u2014 tap pads on the fractal' },
       { label: 'Gallery', hash: '#/gallery', desc: 'Community compositions to explore and remix' },
     ];
     for (const page of pages) {

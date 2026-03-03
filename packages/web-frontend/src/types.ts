@@ -488,6 +488,19 @@ export interface SetVisualizationModeCommand {
   mode: VisualizationType;
 }
 
+export interface SetAutomationCommand {
+  type: 'set_automation';
+  trackId: string;
+  param: AutomatableParam;
+  points: AutomationPoint[];
+}
+
+export interface ClearAutomationCommand {
+  type: 'clear_automation';
+  trackId: string;
+  param: AutomatableParam;
+}
+
 export type ClientMessage =
   | SaveCompositionCommand
   | LoadCompositionCommand
@@ -510,7 +523,9 @@ export type ClientMessage =
   | NewCompositionCommand
   | SetTitleCommand
   | SetThemeCommand
-  | SetVisualizationModeCommand;
+  | SetVisualizationModeCommand
+  | SetAutomationCommand
+  | ClearAutomationCommand;
 
 // ── Composition List Message (Server → Client) ─────────────
 

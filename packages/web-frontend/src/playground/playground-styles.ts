@@ -459,6 +459,204 @@ export function injectPlaygroundStyles(): void {
     .seq-pad.playhead.active {
       animation: padFlash 0.15s ease-out;
     }
+
+    /* ===== Genre Picker Overlay ===== */
+    .genre-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .genre-picker-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: rgba(212, 175, 55, 0.85);
+      text-align: center;
+    }
+
+    .genre-picker-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 14px;
+      color: rgba(196, 164, 65, 0.4);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .genre-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+
+    .genre-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 12px 14px;
+      background: rgba(10, 14, 31, 0.55);
+      border: 1px solid rgba(196, 164, 65, 0.1);
+      border-radius: 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      color: rgba(196, 164, 65, 0.7);
+    }
+
+    .genre-tile:hover {
+      background: rgba(196, 164, 65, 0.08);
+      border-color: rgba(196, 164, 65, 0.35);
+      color: rgba(196, 164, 65, 1);
+      box-shadow: 0 0 24px rgba(196, 164, 65, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .genre-tile:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .genre-tile-blank {
+      border-style: dashed;
+      opacity: 0.6;
+    }
+
+    .genre-tile-blank:hover {
+      opacity: 1;
+    }
+
+    .genre-tile-emoji {
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .genre-tile-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .genre-tile-dots {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .genre-tile-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      opacity: 0.7;
+    }
+
+    /* ===== Vibe Selector Bar ===== */
+    .playground-vibe-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+      scrollbar-width: none;
+    }
+
+    .playground-vibe-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .playground-vibe-tile {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      background: rgba(10, 14, 31, 0.45);
+      border: 1px solid rgba(196, 164, 65, 0.08);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+      color: rgba(196, 164, 65, 0.45);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .playground-vibe-tile:hover {
+      background: rgba(196, 164, 65, 0.06);
+      border-color: rgba(196, 164, 65, 0.25);
+      color: rgba(196, 164, 65, 0.8);
+    }
+
+    .playground-vibe-tile.active {
+      background: rgba(196, 164, 65, 0.1);
+      border-color: rgba(196, 164, 65, 0.35);
+      color: rgba(196, 164, 65, 0.9);
+      box-shadow: 0 0 10px rgba(196, 164, 65, 0.15);
+    }
+
+    .playground-vibe-emoji {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* ===== Change Genre Button ===== */
+    .playground-change-genre {
+      color: rgba(196, 164, 65, 0.4) !important;
+      border-color: rgba(196, 164, 65, 0.1) !important;
+      font-size: 9px !important;
+    }
+
+    .playground-change-genre:hover {
+      color: rgba(196, 164, 65, 0.8) !important;
+      border-color: rgba(196, 164, 65, 0.3) !important;
+    }
+
+    /* ===== Responsive genre picker ===== */
+    @media (max-width: 768px) {
+      .genre-picker-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .genre-picker-heading {
+        font-size: 22px;
+      }
+
+      .genre-tile-emoji {
+        font-size: 26px;
+      }
+
+      .genre-tile {
+        padding: 14px 10px 12px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .genre-picker-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .genre-tile {
+        padding: 12px 8px 10px;
+      }
+
+      .genre-tile-emoji {
+        font-size: 22px;
+      }
+
+      .genre-tile-label {
+        font-size: 11px;
+      }
+    }
   `;
   document.head.appendChild(style);
 }

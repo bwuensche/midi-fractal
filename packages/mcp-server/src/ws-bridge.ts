@@ -210,6 +210,12 @@ export class WebSocketBridge {
               case 'set_visualization_mode':
                 this.state.setVisualizationMode(message.mode);
                 break;
+              case 'set_automation':
+                this.state.addAutomation(message.trackId, message.param, message.points);
+                break;
+              case 'clear_automation':
+                this.state.clearAutomation(message.trackId, message.param);
+                break;
             }
           } catch (err) {
             console.error('[ws-bridge] Error handling client message:', err);

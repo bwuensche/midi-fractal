@@ -32,6 +32,7 @@ export function wireRoutes(ctx: AppContext): () => void {
   function switchPage(route: 'viewer' | 'editor' | 'playground' | 'gallery') {
     if (route === 'editor') ctx.helpSystem?.smartHints.trigger('first-editor-visit');
     if (route === 'gallery') ctx.helpSystem?.smartHints.trigger('first-gallery-visit');
+    if (route === 'playground') ctx.helpSystem?.smartHints.trigger('first-playground-visit');
     // Deactivate outgoing pages before hiding them
     ctx.editorPage?.deactivate?.();
     ctx.playgroundPage?.deactivate?.();
@@ -78,6 +79,14 @@ export function wireRoutes(ctx: AppContext): () => void {
       if (!ctx.playgroundPage) {
         import('../playground/playground-page').then(({ PlaygroundPage }) => {
           ctx.playgroundPage = new PlaygroundPage(playgroundPageEl, router);
+          ctx.playgroundPage.setStateManager(state);
+          ctx.playgroundPage.setVibeCallback((vibe) => {
+            mapper.setMoodPreset(vibe.mood);
+            mapper.setAudioReactivityScale(vibe.reactivity);
+            if (ctx.particleSystem) {
+              ctx.particleSystem.setIntensity(vibe.particleIntensity);
+            }
+          });
           ctx.playgroundPage.build();
           ctx.playgroundPage!.setCallbacks({
             onPlayPause() {
