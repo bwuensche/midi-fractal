@@ -67,81 +67,88 @@ export class WebSocketBridge {
             ws.on('message', (data) => {
                 try {
                     const message = JSON.parse(String(data));
-                    switch (message.type) {
-                        case 'save_composition':
-                            this.state.saveComposition(message.name);
-                            this.broadcastCompositionList();
-                            break;
-                        case 'load_composition':
-                            this.state.loadComposition(message.name);
-                            this.broadcastCompositionList();
-                            break;
-                        case 'delete_composition':
-                            this.state.deleteComposition(message.name);
-                            this.broadcastCompositionList();
-                            break;
-                        case 'list_compositions':
-                            this.broadcastCompositionList();
-                            break;
-                        case 'mute_track':
-                            this.state.muteTrack(message.trackId, message.muted);
-                            break;
-                        case 'set_track_volume':
-                            this.state.setTrackVolume(message.trackId, message.volume);
-                            break;
-                        case 'create_track':
-                            this.state.createTrack(message.name, message.instrument);
-                            break;
-                        case 'delete_track':
-                            this.state.deleteTrack(message.trackId);
-                            break;
-                        case 'rename_track':
-                            this.state.renameTrack(message.trackId, message.name);
-                            break;
-                        case 'change_instrument':
-                            this.state.changeInstrument(message.trackId, message.instrument);
-                            break;
-                        case 'set_tempo':
-                            this.state.setTempo(message.bpm);
-                            break;
-                        case 'set_key':
-                            this.state.setKey(message.root, message.mode);
-                            break;
-                        case 'set_time_signature':
-                            this.state.setTimeSignature(message.numerator, message.denominator);
-                            break;
-                        case 'clear_track':
-                            this.state.clearTrack(message.trackId);
-                            break;
-                        case 'add_notes':
-                            this.state.addNotes(message.trackId, message.notes);
-                            break;
-                        case 'delete_notes':
-                            this.state.deleteNotesInRange(message.trackId, message.startBeat, message.endBeat);
-                            break;
-                        case 'add_section':
-                            this.state.addSection(message.section);
-                            break;
-                        case 'remove_section':
-                            this.state.removeSection(message.sectionId);
-                            break;
-                        case 'new_composition':
-                            this.state.resetComposition();
-                            this.broadcastCompositionList();
-                            break;
-                        case 'set_title':
-                            this.state.setTitle(message.title);
-                            break;
-                        case 'set_theme':
-                            this.state.setTheme(message.themeId);
-                            break;
-                        case 'set_visualization_mode':
-                            this.state.setVisualizationMode(message.mode);
-                            break;
+                    try {
+                        switch (message.type) {
+                            case 'save_composition':
+                                this.state.saveComposition(message.name);
+                                this.broadcastCompositionList();
+                                break;
+                            case 'load_composition':
+                                this.state.loadComposition(message.name);
+                                this.broadcastCompositionList();
+                                break;
+                            case 'delete_composition':
+                                this.state.deleteComposition(message.name);
+                                this.broadcastCompositionList();
+                                break;
+                            case 'list_compositions':
+                                this.broadcastCompositionList();
+                                break;
+                            case 'mute_track':
+                                this.state.muteTrack(message.trackId, message.muted);
+                                break;
+                            case 'set_track_volume':
+                                this.state.setTrackVolume(message.trackId, message.volume);
+                                break;
+                            case 'create_track':
+                                this.state.createTrack(message.name, message.instrument);
+                                break;
+                            case 'delete_track':
+                                this.state.deleteTrack(message.trackId);
+                                break;
+                            case 'rename_track':
+                                this.state.renameTrack(message.trackId, message.name);
+                                break;
+                            case 'change_instrument':
+                                this.state.changeInstrument(message.trackId, message.instrument);
+                                break;
+                            case 'set_tempo':
+                                this.state.setTempo(message.bpm);
+                                break;
+                            case 'set_key':
+                                this.state.setKey(message.root, message.mode);
+                                break;
+                            case 'set_time_signature':
+                                this.state.setTimeSignature(message.numerator, message.denominator);
+                                break;
+                            case 'clear_track':
+                                this.state.clearTrack(message.trackId);
+                                break;
+                            case 'add_notes':
+                                this.state.addNotes(message.trackId, message.notes);
+                                break;
+                            case 'delete_notes':
+                                this.state.deleteNotesInRange(message.trackId, message.startBeat, message.endBeat);
+                                break;
+                            case 'add_section':
+                                this.state.addSection(message.section);
+                                break;
+                            case 'remove_section':
+                                this.state.removeSection(message.sectionId);
+                                break;
+                            case 'new_composition':
+                                this.state.resetComposition();
+                                this.broadcastCompositionList();
+                                break;
+                            case 'set_title':
+                                this.state.setTitle(message.title);
+                                break;
+                            case 'set_theme':
+                                this.state.setTheme(message.themeId);
+                                break;
+                            case 'set_visualization_mode':
+                                this.state.setVisualizationMode(message.mode);
+                                break;
+                        }
+                    }
+                    catch (err) {
+                        console.error('[ws-bridge] Error handling client message:', err);
+                        this.safeSend(ws, JSON.stringify({ type: 'error', message: err.message }));
                     }
                 }
                 catch (err) {
-                    console.error('[ws-bridge] Error handling client message:', err);
+                    console.error('[ws-bridge] Failed to parse client message:', err);
+                    this.safeSend(ws, JSON.stringify({ type: 'error', message: 'Invalid message format' }));
                 }
             });
         });
@@ -178,13 +185,18 @@ export class WebSocketBridge {
             const msg = { type: 'layer_setup_update', layerSetup };
             this.broadcast(msg);
         });
-        console.error(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);
+        console.log(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);
     }
     broadcast(message) {
         const data = JSON.stringify(message);
         for (const client of this.wss.clients) {
             if (client.readyState === WebSocket.OPEN) {
-                client.send(data);
+                try {
+                    client.send(data);
+                }
+                catch {
+                    // Client disconnected during send
+                }
             }
         }
     }

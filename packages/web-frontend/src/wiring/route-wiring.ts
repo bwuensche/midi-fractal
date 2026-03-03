@@ -16,7 +16,9 @@ export function wireRoutes(ctx: AppContext): void {
   function loadCompositionIntoApp(composition: any) {
     mapper.updateFromComposition(composition);
     if (composition.sections) mapper.updateSections(composition.sections);
-    try { player.scheduleComposition(composition); } catch {}
+    try { player.scheduleComposition(composition); } catch (e) {
+      console.warn('[route-wiring] Scheduling error:', e);
+    }
     agentLayer.updateComposition(composition);
     sanskritLayer.updateComposition(composition);
     mixerPanel.updateComposition(composition);
@@ -71,8 +73,32 @@ export function wireRoutes(ctx: AppContext): void {
             },
             isPlaying() { return playback.playing; },
             onLoopChange(start, end) { player.setLoop(start, end); },
-            onStepToggle() {},
-            onClear() {},
+            onStepToggle(trackIndex: number, step: number, active: boolean) {
+              const tracks = ctx.playgroundPage?.getTracks() ?? [];
+              const track = tracks[trackIndex];
+              if (!track) return;
+              const stepsPerBar = ctx.playgroundPage?.getStepsPerBar() ?? 16;
+              const beatsPerBar = 4;
+              const beatOffset = step * (beatsPerBar / stepsPerBar);
+              const startBeat = 1 + beatOffset;
+              const duration = beatsPerBar / stepsPerBar; // one step duration
+              if (active) {
+                // Determine a default pitch: drums use 36 (kick), others use 60 (C4)
+                const pitch = track.instrument === 'drums' ? 36 : 60;
+                state.send({ type: 'add_notes', trackId: track.id, notes: [{ pitch, startBeat, duration, velocity: 80 }] });
+              } else {
+                state.send({ type: 'delete_notes', trackId: track.id, startBeat, endBeat: startBeat + duration });
+              }
+            },
+            onClear() {
+              const tracks = ctx.playgroundPage?.getTracks() ?? [];
+              const bars = ctx.playgroundPage?.getBars() ?? 2;
+              const beatsPerBar = 4;
+              const endBeat = 1 + bars * beatsPerBar;
+              for (const track of tracks) {
+                state.send({ type: 'delete_notes', trackId: track.id, startBeat: 1, endBeat });
+              }
+            },
           });
           const canvasContainer = ctx.playgroundPage.setCanvas(canvas);
           canvasContainer.appendChild(canvas);
@@ -166,7 +192,12 @@ export function wireRoutes(ctx: AppContext): void {
           sharedCompLoaded = true;
           const name = `shared-${Date.now()}`;
           state.send({ type: 'save_composition', name });
-          setTimeout(() => loadCompositionIntoApp(composition), 100);
+          // Wait for the next state update to confirm save, then load
+          const listener = () => {
+            state.removeStateListener(listener);
+            loadCompositionIntoApp(composition);
+          };
+          state.onStateUpdate(listener);
         }
       });
     } catch (err) {

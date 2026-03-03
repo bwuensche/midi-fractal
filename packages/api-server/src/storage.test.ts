@@ -558,3 +558,49 @@ describe('listMoments', () => {
     expect(result.items).toHaveLength(20); // default limit
   });
 });
+
+// ══════════════════════════════════════════════════════════════
+// Audit regression tests (2026-03-03)
+// ══════════════════════════════════════════════════════════════
+
+// ── M4: Path traversal prevention ────────────────────────────
+
+describe('Path traversal prevention in storage IDs (regression)', () => {
+  it('rejects composition ID containing ../  (directory traversal)', async () => {
+    await expect(saveComposition('../../../etc/passwd', { data: 'evil' })).rejects.toThrow('Invalid ID');
+  });
+
+  it('rejects composition ID containing dots', async () => {
+    await expect(getComposition('..secret')).rejects.toThrow('Invalid ID');
+  });
+
+  it('rejects composition ID containing slashes', async () => {
+    await expect(deleteComposition('foo/bar')).rejects.toThrow('Invalid ID');
+  });
+
+  it('rejects composition ID containing spaces', async () => {
+    await expect(getComposition('hello world')).rejects.toThrow('Invalid ID');
+  });
+
+  it('accepts valid composition IDs (alphanumeric, dash, underscore)', async () => {
+    mockWriteFile.mockResolvedValue(undefined);
+    mockReadFile.mockResolvedValue('{}');
+
+    // These should NOT throw
+    await expect(saveComposition('valid-id_123', { id: 'test' })).resolves.not.toThrow();
+    await expect(getComposition('abc-DEF_789')).resolves.not.toThrow();
+  });
+
+  it('rejects moment ID containing directory traversal', async () => {
+    await expect(saveMoment('../../etc/shadow', { data: 'evil' })).rejects.toThrow('Invalid ID');
+  });
+
+  it('rejects moment ID with path separators', async () => {
+    await expect(getMoment('path/to/file')).rejects.toThrow('Invalid ID');
+  });
+
+  it('accepts valid moment IDs', async () => {
+    mockReadFile.mockResolvedValue('{}');
+    await expect(getMoment('valid-moment-id')).resolves.not.toThrow();
+  });
+});

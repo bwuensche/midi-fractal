@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync } from 'fs';
-import { join, dirname } from 'path';
+import { join, dirname, basename } from 'path';
 import { fileURLToPath } from 'url';
 import { getEnergyAtBeat, getScalePitches, calculateTension } from '@midi-fractal/shared';
 // Resolve paths relative to project root (3 levels up from dist/src/state.js)
@@ -55,6 +55,9 @@ export class CompositionState extends EventEmitter {
             action,
             details,
         });
+        if (this.composition.history.length > 100) {
+            this.composition.history = this.composition.history.slice(-100);
+        }
     }
     emitChange() {
         this.saveToDisk();
@@ -73,6 +76,9 @@ export class CompositionState extends EventEmitter {
         this.currentTheme = 'auto';
         this.logAction('new_composition', 'Created new empty composition');
         this.emitChange();
+        this.emit('blueprint_change', null);
+        this.emit('camera_path_change', null);
+        this.emit('layer_setup_change', null);
     }
     setTitle(title) {
         this.composition.metadata.title = title;
@@ -101,7 +107,7 @@ export class CompositionState extends EventEmitter {
         if (!track)
             throw new Error(`Track not found: ${trackId}`);
         const beforeCount = track.notes.length;
-        track.notes = track.notes.filter(n => n.startBeat < startBeat || n.startBeat >= endBeat);
+        track.notes = track.notes.filter(n => (n.startBeat + n.duration) <= startBeat || n.startBeat >= endBeat);
         const removed = beforeCount - track.notes.length;
         this.logAction('delete_notes', `Deleted ${removed} notes from track "${track.name}" in beats ${startBeat}-${endBeat}`);
         this.emitChange();
@@ -173,22 +179,45 @@ export class CompositionState extends EventEmitter {
         this.emitChange();
     }
     saveComposition(name) {
+        const safeName = basename(name).replace(/\.\./g, '');
+        if (!safeName)
+            throw new Error('Invalid composition name');
         this.composition.metadata.title = name;
-        const filePath = join(COMPOSITIONS_DIR, name + '.json');
+        const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
         writeFileSync(filePath, JSON.stringify(this.composition, null, 2));
         this.logAction('save_composition', `Saved composition as "${name}"`);
         this.emitChange();
     }
     loadComposition(name) {
-        const filePath = join(COMPOSITIONS_DIR, name + '.json');
+        const safeName = basename(name).replace(/\.\./g, '');
+        if (!safeName)
+            throw new Error('Invalid composition name');
+        const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
         const data = readFileSync(filePath, 'utf-8');
         this.composition = JSON.parse(data);
+        this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
+        this.visualizationMode = this.composition.visualizationMode ?? 'julia';
+        this.currentTheme = this.composition.theme ?? 'auto';
+        if (this.composition.blueprint)
+            this.emit('blueprint_change', this.composition.blueprint);
+        if (this.composition.cameraPath)
+            this.emit('camera_path_change', this.composition.cameraPath);
+        if (this.composition.layerSetup)
+            this.emit('layer_setup_change', this.composition.layerSetup);
         this.logAction('load_composition', `Loaded composition "${name}"`);
         this.emitChange();
     }
     deleteComposition(name) {
-        const filePath = join(COMPOSITIONS_DIR, name + '.json');
-        unlinkSync(filePath);
+        const safeName = basename(name).replace(/\.\./g, '');
+        if (!safeName)
+            throw new Error('Invalid composition name');
+        const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
+        try {
+            unlinkSync(filePath);
+        }
+        catch (err) {
+            throw new Error(`Failed to delete composition "${name}": ${err.message}`);
+        }
     }
     listCompositions() {
         try {
@@ -354,7 +383,9 @@ export class CompositionState extends EventEmitter {
     }
     setTheme(themeId) {
         this.currentTheme = themeId;
+        this.composition.theme = themeId;
         this.logAction('set_theme', `Set visual theme to "${themeId}"`);
+        this.saveToDisk();
         this.emit('theme_change', themeId);
     }
     // ── Visualization Mode ─────────────────────────────────────
@@ -390,9 +421,28 @@ export class CompositionState extends EventEmitter {
             };
             this.composition.automation.push(lane);
         }
-        // Filter out invalid points
+        // Range limits per parameter type
+        const paramRanges = {
+            volume: [0, 1],
+            pan: [-1, 1],
+            filterCutoff: [20, 20000],
+            filterResonance: [0, 20],
+            reverbWet: [0, 1],
+            delayWet: [0, 1],
+            delayFeedback: [0, 0.95],
+            distortion: [0, 1],
+            chorusWet: [0, 1],
+            tempo: [20, 300],
+        };
+        const range = paramRanges[param];
+        // Filter out invalid points and clamp values to valid ranges
         const validPoints = points.filter(p => typeof p.beat === 'number' && !isNaN(p.beat) && p.beat >= 1 &&
-            typeof p.value === 'number' && !isNaN(p.value));
+            typeof p.value === 'number' && !isNaN(p.value)).map(p => {
+            if (range) {
+                return { ...p, value: Math.max(range[0], Math.min(range[1], p.value)) };
+            }
+            return p;
+        });
         // Merge new points, replacing any at the same beat
         for (const newPoint of validPoints) {
             const existingIdx = lane.points.findIndex(p => p.beat === newPoint.beat);
@@ -540,8 +590,8 @@ export class CompositionState extends EventEmitter {
         const track = this.composition.tracks.find(t => t.id === trackId);
         if (!track)
             throw new Error(`Track not found: ${trackId}`);
-        // Remove existing notes in the range
-        track.notes = track.notes.filter(n => n.startBeat < startBeat || n.startBeat >= endBeat);
+        // Remove existing notes that overlap the range
+        track.notes = track.notes.filter(n => (n.startBeat + n.duration) <= startBeat || n.startBeat >= endBeat);
         // Add new notes
         const fullNotes = newNotes.map(n => ({ ...n, trackId }));
         track.notes.push(...fullNotes);

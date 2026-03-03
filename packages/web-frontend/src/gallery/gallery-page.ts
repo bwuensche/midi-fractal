@@ -13,6 +13,8 @@ export class GalleryPage {
   private searchInput: HTMLInputElement | null = null;
   private loadMoreBtn: HTMLElement | null = null;
   private emptyEl: HTMLElement | null = null;
+  private errorEl: HTMLElement | null = null;
+  private loadingEl: HTMLElement | null = null;
   private statusEl: HTMLElement | null = null;
 
   private items: GalleryItem[] = [];
@@ -86,6 +88,22 @@ export class GalleryPage {
     this.gridEl.className = 'gallery-grid';
     page.appendChild(this.gridEl);
 
+    // ── Loading state ────────────────────────────────────────
+    this.loadingEl = document.createElement('div');
+    this.loadingEl.className = 'gallery-loading';
+    this.loadingEl.innerHTML = `
+      <div class="gallery-loading-spinner"></div>
+      <div class="gallery-loading-text">Loading compositions...</div>
+    `;
+    this.loadingEl.style.display = 'none';
+    page.appendChild(this.loadingEl);
+
+    // ── Error state ──────────────────────────────────────────
+    this.errorEl = document.createElement('div');
+    this.errorEl.className = 'gallery-empty';
+    this.errorEl.style.display = 'none';
+    page.appendChild(this.errorEl);
+
     // ── Empty state ─────────────────────────────────────────
     this.emptyEl = document.createElement('div');
     this.emptyEl.className = 'gallery-empty';
@@ -127,6 +145,8 @@ export class GalleryPage {
     this.searchInput = null;
     this.loadMoreBtn = null;
     this.emptyEl = null;
+    this.errorEl = null;
+    this.loadingEl = null;
     this.statusEl = null;
     this.items = [];
     this.total = 0;
@@ -152,7 +172,13 @@ export class GalleryPage {
   private async fetchItems(offset: number): Promise<void> {
     if (this.loading) return;
     this.loading = true;
-    this.updateStatus('Loading...');
+
+    // Show loading state
+    if (this.loadingEl) this.loadingEl.style.display = 'flex';
+    if (this.errorEl) this.errorEl.style.display = 'none';
+    if (offset === 0 && this.gridEl) this.gridEl.style.display = 'none';
+    if (this.emptyEl) this.emptyEl.style.display = 'none';
+    this.updateStatus('');
 
     try {
       const res = await fetchGallery({
@@ -168,6 +194,7 @@ export class GalleryPage {
       }
       this.total = res.total;
 
+      if (this.loadingEl) this.loadingEl.style.display = 'none';
       this.renderGrid();
       this.updateLoadMoreVisibility();
       this.updateEmptyState();
@@ -178,8 +205,9 @@ export class GalleryPage {
       );
     } catch (err) {
       console.error('Gallery fetch error:', err);
-      this.updateStatus('Failed to load gallery. Is the API server running?');
-      this.updateEmptyState();
+      if (this.loadingEl) this.loadingEl.style.display = 'none';
+      if (this.gridEl) this.gridEl.style.display = 'none';
+      this.showErrorState('Failed to load gallery. Is the API server running?');
     } finally {
       this.loading = false;
     }
@@ -365,6 +393,32 @@ export class GalleryPage {
     if (this.statusEl) {
       this.statusEl.textContent = text;
     }
+  }
+
+  private showErrorState(message: string): void {
+    if (!this.errorEl) return;
+    this.errorEl.innerHTML = '';
+
+    const icon = document.createElement('div');
+    icon.className = 'gallery-empty-icon';
+    icon.textContent = '\u26A0';
+    this.errorEl.appendChild(icon);
+
+    const title = document.createElement('div');
+    title.className = 'gallery-empty-title';
+    title.textContent = message;
+    this.errorEl.appendChild(title);
+
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'gallery-btn';
+    retryBtn.textContent = 'Retry';
+    retryBtn.style.marginTop = '12px';
+    retryBtn.addEventListener('click', () => this.refresh());
+    this.errorEl.appendChild(retryBtn);
+
+    this.errorEl.style.display = 'flex';
+    if (this.emptyEl) this.emptyEl.style.display = 'none';
+    this.updateStatus('');
   }
 
   private updateEmptyState(): void {
@@ -724,6 +778,37 @@ export class GalleryPage {
         font-size: 12px;
         color: rgba(220, 210, 190, 0.25);
         letter-spacing: 0.04em;
+      }
+
+      /* ── Loading State ─────────────────────────── */
+      .gallery-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 24px;
+        flex: 1;
+        text-align: center;
+      }
+
+      .gallery-loading-spinner {
+        width: 32px;
+        height: 32px;
+        border: 2px solid rgba(196, 164, 65, 0.15);
+        border-top-color: rgba(196, 164, 65, 0.6);
+        border-radius: 50%;
+        animation: gallery-spin 0.8s linear infinite;
+        margin-bottom: 12px;
+      }
+
+      @keyframes gallery-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .gallery-loading-text {
+        font-size: 12px;
+        color: rgba(196, 164, 65, 0.4);
+        letter-spacing: 0.06em;
       }
 
       /* ── Load More ─────────────────────────────── */

@@ -9,10 +9,12 @@ export async function initStorage() {
 }
 // --- Compositions ---
 export async function saveComposition(id, data) {
+    validateId(id);
     const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
     await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
 }
 export async function getComposition(id) {
+    validateId(id);
     const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
     try {
         const raw = await fs.readFile(filePath, 'utf-8');
@@ -80,6 +82,7 @@ export async function listCompositions(options) {
     return { items: paginated, total };
 }
 export async function deleteComposition(id) {
+    validateId(id);
     const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
     try {
         await fs.unlink(filePath);
@@ -94,10 +97,12 @@ export async function deleteComposition(id) {
 }
 // --- Moments ---
 export async function saveMoment(id, data) {
+    validateId(id);
     const filePath = path.join(MOMENTS_DIR, `${id}.json`);
     await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
 }
 export async function getMoment(id) {
+    validateId(id);
     const filePath = path.join(MOMENTS_DIR, `${id}.json`);
     try {
         const raw = await fs.readFile(filePath, 'utf-8');
@@ -155,6 +160,12 @@ export async function listMoments(options) {
     return { items: paginated, total };
 }
 // --- Helpers ---
+const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+function validateId(id) {
+    if (!SAFE_ID_PATTERN.test(id)) {
+        throw new Error(`Invalid ID: contains disallowed characters`);
+    }
+}
 function isNodeError(err) {
     return err instanceof Error && 'code' in err;
 }

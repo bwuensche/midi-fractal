@@ -30,8 +30,8 @@ router.post('/api/compositions', async (req, res) => {
 });
 router.get('/api/compositions', async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit) || 20;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.max(1, Math.min(parseInt(req.query.limit) || 20, 100));
+        const offset = Math.max(0, parseInt(req.query.offset) || 0);
         const search = req.query.search;
         const result = await listCompositions({ limit, offset, search });
         res.json(result);
@@ -128,8 +128,8 @@ router.post('/api/moments', async (req, res) => {
 });
 router.get('/api/moments', async (req, res) => {
     try {
-        const limit = parseInt(req.query.limit) || 20;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.max(1, Math.min(parseInt(req.query.limit) || 20, 100));
+        const offset = Math.max(0, parseInt(req.query.offset) || 0);
         const compositionId = req.query.compositionId;
         const result = await listMoments({ compositionId, limit, offset });
         res.json(result);

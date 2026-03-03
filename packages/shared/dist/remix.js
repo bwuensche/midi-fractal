@@ -87,7 +87,7 @@ function scaleDegreeToSemitone(degree, rootPitchClass, mode) {
     const len = intervals.length;
     // Handle wrapping for degrees outside 0..len-1
     const normalizedDegree = ((degree % len) + len) % len;
-    const octaveShift = Math.floor(degree / len) - (degree < 0 && degree % len !== 0 ? 1 : 0);
+    const octaveShift = Math.floor(degree / len);
     return rootPitchClass + intervals[normalizedDegree] + octaveShift * 12;
 }
 /** Find the root pitch class (0-11) for a named root. */

@@ -149,7 +149,7 @@ export class CompositionState extends EventEmitter {
     if (!track) throw new Error(`Track not found: ${trackId}`);
     const beforeCount = track.notes.length;
     track.notes = track.notes.filter(
-      n => n.startBeat < startBeat || n.startBeat >= endBeat
+      n => (n.startBeat + n.duration) <= startBeat || n.startBeat >= endBeat
     );
     const removed = beforeCount - track.notes.length;
     this.logAction('delete_notes', `Deleted ${removed} notes from track "${track.name}" in beats ${startBeat}-${endBeat}`);
@@ -494,11 +494,31 @@ export class CompositionState extends EventEmitter {
       this.composition.automation.push(lane);
     }
 
-    // Filter out invalid points
+    // Range limits per parameter type
+    const paramRanges: Record<string, [number, number]> = {
+      volume: [0, 1],
+      pan: [-1, 1],
+      filterCutoff: [20, 20000],
+      filterResonance: [0, 20],
+      reverbWet: [0, 1],
+      delayWet: [0, 1],
+      delayFeedback: [0, 0.95],
+      distortion: [0, 1],
+      chorusWet: [0, 1],
+      tempo: [20, 300],
+    };
+    const range = paramRanges[param];
+
+    // Filter out invalid points and clamp values to valid ranges
     const validPoints = points.filter(p =>
       typeof p.beat === 'number' && !isNaN(p.beat) && p.beat >= 1 &&
       typeof p.value === 'number' && !isNaN(p.value)
-    );
+    ).map(p => {
+      if (range) {
+        return { ...p, value: Math.max(range[0], Math.min(range[1], p.value)) };
+      }
+      return p;
+    });
 
     // Merge new points, replacing any at the same beat
     for (const newPoint of validPoints) {
@@ -689,9 +709,9 @@ export class CompositionState extends EventEmitter {
     const track = this.composition.tracks.find(t => t.id === trackId);
     if (!track) throw new Error(`Track not found: ${trackId}`);
 
-    // Remove existing notes in the range
+    // Remove existing notes that overlap the range
     track.notes = track.notes.filter(
-      n => n.startBeat < startBeat || n.startBeat >= endBeat
+      n => (n.startBeat + n.duration) <= startBeat || n.startBeat >= endBeat
     );
 
     // Add new notes

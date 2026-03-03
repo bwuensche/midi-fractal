@@ -353,9 +353,20 @@ export function registerBlueprintTools(server, state, bridge) {
             }
         }
         // Check that motifs are used (at least referenced in notes patterns)
-        // Simple heuristic: check if any notes match motif interval patterns
+        // Heuristic: check if any track contains a note sequence matching the motif's intervals
         for (const motif of blueprint.motifs) {
-            const motifUsed = composition.tracks.some(t => t.notes.length > 0);
+            const motifUsed = composition.tracks.some(t => {
+                if (t.notes.length < motif.intervals.length)
+                    return false;
+                const sorted = [...t.notes].sort((a, b) => a.startBeat - b.startBeat);
+                for (let i = 0; i <= sorted.length - motif.intervals.length; i++) {
+                    const rootPitch = sorted[i].pitch;
+                    const matches = motif.intervals.every((interval, j) => sorted[i + j].pitch === rootPitch + interval);
+                    if (matches)
+                        return true;
+                }
+                return false;
+            });
             if (!motifUsed) {
                 issues.push({
                     type: 'unused_motif',

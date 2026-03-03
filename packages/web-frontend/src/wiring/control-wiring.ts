@@ -361,7 +361,10 @@ export function wireControls(ctx: AppContext): void {
         if (result === 'accept') {
           mapper.updateFromComposition(remixed);
           if (remixed.sections) mapper.updateSections(remixed.sections);
-          try { player.scheduleComposition(remixed); } catch {}
+          try { player.scheduleComposition(remixed); } catch (e) {
+            console.warn('[control-wiring] Scheduling error:', e);
+            toast.show('Playback error: ' + (e as Error).message, 'error');
+          }
           agentLayer.updateComposition(remixed);
           sanskritLayer.updateComposition(remixed);
           mixerPanel.updateComposition(remixed);

@@ -14,11 +14,13 @@ export async function initStorage(): Promise<void> {
 // --- Compositions ---
 
 export async function saveComposition(id: string, data: Record<string, unknown>): Promise<void> {
+  validateId(id);
   const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
   await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export async function getComposition(id: string): Promise<Record<string, unknown> | null> {
+  validateId(id);
   const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
   try {
     const raw = await fs.readFile(filePath, 'utf-8');
@@ -96,6 +98,7 @@ export async function listCompositions(options?: {
 }
 
 export async function deleteComposition(id: string): Promise<boolean> {
+  validateId(id);
   const filePath = path.join(COMPOSITIONS_DIR, `${id}.json`);
   try {
     await fs.unlink(filePath);
@@ -111,11 +114,13 @@ export async function deleteComposition(id: string): Promise<boolean> {
 // --- Moments ---
 
 export async function saveMoment(id: string, data: Record<string, unknown>): Promise<void> {
+  validateId(id);
   const filePath = path.join(MOMENTS_DIR, `${id}.json`);
   await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export async function getMoment(id: string): Promise<Record<string, unknown> | null> {
+  validateId(id);
   const filePath = path.join(MOMENTS_DIR, `${id}.json`);
   try {
     const raw = await fs.readFile(filePath, 'utf-8');
@@ -182,6 +187,14 @@ export async function listMoments(options?: {
 }
 
 // --- Helpers ---
+
+const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+
+function validateId(id: string): void {
+  if (!SAFE_ID_PATTERN.test(id)) {
+    throw new Error(`Invalid ID: contains disallowed characters`);
+  }
+}
 
 function isNodeError(err: unknown): err is NodeJS.ErrnoException {
   return err instanceof Error && 'code' in err;

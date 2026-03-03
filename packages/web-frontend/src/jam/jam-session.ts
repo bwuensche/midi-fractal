@@ -66,7 +66,10 @@ export class JamSession {
   private pendingCreate: { name: string; composition: any } | null = null;
   private pendingJoin: { sessionId: string; name: string } | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimeout: ReturnType<typeof setTimeout> | null = null;
   private intentionalDisconnect = false;
+  private reconnectAttempts = 0;
+  private maxReconnectDelay = 30000;
 
   // ── Connection ──────────────────────────────────────────────
 
@@ -80,7 +83,21 @@ export class JamSession {
     const wsUrl = apiUrl.replace(/^http/, 'ws') + '/ws/jam';
     this.ws = new WebSocket(wsUrl);
 
+    // Connection timeout
+    this.connectTimeout = setTimeout(() => {
+      if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
+        console.warn('[jam-session] Connection timeout after 10s');
+        this.ws.close();
+      }
+    }, 10000);
+
     this.ws.onopen = () => {
+      if (this.connectTimeout) {
+        clearTimeout(this.connectTimeout);
+        this.connectTimeout = null;
+      }
+      this.reconnectAttempts = 0;
+
       // If we had a pending operation, execute it now
       if (this.pendingCreate) {
         const { name, composition } = this.pendingCreate;
@@ -97,17 +114,23 @@ export class JamSession {
       try {
         const message = JSON.parse(event.data as string) as JamServerMessage;
         this.handleMessage(message);
-      } catch {
-        // Ignore malformed messages
+      } catch (err) {
+        console.warn('[jam-session] Failed to parse message:', err);
       }
     };
 
     this.ws.onclose = () => {
+      if (this.connectTimeout) {
+        clearTimeout(this.connectTimeout);
+        this.connectTimeout = null;
+      }
       if (this.intentionalDisconnect) return;
-      // If we were in a session, notify listeners
+
+      // If we were in a session, attempt reconnection with backoff
       if (this.sessionId) {
         this.cleanup();
         this.emitStateChange();
+        this.scheduleReconnect(apiUrl);
       }
     };
 
@@ -122,6 +145,11 @@ export class JamSession {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+
+    if (this.connectTimeout) {
+      clearTimeout(this.connectTimeout);
+      this.connectTimeout = null;
     }
 
     if (this.ws) {
@@ -142,6 +170,17 @@ export class JamSession {
     this.cursorCallbacks = [];
     this.compositionCallbacks = [];
     this.errorCallbacks = [];
+  }
+
+  private scheduleReconnect(apiUrl: string): void {
+    if (this.intentionalDisconnect) return;
+    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), this.maxReconnectDelay);
+    this.reconnectAttempts++;
+    console.log(`[jam-session] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect(apiUrl);
+    }, delay);
   }
 
   private cleanup(): void {
