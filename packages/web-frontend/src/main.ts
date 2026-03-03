@@ -92,6 +92,7 @@ function main() {
       playback.currentDt, playback.currentTime,
       playback.currentAnalysis.bass, playback.currentAnalysis.rms,
       playback.currentAnalysis.mid, playback.currentAnalysis.bands,
+      renderer.getPostFBO(), [0, 0, canvas.width, canvas.height],
     );
     particleSystem.render(
       renderer.getPostFBO(), canvas.width, canvas.height,

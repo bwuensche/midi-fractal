@@ -39,6 +39,10 @@ export class ParticleSystem {
   private simProg: ProgramUniforms | null = null;
   private renderProg: ProgramUniforms | null = null;
 
+  // Cached attribute locations (avoids per-frame getAttribLocation calls)
+  private simPosLoc = -1;
+  private renderIndexLoc = -1;
+
   // Geometry buffers
   private quadBuffer: WebGLBuffer | null = null;
   private indexBuffer: WebGLBuffer | null = null;
@@ -49,6 +53,18 @@ export class ParticleSystem {
 
   // OES_texture_float availability
   private hasFloatTexture = false;
+
+  // Pre-allocated spawn row buffers (avoids per-batch allocation)
+  private spawnPosVelRow = new Float32Array(PARTICLE_TEX_WIDTH * 4);
+  private spawnMetaRow = new Float32Array(PARTICLE_TEX_WIDTH * 4);
+  private spawnPosVelRowU8 = new Uint8Array(PARTICLE_TEX_WIDTH * 4);
+  private spawnMetaRowU8 = new Uint8Array(PARTICLE_TEX_WIDTH * 4);
+
+  // Pre-allocated single-pixel spawn buffers
+  private singlePosVel = new Float32Array(4);
+  private singleMeta = new Float32Array(4);
+  private singlePosVelU8 = new Uint8Array(4);
+  private singleMetaU8 = new Uint8Array(4);
 
   constructor(gl: WebGLRenderingContext) {
     this.gl = gl;
@@ -136,12 +152,16 @@ export class ParticleSystem {
       'u_audioBass', 'u_audioEnergy', 'u_gravity', 'u_damping', 'u_turbulence',
       'u_bands', 'u_bandsHigh',
     ]);
+    // Cache attribute location once
+    this.simPosLoc = gl.getAttribLocation(this.simProg.program, 'a_position');
 
     // Compile render program (point sprites)
     this.renderProg = this.compileProgram(particleRenderVert, particleRenderFrag, [
       'u_particles', 'u_texSize', 'u_pointScale',
       'u_baseColor', 'u_time',
     ]);
+    // Cache attribute location once
+    this.renderIndexLoc = gl.getAttribLocation(this.renderProg.program, 'a_index');
 
     // Create fullscreen quad buffer for simulation
     this.quadBuffer = gl.createBuffer()!;
@@ -277,8 +297,11 @@ export class ParticleSystem {
           const width = maxCol - minCol + 1;
 
           if (this.hasFloatTexture) {
-            const posVelRow = new Float32Array(width * 4);
-            const metaRow = new Float32Array(width * 4);
+            // Use pre-allocated buffer (subarray view for the needed width)
+            const posVelRow = this.spawnPosVelRow;
+            const metaRow = this.spawnMetaRow;
+            // Zero the region we'll use
+            for (let k = 0; k < width * 4; k++) { posVelRow[k] = 0; metaRow[k] = 0; }
             for (const { col, cmd } of entries) {
               const offset = (col - minCol) * 4;
               posVelRow[offset] = cmd.x;
@@ -290,11 +313,14 @@ export class ParticleSystem {
               metaRow[offset + 2] = cmd.instrumentIndex / 21.0;
               metaRow[offset + 3] = cmd.size / 20.0;
             }
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.FLOAT, posVelRow);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.FLOAT, metaRow);
+            const pvView = posVelRow.subarray(0, width * 4);
+            const mView = metaRow.subarray(0, width * 4);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.FLOAT, pvView);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.FLOAT, mView);
           } else {
-            const posVelRow = new Uint8Array(width * 4);
-            const metaRow = new Uint8Array(width * 4);
+            const posVelRow = this.spawnPosVelRowU8;
+            const metaRow = this.spawnMetaRowU8;
+            for (let k = 0; k < width * 4; k++) { posVelRow[k] = 0; metaRow[k] = 0; }
             for (const { col, cmd } of entries) {
               const offset = (col - minCol) * 4;
               posVelRow[offset] = Math.round(cmd.x * 255);
@@ -306,8 +332,10 @@ export class ParticleSystem {
               metaRow[offset + 2] = Math.round((cmd.instrumentIndex / 21.0) * 255);
               metaRow[offset + 3] = Math.round(Math.min(1, cmd.size / 20.0) * 255);
             }
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelRow);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaRow);
+            const pvView = posVelRow.subarray(0, width * 4);
+            const mView = metaRow.subarray(0, width * 4);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, pvView);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, minCol, row + PARTICLE_TEX_HEIGHT, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, mView);
           }
         }
       }
@@ -329,36 +357,40 @@ export class ParticleSystem {
   /** Upload a single particle spawn at a specific texture position */
   private uploadSingleSpawnAt(gl: WebGLRenderingContext, col: number, row: number, cmd: SpawnCommand): void {
     if (this.hasFloatTexture) {
-      const posVelData = new Float32Array([cmd.x, cmd.y, cmd.vx, cmd.vy]);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, posVelData);
-      const metaData = new Float32Array([
-        cmd.life, cmd.life,
-        cmd.instrumentIndex / 21.0,
-        cmd.size / 20.0,
-      ]);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, metaData);
+      const pv = this.singlePosVel;
+      pv[0] = cmd.x; pv[1] = cmd.y; pv[2] = cmd.vx; pv[3] = cmd.vy;
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.FLOAT, pv);
+      const m = this.singleMeta;
+      m[0] = cmd.life; m[1] = cmd.life;
+      m[2] = cmd.instrumentIndex / 21.0;
+      m[3] = cmd.size / 20.0;
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.FLOAT, m);
     } else {
-      const posVelData = new Uint8Array([
-        Math.round(cmd.x * 255),
-        Math.round(cmd.y * 255),
-        Math.round(((cmd.vx + 1) * 0.5) * 255),
-        Math.round(((cmd.vy + 1) * 0.5) * 255),
-      ]);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, posVelData);
-      const metaData = new Uint8Array([
-        Math.round(Math.min(1, cmd.life / 5.0) * 255),
-        Math.round(Math.min(1, cmd.life / 5.0) * 255),
-        Math.round((cmd.instrumentIndex / 21.0) * 255),
-        Math.round(Math.min(1, cmd.size / 20.0) * 255),
-      ]);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, metaData);
+      const pv = this.singlePosVelU8;
+      pv[0] = Math.round(cmd.x * 255);
+      pv[1] = Math.round(cmd.y * 255);
+      pv[2] = Math.round(((cmd.vx + 1) * 0.5) * 255);
+      pv[3] = Math.round(((cmd.vy + 1) * 0.5) * 255);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pv);
+      const m = this.singleMetaU8;
+      m[0] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
+      m[1] = Math.round(Math.min(1, cmd.life / 5.0) * 255);
+      m[2] = Math.round((cmd.instrumentIndex / 21.0) * 255);
+      m[3] = Math.round(Math.min(1, cmd.size / 20.0) * 255);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row + PARTICLE_TEX_HEIGHT, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, m);
     }
   }
 
   /**
    * Run the simulation pass: read from current texture, write to the other FBO.
+   * parentFBO and parentViewport allow restoring GL state without costly gl.getParameter() calls.
    */
-  simulate(dt: number, time: number, audioBass: number, audioEnergy: number, turbulence: number, bands?: number[]): void {
+  simulate(
+    dt: number, time: number, audioBass: number, audioEnergy: number, turbulence: number,
+    bands?: number[],
+    parentFBO?: WebGLFramebuffer | null,
+    parentViewport?: [number, number, number, number],
+  ): void {
     if (!this.initialized || !this.simProg) return;
 
     // Process any pending spawns into the read texture
@@ -368,21 +400,16 @@ export class ParticleSystem {
     const readIdx = this.pingPong;
     const writeIdx = 1 - this.pingPong;
 
-    // Save state
-    const prevFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
-    const prevViewport = gl.getParameter(gl.VIEWPORT) as Int32Array;
-
     // Bind write FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[writeIdx]);
     gl.viewport(0, 0, PARTICLE_TEX_WIDTH, PARTICLE_TEX_HEIGHT * 2);
 
     gl.useProgram(this.simProg.program);
 
-    // Bind quad buffer
+    // Bind quad buffer (use cached attribute location)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
-    const posLoc = gl.getAttribLocation(this.simProg.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.simPosLoc);
+    gl.vertexAttribPointer(this.simPosLoc, 2, gl.FLOAT, false, 0, 0);
 
     // Bind read texture
     gl.activeTexture(gl.TEXTURE0);
@@ -413,14 +440,20 @@ export class ParticleSystem {
     gl.disable(gl.BLEND);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disableVertexAttribArray(posLoc);
+    gl.disableVertexAttribArray(this.simPosLoc);
 
     // Swap ping-pong
     this.pingPong = writeIdx;
 
-    // Restore framebuffer and viewport
-    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
-    gl.viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    // Restore framebuffer and viewport from known state (avoids GPU→CPU sync stalls)
+    if (parentFBO !== undefined) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, parentFBO);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    if (parentViewport) {
+      gl.viewport(parentViewport[0], parentViewport[1], parentViewport[2], parentViewport[3]);
+    }
   }
 
   /**
@@ -444,11 +477,10 @@ export class ParticleSystem {
 
     gl.useProgram(this.renderProg.program);
 
-    // Bind particle index buffer
+    // Bind particle index buffer (use cached attribute location)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.indexBuffer);
-    const indexLoc = gl.getAttribLocation(this.renderProg.program, 'a_index');
-    gl.enableVertexAttribArray(indexLoc);
-    gl.vertexAttribPointer(indexLoc, 1, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.renderIndexLoc);
+    gl.vertexAttribPointer(this.renderIndexLoc, 1, gl.FLOAT, false, 0, 0);
 
     // Bind current particle texture
     gl.activeTexture(gl.TEXTURE0);
@@ -475,7 +507,7 @@ export class ParticleSystem {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     // Clean up attribute
-    gl.disableVertexAttribArray(indexLoc);
+    gl.disableVertexAttribArray(this.renderIndexLoc);
   }
 
   destroy(): void {
@@ -500,6 +532,8 @@ export class ParticleSystem {
     this.indexBuffer = null;
     this.simProg = null;
     this.renderProg = null;
+    this.simPosLoc = -1;
+    this.renderIndexLoc = -1;
     this.spawnQueue = [];
     this.initialized = false;
   }

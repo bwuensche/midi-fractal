@@ -32,42 +32,83 @@ const BARK_BANDS: [number, number][] = [
 ];
 
 const FFT_SIZE = 1024;
+const HALF_FFT = FFT_SIZE / 2;
 const NUM_BANDS = 8;
+const FLUX_HISTORY_LEN = 30;
 const BAND_FLUX_HISTORY_LEN = 15;
+const BAND_SCALING = [6, 5, 4, 3.5, 3, 4, 5, 6] as const; // empirical per-band scaling
 
 export class AudioAnalyzer {
   private fft: Tone.FFT;
   private waveform: Tone.Waveform;
   private prevSpectrum: Float32Array;
-  private fluxHistory: number[] = [];
+
+  // ── Pre-allocated reusable buffers (avoids per-frame GC pressure) ──
+  private linearPower = new Float32Array(HALF_FFT);
+  private bandsBuffer = new Float32Array(NUM_BANDS);
+  private bandOnsetsBuffer: boolean[] = new Array(NUM_BANDS).fill(false);
+
+  // ── Flux circular buffers (eliminates O(n) Array.shift()) ──
+  private fluxRing = new Float32Array(FLUX_HISTORY_LEN);
+  private fluxHead = 0;
+  private fluxCount = 0;
   private fluxThreshold = 0;
 
   // Per-band onset detection state
-  private prevBandEnergy: number[] = new Array(NUM_BANDS).fill(0);
-  private bandFluxHistory: number[][] = Array.from({ length: NUM_BANDS }, () => []);
+  private prevBandEnergy = new Float32Array(NUM_BANDS);
+  private bandFluxRing = new Float32Array(NUM_BANDS * BAND_FLUX_HISTORY_LEN);
+  private bandFluxHead = new Uint8Array(NUM_BANDS);
+  private bandFluxCount = new Uint8Array(NUM_BANDS);
 
   // Smoothed RMS with fast attack / slow release
   private smoothedRms = 0;
+
+  // ── Constants computed once (not every frame) ──
+  private readonly binHz: number;
+  private readonly binToBand: Int8Array; // maps FFT bin index → band index (-1 = no band)
+
+  // ── Reusable result object (callers must not store references across frames) ──
+  private result: AudioAnalysis = {
+    bass: 0, mid: 0, high: 0, rms: 0, peak: 0,
+    isBeat: false, beatStrength: 0, spectralCentroid: 0,
+    bands: new Array(NUM_BANDS).fill(0),
+    bandOnsets: new Array(NUM_BANDS).fill(false),
+    spectralFlatness: 0, spectralRolloff: 0, spectralFlux: 0,
+  };
 
   constructor() {
     this.fft = new Tone.FFT(FFT_SIZE);
     this.waveform = new Tone.Waveform(256);
     Tone.getDestination().connect(this.fft);
     Tone.getDestination().connect(this.waveform);
-    this.prevSpectrum = new Float32Array(FFT_SIZE / 2);
+    this.prevSpectrum = new Float32Array(HALF_FFT);
+
+    // Compute constants once
+    const sampleRate = Tone.getContext().sampleRate;
+    this.binHz = sampleRate / FFT_SIZE;
+
+    // Build bin → band lookup table (single O(512) pass replaces O(8×512) nested loop)
+    this.binToBand = new Int8Array(HALF_FFT);
+    for (let i = 0; i < HALF_FFT; i++) {
+      const freq = i * this.binHz;
+      let band = -1;
+      for (let b = 0; b < NUM_BANDS; b++) {
+        if (freq >= BARK_BANDS[b][0] && freq < BARK_BANDS[b][1]) {
+          band = b;
+          break;
+        }
+      }
+      this.binToBand[i] = band;
+    }
   }
 
   analyze(): AudioAnalysis {
     const spectrum = this.fft.getValue() as Float32Array;
     const waveformData = this.waveform.getValue() as Float32Array;
+    const binHz = this.binHz;
+    const linearPower = this.linearPower;
 
-    // Frequency bin resolution: sampleRate / fftSize
-    // At 44100Hz with 1024 bins -> ~43Hz per bin
-    const sampleRate = Tone.getContext().sampleRate;
-    const binHz = sampleRate / FFT_SIZE;
-
-    // Convert entire spectrum to linear power for reuse
-    const linearPower = new Float32Array(spectrum.length);
+    // Convert entire spectrum to linear power (reuse pre-allocated buffer)
     for (let i = 0; i < spectrum.length; i++) {
       const linear = Math.pow(10, spectrum[i] / 20);
       linearPower[i] = linear * linear;
@@ -101,38 +142,40 @@ export class AudioAnalyzer {
     const mid = Math.min(1, Math.sqrt(Math.max(0, midEnergy)) * 3);
     const high = Math.min(1, Math.sqrt(Math.max(0, highEnergy)) * 5);
 
-    // ── 8 bark-scale perceptual bands ──
-    const bands = new Array(NUM_BANDS).fill(0);
-    const bandScaling = [6, 5, 4, 3.5, 3, 4, 5, 6]; // empirical per-band scaling
+    // ── 8 bark-scale perceptual bands (single O(512) pass via precomputed LUT) ──
+    const bands = this.bandsBuffer;
+    bands.fill(0);
+
+    for (let i = 0; i < spectrum.length; i++) {
+      const band = this.binToBand[i];
+      if (band >= 0) {
+        bands[band] += linearPower[i];
+      }
+    }
 
     for (let b = 0; b < NUM_BANDS; b++) {
-      const [lo, hi] = BARK_BANDS[b];
-      let bandPower = 0;
-      for (let i = 0; i < spectrum.length; i++) {
-        const freq = i * binHz;
-        if (freq >= lo && freq < hi) {
-          bandPower += linearPower[i];
-        }
-      }
-      bands[b] = Math.min(1, Math.sqrt(Math.max(0, bandPower)) * bandScaling[b]);
+      bands[b] = Math.min(1, Math.sqrt(Math.max(0, bands[b])) * BAND_SCALING[b]);
     }
 
     // ── Per-band onset detection ──
-    const bandOnsets = new Array(NUM_BANDS).fill(false);
+    const bandOnsets = this.bandOnsetsBuffer;
     for (let b = 0; b < NUM_BANDS; b++) {
       // Compute per-band flux (only positive differences = onsets)
       const bandFlux = Math.max(0, bands[b] - this.prevBandEnergy[b]);
 
-      // Maintain per-band flux history
-      this.bandFluxHistory[b].push(bandFlux);
-      if (this.bandFluxHistory[b].length > BAND_FLUX_HISTORY_LEN) {
-        this.bandFluxHistory[b].shift();
-      }
+      // Write to circular buffer
+      const ringOffset = b * BAND_FLUX_HISTORY_LEN;
+      this.bandFluxRing[ringOffset + this.bandFluxHead[b]] = bandFlux;
+      this.bandFluxHead[b] = (this.bandFluxHead[b] + 1) % BAND_FLUX_HISTORY_LEN;
+      if (this.bandFluxCount[b] < BAND_FLUX_HISTORY_LEN) this.bandFluxCount[b]++;
 
-      // Per-band adaptive threshold
-      const avgBandFlux = this.bandFluxHistory[b].length > 0
-        ? this.bandFluxHistory[b].reduce((a, v) => a + v, 0) / this.bandFluxHistory[b].length
-        : 0;
+      // Per-band adaptive threshold (sum over circular buffer)
+      let bandFluxSum = 0;
+      const count = this.bandFluxCount[b];
+      for (let j = 0; j < count; j++) {
+        bandFluxSum += this.bandFluxRing[ringOffset + j];
+      }
+      const avgBandFlux = count > 0 ? bandFluxSum / count : 0;
       const bandThreshold = avgBandFlux * 1.5 + 0.02;
 
       bandOnsets[b] = bandFlux > bandThreshold;
@@ -213,13 +256,16 @@ export class AudioAnalyzer {
     }
     this.prevSpectrum.set(spectrum);
 
-    // Adaptive threshold for beat detection
-    this.fluxHistory.push(flux);
-    if (this.fluxHistory.length > 30) this.fluxHistory.shift();
+    // Adaptive threshold for beat detection (circular buffer)
+    this.fluxRing[this.fluxHead] = flux;
+    this.fluxHead = (this.fluxHead + 1) % FLUX_HISTORY_LEN;
+    if (this.fluxCount < FLUX_HISTORY_LEN) this.fluxCount++;
 
-    const avgFlux = this.fluxHistory.length > 0
-      ? this.fluxHistory.reduce((a, b) => a + b, 0) / this.fluxHistory.length
-      : 0;
+    let fluxSum = 0;
+    for (let i = 0; i < this.fluxCount; i++) {
+      fluxSum += this.fluxRing[i];
+    }
+    const avgFlux = this.fluxCount > 0 ? fluxSum / this.fluxCount : 0;
     this.fluxThreshold = avgFlux * 1.5 + 10;
 
     const isBeat = flux > this.fluxThreshold && flux > 20;
@@ -230,10 +276,26 @@ export class AudioAnalyzer {
     const maxExpectedFlux = 500; // empirical upper bound for normalization
     const spectralFlux = Math.min(1, flux / maxExpectedFlux);
 
-    return {
-      bass, mid, high, rms, peak, isBeat, beatStrength, spectralCentroid,
-      bands, bandOnsets, spectralFlatness, spectralRolloff, spectralFlux,
-    };
+    // ── Update reusable result object ──
+    const r = this.result;
+    r.bass = bass;
+    r.mid = mid;
+    r.high = high;
+    r.rms = rms;
+    r.peak = peak;
+    r.isBeat = isBeat;
+    r.beatStrength = beatStrength;
+    r.spectralCentroid = spectralCentroid;
+    // Copy band values to result arrays (must copy since bandsBuffer is reused)
+    for (let i = 0; i < NUM_BANDS; i++) {
+      r.bands[i] = bands[i];
+      r.bandOnsets[i] = bandOnsets[i];
+    }
+    r.spectralFlatness = spectralFlatness;
+    r.spectralRolloff = spectralRolloff;
+    r.spectralFlux = spectralFlux;
+
+    return r;
   }
 
   dispose(): void {

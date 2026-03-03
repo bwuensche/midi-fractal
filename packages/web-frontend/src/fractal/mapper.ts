@@ -139,6 +139,9 @@ export class FractalMapper {
   // Beat shatter state (A2: Beat Shatter)
   private shatterAmount = 0;
 
+  // Palette convergence flag (skip 24 lerp ops when palette matches target)
+  private paletteConverged = false;
+
   // UI-driven overrides
   private audioReactivityScale = 1.0;
   private postOverrides: Partial<{
@@ -165,6 +168,7 @@ export class FractalMapper {
     this.targetParams.palette = theme.palette.map(s => [...s.color] as [number, number, number]);
     this.targetParams.interiorColor = [...theme.interiorColor] as [number, number, number];
     this.targetParams.glowColor = [...theme.glowColor] as [number, number, number];
+    this.paletteConverged = false; // new target, need to lerp again
   }
 
   setVisualizationMode(mode: VisualizationType): void {
@@ -254,6 +258,7 @@ export class FractalMapper {
 
   setCustomPalette(stops: { position: number; color: [number, number, number] }[]): void {
     this.targetParams.palette = stops.map(s => [...s.color] as [number, number, number]);
+    this.paletteConverged = false;
   }
 
   setSymmetryMode(mode: number, amount: number): void {
@@ -622,36 +627,52 @@ export class FractalMapper {
     this.currentParams.colorShift = ((this.currentParams.colorShift % 1.0) + 1.0) % 1.0;
     this.currentParams.colorCycles = lerp(this.currentParams.colorCycles, this.targetParams.colorCycles, t);
 
-    // Lerp palette colors
-    if (this.currentParams.palette && this.targetParams.palette) {
-      for (let i = 0; i < 6; i++) {
-        for (let j = 0; j < 3; j++) {
-          this.currentParams.palette[i][j] = lerp(
-            this.currentParams.palette[i][j],
-            this.targetParams.palette[i][j],
-            t
-          );
+    // Lerp palette + interior + glow colors (skip when already converged)
+    if (!this.paletteConverged) {
+      const EPSILON = 0.0005;
+      let allConverged = true;
+
+      if (this.currentParams.palette && this.targetParams.palette) {
+        for (let i = 0; i < 6; i++) {
+          for (let j = 0; j < 3; j++) {
+            this.currentParams.palette[i][j] = lerp(
+              this.currentParams.palette[i][j],
+              this.targetParams.palette[i][j],
+              t
+            );
+            if (Math.abs(this.currentParams.palette[i][j] - this.targetParams.palette[i][j]) > EPSILON) {
+              allConverged = false;
+            }
+          }
         }
       }
-    }
-    // Lerp interior color
-    if (this.currentParams.interiorColor && this.targetParams.interiorColor) {
-      for (let j = 0; j < 3; j++) {
-        this.currentParams.interiorColor[j] = lerp(
-          this.currentParams.interiorColor[j],
-          this.targetParams.interiorColor[j],
-          t
-        );
+      if (this.currentParams.interiorColor && this.targetParams.interiorColor) {
+        for (let j = 0; j < 3; j++) {
+          this.currentParams.interiorColor[j] = lerp(
+            this.currentParams.interiorColor[j],
+            this.targetParams.interiorColor[j],
+            t
+          );
+          if (Math.abs(this.currentParams.interiorColor[j] - this.targetParams.interiorColor[j]) > EPSILON) {
+            allConverged = false;
+          }
+        }
       }
-    }
-    // Lerp glow color
-    if (this.currentParams.glowColor && this.targetParams.glowColor) {
-      for (let j = 0; j < 3; j++) {
-        this.currentParams.glowColor[j] = lerp(
-          this.currentParams.glowColor[j],
-          this.targetParams.glowColor[j],
-          t
-        );
+      if (this.currentParams.glowColor && this.targetParams.glowColor) {
+        for (let j = 0; j < 3; j++) {
+          this.currentParams.glowColor[j] = lerp(
+            this.currentParams.glowColor[j],
+            this.targetParams.glowColor[j],
+            t
+          );
+          if (Math.abs(this.currentParams.glowColor[j] - this.targetParams.glowColor[j]) > EPSILON) {
+            allConverged = false;
+          }
+        }
+      }
+
+      if (allConverged) {
+        this.paletteConverged = true;
       }
     }
 

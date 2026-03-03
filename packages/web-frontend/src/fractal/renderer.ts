@@ -67,6 +67,7 @@ export interface FractalParams {
 interface ProgramInfo {
   program: WebGLProgram;
   uniforms: Record<string, WebGLUniformLocation | null>;
+  posLoc: number; // cached a_position attribute location
 }
 
 export class FractalRenderer {
@@ -267,7 +268,8 @@ export class FractalRenderer {
       uniforms[name] = gl.getUniformLocation(program, name);
     }
 
-    return { program, uniforms };
+    const posLoc = gl.getAttribLocation(program, 'a_position');
+    return { program, uniforms, posLoc };
   }
 
   private setupGeometry() {
@@ -501,7 +503,8 @@ export class FractalRenderer {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
 
-      this.postProgram = { program, uniforms };
+      const posLoc = gl.getAttribLocation(program, 'a_position');
+      this.postProgram = { program, uniforms, posLoc };
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -554,9 +557,8 @@ export class FractalRenderer {
 
     // Explicitly rebind vertex buffer before setting attributes (may have changed between passes)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    const posLoc = gl.getAttribLocation(this.postProgram.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.postProgram.posLoc);
+    gl.vertexAttribPointer(this.postProgram.posLoc, 2, gl.FLOAT, false, 0, 0);
 
     // Bind scene texture (unit 0)
     gl.activeTexture(gl.TEXTURE0);
@@ -612,7 +614,7 @@ export class FractalRenderer {
     gl.uniform1f(u['u_shatterAmount']!, this.params.shatterAmount ?? 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disableVertexAttribArray(posLoc);
+    gl.disableVertexAttribArray(this.postProgram.posLoc);
 
     // Reset active texture to unit 0
     gl.activeTexture(gl.TEXTURE0);
@@ -708,7 +710,8 @@ export class FractalRenderer {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
 
-      this.bloomProgram = { program, uniforms };
+      const posLoc = gl.getAttribLocation(program, 'a_position');
+      this.bloomProgram = { program, uniforms, posLoc };
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -745,6 +748,9 @@ export class FractalRenderer {
     const gl = this.gl;
     if (!this.postTexture) return;
 
+    // Early-exit when bloom is negligible (skips 4 draw calls + 4 FBO binds)
+    if ((this.params.bloomIntensity ?? 0.15) < 0.01) return;
+
     // Initialize bloom FBOs lazily
     if (!this.bloomInitialized) {
       this.initBloom();
@@ -754,11 +760,10 @@ export class FractalRenderer {
 
     gl.useProgram(this.bloomProgram.program);
 
-    // Rebind vertex buffer
+    // Rebind vertex buffer (use cached attribute location)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    const posLoc = gl.getAttribLocation(this.bloomProgram.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.bloomProgram.posLoc);
+    gl.vertexAttribPointer(this.bloomProgram.posLoc, 2, gl.FLOAT, false, 0, 0);
 
     const u = this.bloomProgram.uniforms;
     gl.uniform1i(u['u_texture']!, 0);
@@ -792,7 +797,7 @@ export class FractalRenderer {
       srcTexture = this.bloomTextures[i];
     }
 
-    gl.disableVertexAttribArray(posLoc);
+    gl.disableVertexAttribArray(this.bloomProgram.posLoc);
 
     // Restore viewport and framebuffer state
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -863,9 +868,8 @@ export class FractalRenderer {
     gl.useProgram(this.bloomProgram.program);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    const posLoc = gl.getAttribLocation(this.bloomProgram.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.bloomProgram.posLoc);
+    gl.vertexAttribPointer(this.bloomProgram.posLoc, 2, gl.FLOAT, false, 0, 0);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.feedbackFBO);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -879,7 +883,7 @@ export class FractalRenderer {
     gl.uniform1f(u['u_offset']!, 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disableVertexAttribArray(posLoc);
+    gl.disableVertexAttribArray(this.bloomProgram.posLoc);
 
     // Restore
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -957,7 +961,8 @@ export class FractalRenderer {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
 
-      this.compositeProgram = { program, uniforms };
+      const posLoc = gl.getAttribLocation(program, 'a_position');
+      this.compositeProgram = { program, uniforms, posLoc };
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1075,11 +1080,10 @@ export class FractalRenderer {
 
     gl.useProgram(this.compositeProgram.program);
 
-    // Rebind vertex buffer
+    // Rebind vertex buffer (use cached attribute location)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
-    const posLoc = gl.getAttribLocation(this.compositeProgram.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(this.compositeProgram.posLoc);
+    gl.vertexAttribPointer(this.compositeProgram.posLoc, 2, gl.FLOAT, false, 0, 0);
 
     // Bind layer 0 texture to unit 0
     gl.activeTexture(gl.TEXTURE0);
@@ -1097,7 +1101,7 @@ export class FractalRenderer {
     gl.uniform1i(u['u_blendMode']!, this.params.layerSetup?.blendMode ?? 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disableVertexAttribArray(posLoc);
+    gl.disableVertexAttribArray(this.compositeProgram.posLoc);
 
     // Reset active texture to unit 0
     gl.activeTexture(gl.TEXTURE0);
@@ -1109,10 +1113,9 @@ export class FractalRenderer {
     const gl = this.gl;
     const u = info.uniforms;
 
-    // Bind vertex attribute
-    const posLoc = gl.getAttribLocation(info.program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    // Bind vertex attribute (use cached location)
+    gl.enableVertexAttribArray(info.posLoc);
+    gl.vertexAttribPointer(info.posLoc, 2, gl.FLOAT, false, 0, 0);
 
     gl.uniform2f(u['u_resolution']!, this.canvas.width, this.canvas.height);
     gl.uniform2f(u['u_center']!, this.params.center[0], this.params.center[1]);
