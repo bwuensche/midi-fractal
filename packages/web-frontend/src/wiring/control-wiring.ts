@@ -143,6 +143,7 @@ export function wireControls(ctx: AppContext): () => void {
         playback.playing = true;
         ctx.startRenderLoop();
         nowPlaying.setPlaying(true);
+        ctx.helpSystem?.smartHints.trigger('playback-start');
       }
       ctx.controls.updatePlayButton(playback.playing);
       ctx.editorPage?.updatePlayState(playback.playing);
@@ -188,6 +189,7 @@ export function wireControls(ctx: AppContext): () => void {
         playback.playing = true;
         ctx.startRenderLoop();
         nowPlaying.setPlaying(true);
+        ctx.helpSystem?.smartHints.trigger('playback-start');
       }
       ctx.editorPage?.updatePlayState(playback.playing);
     },

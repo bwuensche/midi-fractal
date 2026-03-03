@@ -21,6 +21,7 @@ import type { Router } from '../router';
 import type { EditorPage } from '../editor/editor-page';
 import type { AudioAnalysis } from '../audio/analyzer';
 import type { VisualizationType } from '../types';
+import type { HelpSystem } from '../ui/help/help-wiring';
 
 export const VIZ_MODES: VisualizationType[] = [
   'julia', 'mandelbrot', 'domain-warp', 'voronoi',
@@ -78,6 +79,8 @@ export interface AppContext {
   startRenderLoop: () => void;
   stopRenderLoop: () => void;
   resetVisuals: () => void;
+  // Help system (set by wireHelp)
+  helpSystem: HelpSystem | null;
   // Wiring cleanup functions (set after wiring)
   cleanupFns: (() => void)[];
 }

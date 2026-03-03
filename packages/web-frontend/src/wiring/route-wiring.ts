@@ -30,6 +30,8 @@ export function wireRoutes(ctx: AppContext): () => void {
   }
 
   function switchPage(route: 'viewer' | 'editor' | 'playground' | 'gallery') {
+    if (route === 'editor') ctx.helpSystem?.smartHints.trigger('first-editor-visit');
+    if (route === 'gallery') ctx.helpSystem?.smartHints.trigger('first-gallery-visit');
     // Deactivate outgoing pages before hiding them
     ctx.editorPage?.deactivate?.();
     ctx.playgroundPage?.deactivate?.();

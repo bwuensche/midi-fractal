@@ -25,6 +25,7 @@ import { wireControls } from './wiring/control-wiring';
 import { wireVisuals } from './wiring/visual-wiring';
 import { wireAudio } from './wiring/audio-wiring';
 import { wireRoutes } from './wiring/route-wiring';
+import { wireHelp } from './ui/help/help-wiring';
 
 const SILENT_ANALYSIS: AudioAnalysis = {
   bass: 0, mid: 0, high: 0, rms: 0, peak: 0, isBeat: false, beatStrength: 0, spectralCentroid: 0,
@@ -181,6 +182,7 @@ function main() {
     particleSystem, noteEmitter, perfMonitor, router, playback,
     editorPage: null, playgroundPage: null, galleryPage: null,
     controls: null as any, // set by wireControls
+    helpSystem: null,
     renderIdleFrame, startRenderLoop, stopRenderLoop, resetVisuals,
     cleanupFns: [],
   };
@@ -202,6 +204,7 @@ function main() {
     wireVisuals(ctx),
     wireAudio(ctx),
     wireRoutes(ctx),
+    wireHelp(ctx),
   ];
 
   // Invoke cleanup functions on page unload

@@ -25,8 +25,15 @@ export function wireVisuals(ctx: AppContext): () => void {
     console.warn('[visual-wiring] IndexedDB unavailable — auto-save disabled');
   });
 
+  // Track first composition for hint trigger
+  let firstCompositionReceived = false;
+
   // State updates -> all visual/audio subsystems + draft auto-save
   const cleanupState = state.onStateUpdate((composition) => {
+    if (!firstCompositionReceived) {
+      firstCompositionReceived = true;
+      ctx.helpSystem?.smartHints.trigger('composition-loaded');
+    }
     mapper.updateFromComposition(composition);
     if (composition.sections) mapper.updateSections(composition.sections);
     if (composition.cameraPath) mapper.setCameraPath(composition.cameraPath);
