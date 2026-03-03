@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Mock fs before importing state
 vi.mock('fs', () => ({
     readFileSync: vi.fn(() => { throw new Error('ENOENT'); }),
@@ -6,15 +6,26 @@ vi.mock('fs', () => ({
     mkdirSync: vi.fn(),
     unlinkSync: vi.fn(),
     readdirSync: vi.fn(() => []),
+    renameSync: vi.fn(),
+    existsSync: vi.fn(() => false),
 }));
 // Mock crypto.randomUUID for deterministic IDs
 let uuidCounter = 0;
 vi.stubGlobal('crypto', {
     randomUUID: () => `test-uuid-${++uuidCounter}`,
 });
+import { writeFileSync, readFileSync, renameSync, existsSync } from 'fs';
+const mockWriteFileSync = vi.mocked(writeFileSync);
+const mockReadFileSync = vi.mocked(readFileSync);
+const mockRenameSync = vi.mocked(renameSync);
+const mockExistsSync = vi.mocked(existsSync);
 const { CompositionState } = await import('./state.js');
 beforeEach(() => {
     uuidCounter = 0;
+    vi.clearAllMocks();
+    // Re-establish defaults after clearAllMocks
+    mockReadFileSync.mockImplementation(() => { throw new Error('ENOENT'); });
+    mockExistsSync.mockReturnValue(false);
 });
 // ── Track CRUD ──────────────────────────────────────────────
 describe('Track CRUD', () => {
@@ -433,6 +444,104 @@ describe('Reset', () => {
         expect(comp.metadata.tempo).toBe(120);
         expect(state.getVisualizationMode()).toBe('julia');
         expect(state.getTheme()).toBe('auto');
+    });
+});
+// ── Atomic File Writes (Crash & Data-Loss Prevention) ─────────
+describe('Atomic file writes', () => {
+    it('saveToDiskNow writes to .tmp then renames atomically', () => {
+        const state = new CompositionState();
+        state.saveToDiskNow();
+        // Should write to .tmp first
+        expect(mockWriteFileSync).toHaveBeenCalledWith(expect.stringContaining('.midi-fractal-state.json.tmp'), expect.any(String));
+        // Then rename .tmp to the real file
+        expect(mockRenameSync).toHaveBeenCalledWith(expect.stringContaining('.midi-fractal-state.json.tmp'), expect.stringContaining('.midi-fractal-state.json'));
+        // The rename target should NOT end with .tmp
+        const renameArgs = mockRenameSync.mock.calls[0];
+        expect(renameArgs[0]).toMatch(/\.json\.tmp$/);
+        expect(renameArgs[1]).toMatch(/\.json$/);
+        expect(renameArgs[1]).not.toMatch(/\.tmp$/);
+    });
+    it('saveComposition uses atomic write pattern', () => {
+        const state = new CompositionState();
+        state.saveComposition('test-song');
+        // Should write to .tmp first, then rename
+        const writeCall = mockWriteFileSync.mock.calls.find(c => String(c[0]).includes('test-song'));
+        expect(writeCall).toBeDefined();
+        expect(String(writeCall[0])).toMatch(/\.tmp$/);
+        const renameCall = mockRenameSync.mock.calls.find(c => String(c[0]).includes('test-song'));
+        expect(renameCall).toBeDefined();
+        expect(String(renameCall[0])).toMatch(/\.tmp$/);
+        expect(String(renameCall[1])).not.toMatch(/\.tmp$/);
+    });
+});
+describe('Debounced saves', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+    it('multiple rapid emitChange calls result in single write', () => {
+        vi.useFakeTimers();
+        const state = new CompositionState();
+        vi.clearAllMocks(); // clear writes from constructor
+        mockReadFileSync.mockImplementation(() => { throw new Error('ENOENT'); });
+        // Rapid mutations
+        state.setTitle('A');
+        state.setTitle('B');
+        state.setTitle('C');
+        state.setTempo(140);
+        // No write yet (debounce pending)
+        expect(mockWriteFileSync).not.toHaveBeenCalled();
+        // Advance past debounce timer (200ms)
+        vi.advanceTimersByTime(250);
+        // Should have written exactly once
+        expect(mockWriteFileSync).toHaveBeenCalledTimes(1);
+        expect(mockRenameSync).toHaveBeenCalledTimes(1);
+    });
+});
+describe('loadFromDisk recovery', () => {
+    it('recovers from .tmp when main file is corrupt', () => {
+        let callCount = 0;
+        mockReadFileSync.mockImplementation((path) => {
+            const pathStr = String(path);
+            if (pathStr.endsWith('.json.tmp')) {
+                // Return valid composition from .tmp
+                return JSON.stringify({
+                    metadata: { title: 'Recovered', tempo: 120, key: { root: 'C', mode: 'major' }, timeSignature: { numerator: 4, denominator: 4 } },
+                    tracks: [],
+                    history: [],
+                    visuals: { avatars: [], fractalInfluences: [] },
+                });
+            }
+            // Main file is corrupt
+            return 'not valid json {{{';
+        });
+        mockExistsSync.mockReturnValue(true);
+        const state = new CompositionState();
+        expect(state.getComposition().metadata.title).toBe('Recovered');
+    });
+    it('rejects structurally invalid JSON (no metadata or tracks)', () => {
+        mockReadFileSync.mockReturnValue(JSON.stringify({ foo: 'bar' }));
+        const state = new CompositionState();
+        // Should fall back to default because structure is invalid
+        expect(state.getComposition().metadata.title).toBe('Untitled');
+    });
+    it('rejects JSON without tracks array', () => {
+        mockReadFileSync.mockReturnValue(JSON.stringify({
+            metadata: { title: 'Bad', tempo: 120 },
+            tracks: 'not-an-array',
+        }));
+        const state = new CompositionState();
+        expect(state.getComposition().metadata.title).toBe('Untitled');
+    });
+    it('accepts valid JSON with metadata and tracks', () => {
+        mockReadFileSync.mockReturnValue(JSON.stringify({
+            metadata: { title: 'Valid', tempo: 130, key: { root: 'D', mode: 'minor' }, timeSignature: { numerator: 3, denominator: 4 } },
+            tracks: [{ id: 't1', name: 'Piano', instrument: 'piano', notes: [], muted: false, volume: 0.8 }],
+            history: [],
+            visuals: { avatars: [], fractalInfluences: [] },
+        }));
+        const state = new CompositionState();
+        expect(state.getComposition().metadata.title).toBe('Valid');
+        expect(state.getComposition().tracks).toHaveLength(1);
     });
 });
 //# sourceMappingURL=state.test.js.map

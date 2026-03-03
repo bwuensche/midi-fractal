@@ -129,6 +129,12 @@ export class FractalRenderer {
   // Bound resize listener for proper cleanup
   private resizeListener = () => this.resize();
 
+  // WebGL context loss state
+  private contextLost = false;
+  private contextLostListener = (e: Event) => this.handleContextLost(e);
+  private contextRestoredListener = () => this.handleContextRestored();
+  private onContextRestoredCb: (() => void) | null = null;
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
@@ -138,6 +144,57 @@ export class FractalRenderer {
     this.setupGeometry();
     this.resize();
     window.addEventListener('resize', this.resizeListener);
+    canvas.addEventListener('webglcontextlost', this.contextLostListener);
+    canvas.addEventListener('webglcontextrestored', this.contextRestoredListener);
+  }
+
+  private handleContextLost(event: Event): void {
+    event.preventDefault(); // tells browser to attempt restore
+    this.contextLost = true;
+    console.warn('[FractalRenderer] WebGL context lost');
+  }
+
+  private handleContextRestored(): void {
+    console.info('[FractalRenderer] WebGL context restored — reinitializing resources');
+    // All WebGL resources are already invalid — null out references without calling gl.delete*
+    this.programs.clear();
+    this.rdFBOs = [];
+    this.rdTextures = [];
+    this.rdSimProgram = null;
+    this.rdPingPong = 0;
+    this.rdInitialized = false;
+    this.postFBO = null;
+    this.postTexture = null;
+    this.postProgram = null;
+    this.postInitialized = false;
+    this.bloomFBOs = [];
+    this.bloomTextures = [];
+    this.bloomProgram = null;
+    this.bloomInitialized = false;
+    this.feedbackFBO = null;
+    this.feedbackTexture = null;
+    this.feedbackInitialized = false;
+    this.layerFBOs = [];
+    this.layerTextures = [];
+    this.compositeProgram = null;
+    this.layerInitialized = false;
+    this.vertexBuffer = null;
+
+    // Re-create geometry and resize (which recreates FBOs on demand)
+    this.setupGeometry();
+    this.resize();
+
+    this.contextLost = false;
+    if (this.onContextRestoredCb) this.onContextRestoredCb();
+  }
+
+  /** Register a callback to fire when WebGL context is restored (e.g. to reinit particle system). */
+  setOnContextRestored(cb: (() => void) | null): void {
+    this.onContextRestoredCb = cb;
+  }
+
+  isContextLost(): boolean {
+    return this.contextLost;
   }
 
   private getFragmentSource(mode: VisualizationType): string {
@@ -237,21 +294,21 @@ export class FractalRenderer {
     this.canvas.height = h;
     this.gl.viewport(0, 0, w, h);
 
-    // Recreate RD textures on resize if active
+    // Recreate RD textures on resize if active (FBO-only: preserves compiled program)
     if (this.rdInitialized) {
-      this.cleanupReactionDiffusion();
+      this.cleanupReactionDiffusionFBOs();
       this.initReactionDiffusion();
     }
 
-    // Recreate post-processing FBO on resize
+    // Recreate post-processing FBO on resize (FBO-only: preserves compiled program)
     if (this.postInitialized) {
-      this.cleanupPostProcessing();
+      this.cleanupPostProcessingFBOs();
       this.initPostProcessing();
     }
 
-    // Recreate bloom FBOs on resize
+    // Recreate bloom FBOs on resize (FBO-only: preserves compiled program)
     if (this.bloomInitialized) {
-      this.cleanupBloom();
+      this.cleanupBloomFBOs();
       this.initBloom();
     }
 
@@ -261,9 +318,9 @@ export class FractalRenderer {
       this.initFeedback();
     }
 
-    // Recreate layer compositing FBOs on resize
+    // Recreate layer compositing FBOs on resize (FBO-only: preserves compiled program)
     if (this.layerInitialized) {
-      this.cleanupLayerCompositing();
+      this.cleanupLayerCompositingFBOs();
       this.initLayerCompositing();
     }
   }
@@ -348,8 +405,10 @@ export class FractalRenderer {
       this.rdFBOs.push(fbo);
     }
 
-    // Compile sim program
-    this.rdSimProgram = this.createProgram(vertexSrc, rdSimSrc);
+    // Compile sim program only if not already compiled (preserved across resize)
+    if (!this.rdSimProgram) {
+      this.rdSimProgram = this.createProgram(vertexSrc, rdSimSrc);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -358,7 +417,18 @@ export class FractalRenderer {
     this.rdInitialized = true;
   }
 
+  /** Full cleanup: FBOs + textures + program. Used by destroy() and mode switch. */
   private cleanupReactionDiffusion(): void {
+    this.cleanupReactionDiffusionFBOs();
+    const gl = this.gl;
+    if (this.rdSimProgram) {
+      gl.deleteProgram(this.rdSimProgram.program);
+      this.rdSimProgram = null;
+    }
+  }
+
+  /** FBO-only cleanup: preserves program. Used by resize(). */
+  private cleanupReactionDiffusionFBOs(): void {
     const gl = this.gl;
     for (const fbo of this.rdFBOs) {
       gl.deleteFramebuffer(fbo);
@@ -368,10 +438,6 @@ export class FractalRenderer {
     }
     this.rdFBOs = [];
     this.rdTextures = [];
-    if (this.rdSimProgram) {
-      gl.deleteProgram(this.rdSimProgram.program);
-      this.rdSimProgram = null;
-    }
     this.rdPingPong = 0;
     this.rdInitialized = false;
   }
@@ -403,38 +469,40 @@ export class FractalRenderer {
     this.postTexture = tex;
     this.postFBO = fbo;
 
-    // Compile post-process program
-    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
-    const fs = this.createShader(gl.FRAGMENT_SHADER, postProcessSrc);
-    const program = gl.createProgram()!;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const info = gl.getProgramInfoLog(program);
-      gl.deleteProgram(program);
-      throw new Error(`Post-process program link error: ${info}`);
-    }
+    // Compile post-process program only if not already compiled (preserved across resize)
+    if (!this.postProgram) {
+      const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+      const fs = this.createShader(gl.FRAGMENT_SHADER, postProcessSrc);
+      const program = gl.createProgram()!;
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const info = gl.getProgramInfoLog(program);
+        gl.deleteProgram(program);
+        throw new Error(`Post-process program link error: ${info}`);
+      }
 
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    const postUniformNames = [
-      'u_scene', 'u_bloom', 'u_feedback', 'u_resolution', 'u_time',
-      'u_bloomIntensity', 'u_vignetteStrength', 'u_chromaticAmount',
-      'u_audioBass', 'u_audioEnergy',
-      'u_trailAmount', 'u_anamorphicStreak',
-      'u_flashColor', 'u_flashIntensity',
-      'u_rippleCenter', 'u_rippleAmount',
-      'u_symmetryMode', 'u_symmetryAmount',
-      'u_gravityPoint', 'u_gravityStrength',
-      'u_shatterAmount',
-    ];
-    for (const name of postUniformNames) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
+      const uniforms: Record<string, WebGLUniformLocation | null> = {};
+      const postUniformNames = [
+        'u_scene', 'u_bloom', 'u_feedback', 'u_resolution', 'u_time',
+        'u_bloomIntensity', 'u_vignetteStrength', 'u_chromaticAmount',
+        'u_audioBass', 'u_audioEnergy',
+        'u_trailAmount', 'u_anamorphicStreak',
+        'u_flashColor', 'u_flashIntensity',
+        'u_rippleCenter', 'u_rippleAmount',
+        'u_symmetryMode', 'u_symmetryAmount',
+        'u_gravityPoint', 'u_gravityStrength',
+        'u_shatterAmount',
+      ];
+      for (const name of postUniformNames) {
+        uniforms[name] = gl.getUniformLocation(program, name);
+      }
 
-    this.postProgram = { program, uniforms };
+      this.postProgram = { program, uniforms };
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -442,7 +510,18 @@ export class FractalRenderer {
     this.postInitialized = true;
   }
 
+  /** Full cleanup: FBOs + textures + program. Used by destroy(). */
   private cleanupPostProcessing(): void {
+    this.cleanupPostProcessingFBOs();
+    const gl = this.gl;
+    if (this.postProgram) {
+      gl.deleteProgram(this.postProgram.program);
+      this.postProgram = null;
+    }
+  }
+
+  /** FBO-only cleanup: preserves program. Used by resize(). */
+  private cleanupPostProcessingFBOs(): void {
     const gl = this.gl;
     if (this.postFBO) {
       gl.deleteFramebuffer(this.postFBO);
@@ -451,10 +530,6 @@ export class FractalRenderer {
     if (this.postTexture) {
       gl.deleteTexture(this.postTexture);
       this.postTexture = null;
-    }
-    if (this.postProgram) {
-      gl.deleteProgram(this.postProgram.program);
-      this.postProgram = null;
     }
     this.postInitialized = false;
   }
@@ -612,27 +687,29 @@ export class FractalRenderer {
       this.bloomFBOs.push(fbo);
     }
 
-    // Compile bloom blur program
-    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
-    const fs = this.createShader(gl.FRAGMENT_SHADER, bloomBlurSrc);
-    const program = gl.createProgram()!;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const info = gl.getProgramInfoLog(program);
-      gl.deleteProgram(program);
-      throw new Error(`Bloom blur program link error: ${info}`);
-    }
+    // Compile bloom blur program only if not already compiled (preserved across resize)
+    if (!this.bloomProgram) {
+      const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+      const fs = this.createShader(gl.FRAGMENT_SHADER, bloomBlurSrc);
+      const program = gl.createProgram()!;
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const info = gl.getProgramInfoLog(program);
+        gl.deleteProgram(program);
+        throw new Error(`Bloom blur program link error: ${info}`);
+      }
 
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of ['u_texture', 'u_texelSize', 'u_offset']) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
+      const uniforms: Record<string, WebGLUniformLocation | null> = {};
+      for (const name of ['u_texture', 'u_texelSize', 'u_offset']) {
+        uniforms[name] = gl.getUniformLocation(program, name);
+      }
 
-    this.bloomProgram = { program, uniforms };
+      this.bloomProgram = { program, uniforms };
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -640,7 +717,18 @@ export class FractalRenderer {
     this.bloomInitialized = true;
   }
 
+  /** Full cleanup: FBOs + textures + program. Used by destroy(). */
   private cleanupBloom(): void {
+    this.cleanupBloomFBOs();
+    const gl = this.gl;
+    if (this.bloomProgram) {
+      gl.deleteProgram(this.bloomProgram.program);
+      this.bloomProgram = null;
+    }
+  }
+
+  /** FBO-only cleanup: preserves program. Used by resize(). */
+  private cleanupBloomFBOs(): void {
     const gl = this.gl;
     for (const fbo of this.bloomFBOs) {
       gl.deleteFramebuffer(fbo);
@@ -650,10 +738,6 @@ export class FractalRenderer {
     }
     this.bloomFBOs = [];
     this.bloomTextures = [];
-    if (this.bloomProgram) {
-      gl.deleteProgram(this.bloomProgram.program);
-      this.bloomProgram = null;
-    }
     this.bloomInitialized = false;
   }
 
@@ -849,30 +933,32 @@ export class FractalRenderer {
       this.layerFBOs.push(fbo);
     }
 
-    // Compile composite program
-    const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
-    const fs = this.createShader(gl.FRAGMENT_SHADER, compositeSrc);
-    const program = gl.createProgram()!;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const info = gl.getProgramInfoLog(program);
-      gl.deleteProgram(program);
-      throw new Error(`Composite program link error: ${info}`);
-    }
+    // Compile composite program only if not already compiled (preserved across resize)
+    if (!this.compositeProgram) {
+      const vs = this.createShader(gl.VERTEX_SHADER, vertexSrc);
+      const fs = this.createShader(gl.FRAGMENT_SHADER, compositeSrc);
+      const program = gl.createProgram()!;
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const info = gl.getProgramInfoLog(program);
+        gl.deleteProgram(program);
+        throw new Error(`Composite program link error: ${info}`);
+      }
 
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    const compositeUniformNames = [
-      'u_layer0', 'u_layer1', 'u_resolution', 'u_opacity1', 'u_blendMode',
-    ];
-    for (const name of compositeUniformNames) {
-      uniforms[name] = gl.getUniformLocation(program, name);
-    }
+      const uniforms: Record<string, WebGLUniformLocation | null> = {};
+      const compositeUniformNames = [
+        'u_layer0', 'u_layer1', 'u_resolution', 'u_opacity1', 'u_blendMode',
+      ];
+      for (const name of compositeUniformNames) {
+        uniforms[name] = gl.getUniformLocation(program, name);
+      }
 
-    this.compositeProgram = { program, uniforms };
+      this.compositeProgram = { program, uniforms };
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -880,7 +966,18 @@ export class FractalRenderer {
     this.layerInitialized = true;
   }
 
+  /** Full cleanup: FBOs + textures + program. Used by destroy(). */
   private cleanupLayerCompositing(): void {
+    this.cleanupLayerCompositingFBOs();
+    const gl = this.gl;
+    if (this.compositeProgram) {
+      gl.deleteProgram(this.compositeProgram.program);
+      this.compositeProgram = null;
+    }
+  }
+
+  /** FBO-only cleanup: preserves program. Used by resize(). */
+  private cleanupLayerCompositingFBOs(): void {
     const gl = this.gl;
     for (const fbo of this.layerFBOs) {
       gl.deleteFramebuffer(fbo);
@@ -890,10 +987,6 @@ export class FractalRenderer {
     }
     this.layerFBOs = [];
     this.layerTextures = [];
-    if (this.compositeProgram) {
-      gl.deleteProgram(this.compositeProgram.program);
-      this.compositeProgram = null;
-    }
     this.layerInitialized = false;
   }
 
@@ -1061,6 +1154,9 @@ export class FractalRenderer {
   render() {
     const gl = this.gl;
 
+    // Skip rendering when context is lost (GPU resources are invalid)
+    if (this.contextLost) return;
+
     // Skip rendering when canvas has zero dimensions (e.g. hidden tab)
     if (this.canvas.width === 0 || this.canvas.height === 0) return;
 
@@ -1211,5 +1307,7 @@ export class FractalRenderer {
       this.vertexBuffer = null;
     }
     window.removeEventListener('resize', this.resizeListener);
+    this.canvas.removeEventListener('webglcontextlost', this.contextLostListener);
+    this.canvas.removeEventListener('webglcontextrestored', this.contextRestoredListener);
   }
 }

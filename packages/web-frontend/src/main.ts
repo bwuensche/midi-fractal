@@ -62,6 +62,16 @@ function main() {
     console.warn('[main] Particle system init failed (will continue without particles):', err);
   }
 
+  // Reinitialize particle system after WebGL context loss recovery
+  renderer.setOnContextRestored(() => {
+    try {
+      particleSystem.destroy();
+      particleSystem.init();
+    } catch (err) {
+      console.warn('[main] Particle system reinit after context restore failed:', err);
+    }
+  });
+
   // ── Shared playback state ─────────────────────────────
   const playback: PlaybackState = {
     playing: false,
@@ -89,22 +99,44 @@ function main() {
     );
   });
 
+  let lastRenderError: string | null = null;
+  let renderErrorCount = 0;
+
   function runVisualFrame(dt: number, analyzeAudio: boolean) {
     perfMonitor.beginFrame();
-    playback.currentDt = dt;
-    playback.currentTime += dt;
-    const analysis = analyzeAudio ? analyzer.analyze() : SILENT_ANALYSIS;
-    playback.currentAnalysis = analysis;
-    mapper.applyAudioAnalysis(analysis);
-    agentLayer.applyAudioAnalysis(analysis);
-    const influence = agentLayer.tick();
-    mapper.applyAgentInfluence(influence);
-    const params = mapper.tick(dt);
-    sanskritLayer.tick(params.colorShift);
-    renderer.updateUniforms(params);
-    renderer.updatePostParams(mapper.getPostParams());
-    renderer.render();
-    perfMonitor.endFrame();
+    try {
+      playback.currentDt = dt;
+      playback.currentTime += dt;
+      const analysis = analyzeAudio ? analyzer.analyze() : SILENT_ANALYSIS;
+      playback.currentAnalysis = analysis;
+      mapper.applyAudioAnalysis(analysis);
+      agentLayer.applyAudioAnalysis(analysis);
+      const influence = agentLayer.tick();
+      mapper.applyAgentInfluence(influence);
+      const params = mapper.tick(dt);
+      sanskritLayer.tick(params.colorShift);
+      renderer.updateUniforms(params);
+      renderer.updatePostParams(mapper.getPostParams());
+      renderer.render();
+      // Successful frame — reset error tracking
+      if (lastRenderError) {
+        lastRenderError = null;
+        renderErrorCount = 0;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg !== lastRenderError) {
+        console.error('[runVisualFrame] Render error:', msg);
+        lastRenderError = msg;
+        renderErrorCount = 1;
+      } else {
+        renderErrorCount++;
+        if (renderErrorCount % 60 === 0) {
+          console.warn(`[runVisualFrame] Recurring error (${renderErrorCount}x): ${msg}`);
+        }
+      }
+    }
+    try { perfMonitor.endFrame(); } catch { /* perf monitor must not break loop */ }
     if (playback.playing) {
       const currentBeat = player.getCurrentBeat();
       nowPlaying.updateProgress(currentBeat);

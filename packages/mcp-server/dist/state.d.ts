@@ -6,7 +6,12 @@ export declare class CompositionState extends EventEmitter {
     private visualizationMode;
     constructor();
     private loadFromDisk;
+    private tryLoadFile;
+    private saveTimer;
+    private savePending;
     private saveToDisk;
+    /** Immediate atomic write — use for explicit saves and process exit. */
+    saveToDiskNow(): void;
     private logAction;
     private emitChange;
     private emitVisualsChange;

@@ -21,6 +21,8 @@ vi.mock('fs', () => ({
   mkdirSync: vi.fn(),
   unlinkSync: vi.fn(),
   readdirSync: vi.fn(() => []),
+  renameSync: vi.fn(),
+  existsSync: vi.fn(() => false),
 }));
 
 // Mock crypto.randomUUID for deterministic IDs
@@ -174,13 +176,14 @@ describe('saveToDisk error logging (regression)', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     // Make writeFileSync throw to simulate disk error
-    mockWriteFileSync.mockImplementationOnce(() => {
+    mockWriteFileSync.mockImplementation(() => {
       throw new Error('ENOSPC');
     });
 
     const state = new CompositionState();
-    // createTrack triggers emitChange → saveToDisk
+    // createTrack triggers emitChange → debounced saveToDisk; use saveToDiskNow to test immediately
     state.createTrack('Piano', 'piano');
+    state.saveToDiskNow();
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       expect.stringContaining('Failed to save state to disk'),
@@ -188,6 +191,7 @@ describe('saveToDisk error logging (regression)', () => {
     );
 
     consoleErrorSpy.mockRestore();
+    mockWriteFileSync.mockReset();
   });
 });
 
@@ -345,12 +349,11 @@ describe('Path traversal prevention (regression)', () => {
     // Should not throw — basename strips directory components
     expect(() => state.saveComposition('../../etc/passwd')).not.toThrow();
 
-    // The composition file write should use the sanitized filename
-    // First call is the composition save, second is the state file save (via emitChange)
+    // saveComposition now uses atomic writes: write to .tmp then rename
     expect(mockWriteFileSync).toHaveBeenCalled();
-    // Find the call that writes a .json file (composition save, not state save)
+    // Find the call that writes the .tmp file for the composition save
     const compSaveCall = mockWriteFileSync.mock.calls.find(
-      (call: any[]) => (call[0] as string).endsWith('passwd.json')
+      (call: any[]) => (call[0] as string).includes('passwd.json')
     );
     expect(compSaveCall).toBeDefined();
     const filePath = compSaveCall![0] as string;
@@ -393,8 +396,10 @@ describe('setTheme persistence (regression)', () => {
     mockWriteFileSync.mockClear();
 
     state.setTheme('neon-electric');
+    // setTheme calls saveToDisk() which is debounced; flush immediately
+    state.saveToDiskNow();
 
-    // Should have saved to disk
+    // Should have saved to disk (atomic write pattern)
     expect(mockWriteFileSync).toHaveBeenCalled();
   });
 

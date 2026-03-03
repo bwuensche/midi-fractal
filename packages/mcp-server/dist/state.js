@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync, readdirSync, renameSync, existsSync } from 'fs';
 import { join, dirname, basename } from 'path';
 import { fileURLToPath } from 'url';
 import { getEnergyAtBeat, getScalePitches, calculateTension } from '@midi-fractal/shared';
@@ -31,19 +31,76 @@ export class CompositionState extends EventEmitter {
         this.composition = this.loadFromDisk() ?? defaultComposition();
         this.composition.visuals ??= { avatars: [], fractalInfluences: [] };
         this.visualizationMode = this.composition.visualizationMode ?? 'julia';
+        // Flush pending saves on process exit (register once per instance)
+        const flushOnExit = () => {
+            if (this.savePending || this.saveTimer) {
+                this.saveToDiskNow();
+            }
+        };
+        process.once('exit', flushOnExit);
+        process.once('SIGTERM', () => { flushOnExit(); process.exit(0); });
+        process.once('SIGINT', () => { flushOnExit(); process.exit(0); });
     }
     loadFromDisk() {
+        // Try main file first
+        const mainResult = this.tryLoadFile(STATE_FILE);
+        if (mainResult)
+            return mainResult;
+        // If main file is missing or corrupt, try recovering from .tmp
+        const tmpFile = STATE_FILE + '.tmp';
+        if (existsSync(tmpFile)) {
+            console.warn('[CompositionState] Main state file missing/corrupt, recovering from .tmp');
+            const tmpResult = this.tryLoadFile(tmpFile);
+            if (tmpResult) {
+                // Promote tmp to main file
+                try {
+                    renameSync(tmpFile, STATE_FILE);
+                }
+                catch { /* best effort */ }
+                return tmpResult;
+            }
+        }
+        return null;
+    }
+    tryLoadFile(filePath) {
         try {
-            const data = readFileSync(STATE_FILE, 'utf-8');
-            return JSON.parse(data);
+            const data = readFileSync(filePath, 'utf-8');
+            const parsed = JSON.parse(data);
+            // Structural validation: must have metadata and tracks array
+            if (!parsed || typeof parsed !== 'object' || !parsed.metadata || !Array.isArray(parsed.tracks)) {
+                console.warn(`[CompositionState] File ${filePath} has invalid structure (missing metadata or tracks)`);
+                return null;
+            }
+            return parsed;
         }
         catch {
             return null;
         }
     }
+    saveTimer = null;
+    savePending = false;
     saveToDisk() {
+        this.savePending = true;
+        if (this.saveTimer)
+            return; // debounce already scheduled
+        this.saveTimer = setTimeout(() => {
+            this.saveTimer = null;
+            this.savePending = false;
+            this.saveToDiskNow();
+        }, 200);
+    }
+    /** Immediate atomic write — use for explicit saves and process exit. */
+    saveToDiskNow() {
+        this.savePending = false;
+        if (this.saveTimer) {
+            clearTimeout(this.saveTimer);
+            this.saveTimer = null;
+        }
         try {
-            writeFileSync(STATE_FILE, JSON.stringify(this.composition, null, 2));
+            const data = JSON.stringify(this.composition, null, 2);
+            const tmpFile = STATE_FILE + '.tmp';
+            writeFileSync(tmpFile, data);
+            renameSync(tmpFile, STATE_FILE);
         }
         catch (e) {
             console.error('[CompositionState] Failed to save state to disk:', e);
@@ -184,7 +241,9 @@ export class CompositionState extends EventEmitter {
             throw new Error('Invalid composition name');
         this.composition.metadata.title = name;
         const filePath = join(COMPOSITIONS_DIR, safeName + '.json');
-        writeFileSync(filePath, JSON.stringify(this.composition, null, 2));
+        const tmpPath = filePath + '.tmp';
+        writeFileSync(tmpPath, JSON.stringify(this.composition, null, 2));
+        renameSync(tmpPath, filePath);
         this.logAction('save_composition', `Saved composition as "${name}"`);
         this.emitChange();
     }
