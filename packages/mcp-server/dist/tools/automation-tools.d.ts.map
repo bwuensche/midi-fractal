@@ -1,1 +1,0 @@
-{"version":3,"file":"automation-tools.d.ts","sourceRoot":"","sources":["../../src/tools/automation-tools.ts"],"names":[],"mappings":"AACA,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,yCAAyC,CAAC;AAEzE,OAAO,KAAK,EAAE,gBAAgB,EAAE,MAAM,aAAa,CAAC;AACpD,OAAO,KAAK,EAAE,eAAe,EAAE,MAAM,iBAAiB,CAAC;AAgBvD,wBAAgB,uBAAuB,CACrC,MAAM,EAAE,SAAS,EACjB,KAAK,EAAE,gBAAgB,EACvB,OAAO,EAAE,eAAe,GACvB,IAAI,CA0EN"}
