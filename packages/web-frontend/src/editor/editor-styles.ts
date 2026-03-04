@@ -1095,6 +1095,8 @@ export function injectEditorStyles(): void {
 
     /* ===== Preview Empty State ===== */
     .editor-preview-empty {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1104,6 +1106,8 @@ export function injectEditorStyles(): void {
       text-align: center;
       opacity: 0.6;
       transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1;
     }
 
     .editor-preview-empty-icon {

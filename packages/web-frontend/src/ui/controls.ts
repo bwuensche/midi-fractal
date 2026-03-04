@@ -436,7 +436,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       border-radius: 50%;
       background: rgba(180, 60, 60, 0.6);
       display: inline-block;
-      margin-right: 6px;
+      flex-shrink: 0;
       transition: background 0.3s;
     }
 
@@ -453,6 +453,22 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       margin-left: auto;
       display: flex;
       align-items: center;
+      gap: 6px;
+      cursor: default;
+    }
+
+    .status-text {
+      display: inline-block;
+      overflow: hidden;
+      max-width: 0;
+      white-space: nowrap;
+      opacity: 0;
+      transition: max-width 0.3s ease, opacity 0.25s ease;
+    }
+
+    .status-label:hover .status-text {
+      max-width: 100px;
+      opacity: 1;
     }
 
     .library-wrapper {
@@ -1042,6 +1058,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   dot.id = 'ws-status-dot';
   statusContainer.appendChild(dot);
   const statusLabel = document.createElement('span');
+  statusLabel.className = 'status-text';
   statusLabel.textContent = 'Disconnected';
   statusLabel.id = 'ws-status-label';
   statusContainer.appendChild(statusLabel);
