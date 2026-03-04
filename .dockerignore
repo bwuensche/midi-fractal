@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.claude
+.midi-fractal-state.json
+data/
+docker-compose.yml
+.mcp.json
+README.md
+CLAUDE.md
+docs/

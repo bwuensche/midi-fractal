@@ -45,8 +45,19 @@ export class StateManager {
     }
   }
 
-  constructor(url = 'ws://localhost:9900') {
-    this.url = url;
+  constructor(url?: string) {
+    const envUrl = (import.meta as any).env?.VITE_WS_URL;
+    if (url) {
+      this.url = url;
+    } else if (envUrl) {
+      this.url = envUrl;
+    } else if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+      // Auto-detect: use reverse proxy path when not on localhost
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      this.url = `${proto}//${window.location.host}/ws-mcp`;
+    } else {
+      this.url = 'ws://localhost:9900';
+    }
     this.connect();
   }
 

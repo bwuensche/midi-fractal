@@ -10,7 +10,7 @@ import {
   WS_HEARTBEAT_INTERVAL_MS,
 } from './tools/validation-constants.js';
 
-const WS_PORT = 9900;
+const WS_PORT = parseInt(process.env.WS_PORT ?? '9900', 10);
 
 export class WebSocketBridge {
   private wss: WebSocketServer;

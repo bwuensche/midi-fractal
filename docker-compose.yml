@@ -1,0 +1,53 @@
+services:
+  # ── Web Frontend (nginx reverse proxy + SPA) ───────────────
+  web-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web-frontend
+      args:
+        VITE_API_BASE: /api
+        VITE_WS_URL: ""
+        VITE_API_URL: ""
+    ports:
+      - "5600:5600"
+    depends_on:
+      - api-server
+      - mcp-server
+    restart: unless-stopped
+
+  # ── API Server (gallery, jam sessions) ─────────────────────
+  api-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api-server
+    environment:
+      PORT: "5602"
+      CORS_ORIGINS: "*"
+    volumes:
+      - api-data:/app/data
+      - ./compositions:/app/compositions:ro
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        node docker/seed-compositions.mjs /app/compositions /app/data/compositions
+        exec node packages/api-server/dist/index.js
+
+  # ── MCP Server (WebSocket bridge) ──────────────────────────
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: mcp-server
+    environment:
+      WS_PORT: "5601"
+    volumes:
+      - mcp-state:/app/state
+      - ./compositions:/app/compositions:ro
+    restart: unless-stopped
+
+volumes:
+  api-data:
+  mcp-state:

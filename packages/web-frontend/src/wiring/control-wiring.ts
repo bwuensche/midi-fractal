@@ -182,7 +182,9 @@ export function wireControls(ctx: AppContext): () => void {
       const { JamSession } = await import('../jam/jam-session');
       const { JamUI } = await import('../jam/jam-ui');
       const session = new JamSession();
-      session.connect('http://localhost:3001');
+      const envApiUrl = (import.meta as any).env?.VITE_API_URL;
+      const jamApiUrl = envApiUrl || (window.location.hostname !== 'localhost' ? window.location.origin : 'http://localhost:3001');
+      session.connect(jamApiUrl);
       const jamContainer = document.createElement('div');
       document.body.appendChild(jamContainer);
       const jamUi = new JamUI(jamContainer, session);
