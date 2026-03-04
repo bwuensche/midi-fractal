@@ -29,9 +29,9 @@ function injectStyles() {
     .tour-glow {
       position: fixed;
       pointer-events: none;
-      border: 1px solid rgba(196, 164, 65, 0.3);
+      border: 1px solid rgba(212, 178, 78, 0.45);
       border-radius: 8px;
-      box-shadow: 0 0 20px rgba(196, 164, 65, 0.15), 0 0 40px rgba(196, 164, 65, 0.06), inset 0 0 20px rgba(196, 164, 65, 0.05);
+      box-shadow: 0 0 20px rgba(212, 178, 78, 0.15), 0 0 40px rgba(212, 178, 78, 0.06), inset 0 0 20px rgba(212, 178, 78, 0.05);
       transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 451;
     }
@@ -40,7 +40,7 @@ function injectStyles() {
       position: fixed;
       z-index: 452;
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 16px;
       padding: 20px 24px 16px;
       max-width: 360px;
@@ -61,14 +61,14 @@ function injectStyles() {
       font-weight: 400;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       margin: 0 0 8px;
     }
 
     .tour-tooltip-step {
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       margin: 0 0 4px;
     }
 
@@ -89,9 +89,9 @@ function injectStyles() {
     .tour-btn {
       padding: 5px 14px;
       border-radius: 14px;
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       background: transparent;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       cursor: pointer;
@@ -99,16 +99,16 @@ function injectStyles() {
       min-height: 32px;
     }
     .tour-btn:hover {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
     }
     .tour-btn:focus-visible {
-      outline: 2px solid rgba(196, 164, 65, 0.6);
+      outline: 2px solid rgba(212, 178, 78, 0.75);
       outline-offset: 2px;
     }
     .tour-btn.primary {
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.9);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.95);
     }
     .tour-btn:disabled {
       opacity: 0.3;
@@ -127,26 +127,26 @@ function injectStyles() {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
       transition: all 0.3s;
       cursor: pointer;
       border: none;
       padding: 0;
     }
     .tour-dot:hover {
-      background: rgba(196, 164, 65, 0.4);
+      background: rgba(212, 178, 78, 0.55);
       transform: scale(1.25);
     }
     .tour-dot:focus-visible {
-      outline: 2px solid rgba(196, 164, 65, 0.6);
+      outline: 2px solid rgba(212, 178, 78, 0.75);
       outline-offset: 2px;
     }
     .tour-dot.current {
-      background: rgba(196, 164, 65, 0.8);
+      background: rgba(212, 178, 78, 0.88);
       transform: scale(1.15);
     }
     .tour-dot.visited {
-      background: rgba(196, 164, 65, 0.4);
+      background: rgba(212, 178, 78, 0.55);
     }
 
     .tour-skip {
@@ -155,7 +155,7 @@ function injectStyles() {
       text-align: center;
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
-      color: rgba(196, 164, 65, 0.35);
+      color: rgba(212, 178, 78, 0.5);
       background: none;
       border: none;
       cursor: pointer;
@@ -163,7 +163,7 @@ function injectStyles() {
       padding: 4px;
     }
     .tour-skip:hover {
-      color: rgba(196, 164, 65, 0.65);
+      color: rgba(212, 178, 78, 0.75);
     }
 
     /* Tour completion screen */
@@ -181,7 +181,7 @@ function injectStyles() {
       font-size: 15px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.95);
       margin: 0 0 10px;
     }
     .tour-complete-desc {
@@ -200,23 +200,23 @@ function injectStyles() {
     .tour-complete-action {
       padding: 8px 18px;
       border-radius: 14px;
-      border: 1px solid rgba(196, 164, 65, 0.3);
+      border: 1px solid rgba(212, 178, 78, 0.45);
       background: transparent;
-      color: rgba(196, 164, 65, 0.75);
+      color: rgba(212, 178, 78, 0.75);
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
       cursor: pointer;
       transition: all 0.2s;
     }
     .tour-complete-action:hover {
-      border-color: rgba(196, 164, 65, 0.55);
-      color: rgba(196, 164, 65, 1);
-      background: rgba(196, 164, 65, 0.06);
+      border-color: rgba(212, 178, 78, 0.7);
+      color: rgba(212, 178, 78, 1);
+      background: rgba(212, 178, 78, 0.06);
     }
     .tour-complete-action.primary {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 0.95);
-      background: rgba(196, 164, 65, 0.08);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 0.95);
+      background: rgba(212, 178, 78, 0.1);
     }
 
     /* Screen reader only */
@@ -233,8 +233,8 @@ function injectStyles() {
     }
 
     @keyframes helpPulse {
-      0%, 100% { box-shadow: 0 0 8px rgba(196, 164, 65, 0.1); }
-      50% { box-shadow: 0 0 20px rgba(196, 164, 65, 0.35), 0 0 40px rgba(196, 164, 65, 0.12); }
+      0%, 100% { box-shadow: 0 0 8px rgba(212, 178, 78, 0.1); }
+      50% { box-shadow: 0 0 20px rgba(212, 178, 78, 0.35), 0 0 40px rgba(212, 178, 78, 0.12); }
     }
     .help-pulse {
       animation: helpPulse 3s ease-in-out infinite !important;

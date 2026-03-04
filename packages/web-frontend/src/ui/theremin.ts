@@ -304,8 +304,8 @@ export class Theremin {
     style.textContent = `
       #theremin-toggle {
         background: var(--akasha-glass, rgba(10, 14, 31, 0.5));
-        border: 1px solid rgba(196, 164, 65, 0.15);
-        color: var(--akasha-gold-dim, rgba(196, 164, 65, 0.5));
+        border: 1px solid rgba(212, 178, 78, 0.18);
+        color: var(--akasha-gold-dim, rgba(212, 178, 78, 0.65));
         border-radius: 24px;
         padding: 8px 10px;
         display: flex;
@@ -332,35 +332,35 @@ export class Theremin {
       }
 
       #theremin-toggle:hover {
-        background: rgba(196, 164, 65, 0.08);
-        border-color: rgba(196, 164, 65, 0.35);
-        color: var(--akasha-gold, rgba(196, 164, 65, 1));
-        box-shadow: 0 0 20px var(--akasha-gold-glow, rgba(196, 164, 65, 0.3)),
+        background: rgba(212, 178, 78, 0.1);
+        border-color: rgba(212, 178, 78, 0.5);
+        color: var(--akasha-gold, rgba(212, 178, 78, 1));
+        box-shadow: 0 0 20px var(--akasha-gold-glow, rgba(212, 178, 78, 0.3)),
                     0 0 40px rgba(65, 105, 225, 0.15);
-        text-shadow: 0 0 8px var(--akasha-gold-glow, rgba(196, 164, 65, 0.3));
+        text-shadow: 0 0 8px var(--akasha-gold-glow, rgba(212, 178, 78, 0.3));
       }
 
       #theremin-toggle:active {
         transform: scale(0.97);
-        box-shadow: 0 0 10px var(--akasha-gold-glow, rgba(196, 164, 65, 0.3));
+        box-shadow: 0 0 10px var(--akasha-gold-glow, rgba(212, 178, 78, 0.3));
       }
 
       #theremin-toggle.theremin-active {
-        background: rgba(196, 164, 65, 0.12);
-        border-color: rgba(196, 164, 65, 0.5);
-        color: var(--akasha-gold, rgba(196, 164, 65, 1));
-        box-shadow: 0 0 16px rgba(196, 164, 65, 0.25),
-                    inset 0 0 8px rgba(196, 164, 65, 0.08);
+        background: rgba(212, 178, 78, 0.15);
+        border-color: rgba(212, 178, 78, 0.65);
+        color: var(--akasha-gold, rgba(212, 178, 78, 1));
+        box-shadow: 0 0 16px rgba(212, 178, 78, 0.25),
+                    inset 0 0 8px rgba(212, 178, 78, 0.08);
       }
 
       #theremin-toggle.theremin-active svg {
         opacity: 1;
-        filter: drop-shadow(0 0 4px rgba(196, 164, 65, 0.5));
+        filter: drop-shadow(0 0 4px rgba(212, 178, 78, 0.5));
       }
 
       @keyframes thereminPulse {
-        0%, 100% { box-shadow: 0 0 16px rgba(196, 164, 65, 0.25), inset 0 0 8px rgba(196, 164, 65, 0.08); }
-        50% { box-shadow: 0 0 24px rgba(196, 164, 65, 0.4), inset 0 0 12px rgba(196, 164, 65, 0.12); }
+        0%, 100% { box-shadow: 0 0 16px rgba(212, 178, 78, 0.25), inset 0 0 8px rgba(212, 178, 78, 0.08); }
+        50% { box-shadow: 0 0 24px rgba(212, 178, 78, 0.4), inset 0 0 12px rgba(212, 178, 78, 0.12); }
       }
 
       #theremin-toggle.theremin-active {
@@ -376,16 +376,16 @@ export class Theremin {
         background: rgba(5, 8, 16, 0.85);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
-        border: 1px solid rgba(196, 164, 65, 0.25);
-        color: var(--akasha-gold, rgba(196, 164, 65, 1));
+        border: 1px solid rgba(212, 178, 78, 0.4);
+        color: var(--akasha-gold, rgba(212, 178, 78, 1));
         font-family: 'Cormorant Garamond', serif;
         font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.08em;
         white-space: nowrap;
-        text-shadow: 0 0 6px rgba(196, 164, 65, 0.3);
+        text-shadow: 0 0 6px rgba(212, 178, 78, 0.3);
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4),
-                    0 0 8px rgba(196, 164, 65, 0.1);
+                    0 0 8px rgba(212, 178, 78, 0.1);
         transition: opacity 0.15s;
       }
 

@@ -66,7 +66,7 @@ export function injectPlaygroundStyles(): void {
       font-weight: 400;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
     }
 
     .playground-header-controls {
@@ -77,8 +77,8 @@ export function injectPlaygroundStyles(): void {
 
     .playground-btn {
       background: rgba(10, 14, 31, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.5);
+      border: 1px solid rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.65);
       border-radius: 20px;
       padding: 6px 16px;
       font-family: 'Cinzel Decorative', 'Cormorant Garamond', serif;
@@ -92,10 +92,10 @@ export function injectPlaygroundStyles(): void {
     }
 
     .playground-btn:hover {
-      background: rgba(196, 164, 65, 0.08);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 16px rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.1);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 16px rgba(212, 178, 78, 0.15);
     }
 
     .playground-btn:active {
@@ -103,10 +103,10 @@ export function injectPlaygroundStyles(): void {
     }
 
     .playground-btn.active {
-      background: rgba(196, 164, 65, 0.12);
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.9);
-      box-shadow: 0 0 12px rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.15);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.95);
+      box-shadow: 0 0 12px rgba(212, 178, 78, 0.2);
     }
 
     /* ===== Bar Length Selector ===== */
@@ -126,7 +126,7 @@ export function injectPlaygroundStyles(): void {
       width: 100%;
       max-width: 960px;
       background: rgba(5, 8, 16, 0.65);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 16px;
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
@@ -148,7 +148,7 @@ export function injectPlaygroundStyles(): void {
     }
 
     .seq-grid-container::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.2);
       border-radius: 2px;
     }
 
@@ -172,7 +172,7 @@ export function injectPlaygroundStyles(): void {
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
       font-weight: 400;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       padding-right: 12px;
       text-align: right;
       white-space: nowrap;
@@ -202,7 +202,7 @@ export function injectPlaygroundStyles(): void {
       width: 40px;
       height: 36px;
       border-radius: 6px;
-      border: 1px solid rgba(196, 164, 65, 0.06);
+      border: 1px solid rgba(212, 178, 78, 0.06);
       background: rgba(10, 14, 31, 0.4);
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
@@ -210,8 +210,8 @@ export function injectPlaygroundStyles(): void {
     }
 
     .seq-pad:hover {
-      background: rgba(196, 164, 65, 0.06);
-      border-color: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.06);
+      border-color: rgba(212, 178, 78, 0.18);
     }
 
     .seq-pad:active {
@@ -219,17 +219,17 @@ export function injectPlaygroundStyles(): void {
     }
 
     .seq-pad.active {
-      border-color: var(--pad-color, rgba(196, 164, 65, 0.4));
-      background: var(--pad-color-bg, rgba(196, 164, 65, 0.15));
+      border-color: var(--pad-color, rgba(212, 178, 78, 0.55));
+      background: var(--pad-color-bg, rgba(212, 178, 78, 0.18));
       box-shadow:
-        0 0 8px var(--pad-color-glow, rgba(196, 164, 65, 0.2)),
-        inset 0 0 6px var(--pad-color-glow, rgba(196, 164, 65, 0.1));
+        0 0 8px var(--pad-color-glow, rgba(212, 178, 78, 0.2)),
+        inset 0 0 6px var(--pad-color-glow, rgba(212, 178, 78, 0.1));
     }
 
     .seq-pad.active:hover {
       box-shadow:
-        0 0 14px var(--pad-color-glow, rgba(196, 164, 65, 0.3)),
-        inset 0 0 8px var(--pad-color-glow, rgba(196, 164, 65, 0.15));
+        0 0 14px var(--pad-color-glow, rgba(212, 178, 78, 0.3)),
+        inset 0 0 8px var(--pad-color-glow, rgba(212, 178, 78, 0.15));
     }
 
     /* Beat group separator (every 4 steps, subtle line) */
@@ -243,15 +243,15 @@ export function injectPlaygroundStyles(): void {
 
     /* ===== Playhead ===== */
     .seq-pad.playhead {
-      border-color: rgba(196, 164, 65, 0.5);
-      box-shadow: 0 0 10px rgba(196, 164, 65, 0.25);
+      border-color: rgba(212, 178, 78, 0.65);
+      box-shadow: 0 0 10px rgba(212, 178, 78, 0.25);
     }
 
     .seq-pad.playhead.active {
       box-shadow:
-        0 0 14px var(--pad-color-glow, rgba(196, 164, 65, 0.35)),
-        0 0 20px rgba(196, 164, 65, 0.15),
-        inset 0 0 8px var(--pad-color-glow, rgba(196, 164, 65, 0.15));
+        0 0 14px var(--pad-color-glow, rgba(212, 178, 78, 0.35)),
+        0 0 20px rgba(212, 178, 78, 0.15),
+        inset 0 0 8px var(--pad-color-glow, rgba(212, 178, 78, 0.15));
     }
 
     /* ===== Playhead Column Line ===== */
@@ -260,8 +260,8 @@ export function injectPlaygroundStyles(): void {
       top: 0;
       bottom: 0;
       width: 2px;
-      background: rgba(196, 164, 65, 0.5);
-      box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
+      background: rgba(212, 178, 78, 0.65);
+      box-shadow: 0 0 8px rgba(212, 178, 78, 0.3);
       pointer-events: none;
       z-index: 5;
       transition: left 0.05s linear;
@@ -291,13 +291,13 @@ export function injectPlaygroundStyles(): void {
       text-align: center;
       font-family: 'Cormorant Garamond', serif;
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.25);
+      color: rgba(212, 178, 78, 0.4);
       user-select: none;
     }
 
     .seq-step-number.beat-start {
       margin-left: 4px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
     }
 
     .seq-step-number.beat-start:first-child {
@@ -324,8 +324,8 @@ export function injectPlaygroundStyles(): void {
       height: 40px;
       border-radius: 50%;
       background: rgba(10, 14, 31, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.6);
+      border: 1px solid rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.75);
       font-size: 16px;
       cursor: pointer;
       transition: all 0.3s;
@@ -336,16 +336,16 @@ export function injectPlaygroundStyles(): void {
     }
 
     .playground-transport-btn:hover {
-      background: rgba(196, 164, 65, 0.08);
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 20px rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.1);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 20px rgba(212, 178, 78, 0.2);
     }
 
     .playground-transport-btn.playing {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 16px rgba(196, 164, 65, 0.25);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 16px rgba(212, 178, 78, 0.25);
     }
 
     /* ===== Clear Button ===== */
@@ -376,7 +376,7 @@ export function injectPlaygroundStyles(): void {
     .playground-empty-text {
       font-family: 'Cormorant Garamond', serif;
       font-size: 15px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       line-height: 1.6;
     }
 
@@ -483,7 +483,7 @@ export function injectPlaygroundStyles(): void {
     .genre-picker-subtitle {
       font-family: 'Cormorant Garamond', serif;
       font-size: 14px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       text-align: center;
       margin-bottom: 8px;
     }
@@ -503,20 +503,20 @@ export function injectPlaygroundStyles(): void {
       gap: 6px;
       padding: 18px 12px 14px;
       background: rgba(10, 14, 31, 0.55);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 14px;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       cursor: pointer;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
     }
 
     .genre-tile:hover {
-      background: rgba(196, 164, 65, 0.08);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 24px rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.1);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 24px rgba(212, 178, 78, 0.15);
       transform: translateY(-2px);
     }
 
@@ -578,10 +578,10 @@ export function injectPlaygroundStyles(): void {
       gap: 4px;
       padding: 4px 10px;
       background: rgba(10, 14, 31, 0.45);
-      border: 1px solid rgba(196, 164, 65, 0.08);
+      border: 1px solid rgba(212, 178, 78, 0.1);
       border-radius: 16px;
       backdrop-filter: blur(8px);
-      color: rgba(196, 164, 65, 0.45);
+      color: rgba(212, 178, 78, 0.45);
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
       letter-spacing: 0.04em;
@@ -591,16 +591,16 @@ export function injectPlaygroundStyles(): void {
     }
 
     .playground-vibe-tile:hover {
-      background: rgba(196, 164, 65, 0.06);
-      border-color: rgba(196, 164, 65, 0.25);
-      color: rgba(196, 164, 65, 0.8);
+      background: rgba(212, 178, 78, 0.06);
+      border-color: rgba(212, 178, 78, 0.4);
+      color: rgba(212, 178, 78, 0.88);
     }
 
     .playground-vibe-tile.active {
-      background: rgba(196, 164, 65, 0.1);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 0.9);
-      box-shadow: 0 0 10px rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.12);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 0.95);
+      box-shadow: 0 0 10px rgba(212, 178, 78, 0.15);
     }
 
     .playground-vibe-emoji {
@@ -610,14 +610,14 @@ export function injectPlaygroundStyles(): void {
 
     /* ===== Change Genre Button ===== */
     .playground-change-genre {
-      color: rgba(196, 164, 65, 0.4) !important;
-      border-color: rgba(196, 164, 65, 0.1) !important;
+      color: rgba(212, 178, 78, 0.55) !important;
+      border-color: rgba(212, 178, 78, 0.12) !important;
       font-size: 9px !important;
     }
 
     .playground-change-genre:hover {
-      color: rgba(196, 164, 65, 0.8) !important;
-      border-color: rgba(196, 164, 65, 0.3) !important;
+      color: rgba(212, 178, 78, 0.88) !important;
+      border-color: rgba(212, 178, 78, 0.45) !important;
     }
 
     /* ===== Responsive genre picker ===== */
@@ -662,7 +662,7 @@ export function injectPlaygroundStyles(): void {
     .playground-bpm-key {
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.45);
+      color: rgba(212, 178, 78, 0.45);
       letter-spacing: 0.06em;
       margin-left: 12px;
       white-space: nowrap;
@@ -681,8 +681,8 @@ export function injectPlaygroundStyles(): void {
     .playground-loading-spinner {
       width: 32px;
       height: 32px;
-      border: 2px solid rgba(196, 164, 65, 0.15);
-      border-top-color: rgba(196, 164, 65, 0.6);
+      border: 2px solid rgba(212, 178, 78, 0.18);
+      border-top-color: rgba(212, 178, 78, 0.75);
       border-radius: 50%;
       animation: playgroundSpin 0.8s linear infinite;
     }
@@ -694,7 +694,7 @@ export function injectPlaygroundStyles(): void {
     .playground-loading-text {
       font-family: 'Cormorant Garamond', serif;
       font-size: 15px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       letter-spacing: 0.1em;
     }
 
@@ -729,8 +729,8 @@ export function injectPlaygroundStyles(): void {
     /* ===== Pad Glow Animation ===== */
     @keyframes padGlowOn {
       0% { box-shadow: 0 0 0 transparent; }
-      40% { box-shadow: 0 0 16px var(--pad-color-glow, rgba(196, 164, 65, 0.4)), inset 0 0 10px var(--pad-color-glow, rgba(196, 164, 65, 0.2)); }
-      100% { box-shadow: 0 0 8px var(--pad-color-glow, rgba(196, 164, 65, 0.2)), inset 0 0 6px var(--pad-color-glow, rgba(196, 164, 65, 0.1)); }
+      40% { box-shadow: 0 0 16px var(--pad-color-glow, rgba(212, 178, 78, 0.4)), inset 0 0 10px var(--pad-color-glow, rgba(212, 178, 78, 0.2)); }
+      100% { box-shadow: 0 0 8px var(--pad-color-glow, rgba(212, 178, 78, 0.2)), inset 0 0 6px var(--pad-color-glow, rgba(212, 178, 78, 0.1)); }
     }
 
     .seq-pad.active:not(.playhead) {
@@ -745,13 +745,13 @@ export function injectPlaygroundStyles(): void {
     }
 
     .playground-play-btn.playing {
-      box-shadow: 0 0 24px rgba(196, 164, 65, 0.3), 0 0 8px rgba(196, 164, 65, 0.15);
+      box-shadow: 0 0 24px rgba(212, 178, 78, 0.3), 0 0 8px rgba(212, 178, 78, 0.15);
     }
 
     /* ===== Loop Wrap Flash ===== */
     @keyframes loopWrapFlash {
-      0% { border-color: rgba(196, 164, 65, 0.4); }
-      100% { border-color: rgba(196, 164, 65, 0.1); }
+      0% { border-color: rgba(212, 178, 78, 0.55); }
+      100% { border-color: rgba(212, 178, 78, 0.12); }
     }
 
     .seq-grid-container.seq-loop-wrap {
@@ -762,7 +762,7 @@ export function injectPlaygroundStyles(): void {
     .genre-tile-instruments {
       font-family: 'Cormorant Garamond', serif;
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.3);
+      color: rgba(212, 178, 78, 0.45);
       text-align: center;
       margin-top: 2px;
     }

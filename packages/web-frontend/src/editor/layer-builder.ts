@@ -336,7 +336,7 @@ export class LayerBuilder {
       }
       .lb-modal {
         background: rgba(5,8,16,0.95);
-        border: 1px solid rgba(196,164,65,0.25);
+        border: 1px solid rgba(212,178,78,0.25);
         border-radius: 16px;
         padding: 28px;
         max-width: 540px; width: 92%;
@@ -346,7 +346,7 @@ export class LayerBuilder {
         font-family: 'Cinzel Decorative', serif;
         font-size: 16px; font-weight: 400;
         letter-spacing: 0.1em;
-        color: rgba(196,164,65,0.9);
+        color: rgba(212,178,78,0.95);
         text-align: center;
         margin-bottom: 20px;
       }
@@ -356,25 +356,25 @@ export class LayerBuilder {
       .lb-card {
         flex: 1;
         background: rgba(10,14,31,0.6);
-        border: 1px solid rgba(196,164,65,0.12);
+        border: 1px solid rgba(212,178,78,0.15);
         border-radius: 12px;
         padding: 16px 12px;
         cursor: pointer;
         display: flex; flex-direction: column; align-items: center; gap: 8px;
         transition: all 0.3s;
-        color: rgba(196,164,65,0.6);
+        color: rgba(212,178,78,0.75);
         font-family: 'Cormorant Garamond', serif;
       }
       .lb-card:hover {
-        border-color: rgba(196,164,65,0.35);
-        background: rgba(196,164,65,0.04);
-        color: rgba(196,164,65,0.9);
+        border-color: rgba(212,178,78,0.5);
+        background: rgba(212,178,78,0.04);
+        color: rgba(212,178,78,0.95);
       }
       .lb-card-selected {
-        border-color: rgba(196,164,65,0.5) !important;
-        background: rgba(196,164,65,0.08) !important;
-        color: rgba(196,164,65,1) !important;
-        box-shadow: 0 0 12px rgba(196,164,65,0.15);
+        border-color: rgba(212,178,78,0.65) !important;
+        background: rgba(212,178,78,0.1) !important;
+        color: rgba(212,178,78,1) !important;
+        box-shadow: 0 0 12px rgba(212,178,78,0.15);
       }
       .lb-card-icon { font-size: 28px; line-height: 1; }
       .lb-card-label {
@@ -392,22 +392,22 @@ export class LayerBuilder {
       }
       .lb-label {
         font-family: 'Cormorant Garamond', serif;
-        font-size: 13px; color: rgba(196,164,65,0.7);
+        font-size: 13px; color: rgba(212,178,78,0.8);
         min-width: 110px;
       }
       .lb-select {
         flex: 1;
         background: rgba(10,14,31,0.6);
-        border: 1px solid rgba(196,164,65,0.15);
+        border: 1px solid rgba(212,178,78,0.18);
         border-radius: 6px;
         padding: 6px 8px;
-        color: rgba(196,164,65,0.9);
+        color: rgba(212,178,78,0.95);
         font-family: 'Cormorant Garamond', serif;
         font-size: 13px;
       }
       .lb-slider {
         flex: 1;
-        accent-color: rgba(196,164,65,0.7);
+        accent-color: rgba(212,178,78,0.8);
       }
       .lb-buttons {
         display: flex; gap: 8px; justify-content: flex-end;
@@ -415,27 +415,27 @@ export class LayerBuilder {
       }
       .lb-btn {
         background: rgba(10,14,31,0.6);
-        border: 1px solid rgba(196,164,65,0.15);
+        border: 1px solid rgba(212,178,78,0.18);
         border-radius: 8px;
         padding: 8px 18px;
-        color: rgba(196,164,65,0.7);
+        color: rgba(212,178,78,0.8);
         font-family: 'Cormorant Garamond', serif;
         font-size: 12px; letter-spacing: 0.08em;
         cursor: pointer;
         transition: all 0.3s;
       }
       .lb-btn:hover {
-        border-color: rgba(196,164,65,0.35);
-        color: rgba(196,164,65,1);
+        border-color: rgba(212,178,78,0.5);
+        color: rgba(212,178,78,1);
       }
       .lb-btn-primary {
-        background: rgba(196,164,65,0.1);
-        border-color: rgba(196,164,65,0.35);
-        color: rgba(196,164,65,1);
+        background: rgba(212,178,78,0.12);
+        border-color: rgba(212,178,78,0.5);
+        color: rgba(212,178,78,1);
       }
       .lb-btn-primary:hover {
-        background: rgba(196,164,65,0.18);
-        box-shadow: 0 0 12px rgba(196,164,65,0.2);
+        background: rgba(212,178,78,0.18);
+        box-shadow: 0 0 12px rgba(212,178,78,0.2);
       }
       @media (max-width: 500px) {
         .lb-cards { flex-direction: column; }

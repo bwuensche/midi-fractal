@@ -6,7 +6,7 @@ import { createHelpIcon } from './editor-styles';
 
 
 export const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
-  piano: '#c4a441',
+  piano: '#d4b24e',
   strings: '#8b5cf6',
   bass: '#3b82f6',
   synth: '#06b6d4',
@@ -199,7 +199,7 @@ export class TrackEditor {
 
     if (this.tracks.length === 0) {
       const empty = document.createElement('div');
-      empty.style.cssText = 'text-align: center; padding: 16px; color: rgba(196,164,65,0.3); font-size: 12px;';
+      empty.style.cssText = 'text-align: center; padding: 16px; color: rgba(212,178,78,0.45); font-size: 12px;';
       empty.textContent = 'No tracks yet';
       this.listEl.appendChild(empty);
       return;

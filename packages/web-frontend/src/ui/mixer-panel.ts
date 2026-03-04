@@ -115,10 +115,10 @@ export class MixerPanel {
         background: rgba(5, 8, 16, 0.7);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(196, 164, 65, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.15);
         border-right: none;
         border-radius: 8px 0 0 8px;
-        color: rgba(196, 164, 65, 0.55);
+        color: rgba(212, 178, 78, 0.7);
         cursor: pointer;
         font-family: 'Cormorant Garamond', serif;
         transition: width 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
@@ -132,8 +132,8 @@ export class MixerPanel {
       #mixer-toggle:hover {
         width: 42px;
         background: rgba(5, 8, 16, 0.85);
-        color: rgba(196, 164, 65, 0.9);
-        box-shadow: -2px 0 16px rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: -2px 0 16px rgba(212, 178, 78, 0.08);
       }
       .mixer-toggle-icon {
         display: flex;
@@ -171,7 +171,7 @@ export class MixerPanel {
         background: rgba(5, 8, 16, 0.6);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border-left: 1px solid rgba(196, 164, 65, 0.12);
+        border-left: 1px solid rgba(212, 178, 78, 0.15);
         box-shadow: -4px 0 40px rgba(26, 58, 138, 0.15), inset 1px 0 0 rgba(255, 255, 255, 0.05);
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.7);
@@ -190,8 +190,8 @@ export class MixerPanel {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.7);
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.8);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       }
       .mixer-tracks {
         flex: 1;
@@ -240,7 +240,7 @@ export class MixerPanel {
       .mixer-mute-btn {
         width: 26px;
         height: 22px;
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         border-radius: 4px;
         background: transparent;
         color: rgba(255, 255, 255, 0.5);
@@ -254,7 +254,7 @@ export class MixerPanel {
         text-align: center;
       }
       .mixer-mute-btn:hover {
-        border-color: rgba(196, 164, 65, 0.4);
+        border-color: rgba(212, 178, 78, 0.55);
         color: rgba(255, 255, 255, 0.8);
       }
       .mixer-mute-btn.muted {
@@ -284,18 +284,18 @@ export class MixerPanel {
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         cursor: pointer;
         transition: background 0.2s;
       }
       .mixer-volume::-webkit-slider-thumb:hover {
-        background: rgba(196, 164, 65, 1);
+        background: rgba(212, 178, 78, 1);
       }
       .mixer-volume::-moz-range-thumb {
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         border: none;
         cursor: pointer;
       }

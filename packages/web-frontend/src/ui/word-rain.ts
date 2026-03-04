@@ -17,7 +17,7 @@ export class WordRain {
   private activeCount = 0;
   private enabled = false;
   private mode: WordRainMode = 'rain';
-  private paletteColors: string[] = ['rgba(196, 164, 65, 0.8)', 'rgba(65, 105, 225, 0.7)', 'rgba(200, 200, 200, 0.6)'];
+  private paletteColors: string[] = ['rgba(212, 178, 78, 0.88)', 'rgba(65, 105, 225, 0.7)', 'rgba(200, 200, 200, 0.6)'];
 
   constructor() {
     this.injectStyles();

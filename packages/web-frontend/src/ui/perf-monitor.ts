@@ -37,12 +37,12 @@ export class PerfMonitor {
         left: 8px;
         z-index: 200;
         background: rgba(0, 0, 0, 0.7);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 6px;
         padding: 6px 10px;
         font-family: monospace;
         font-size: 11px;
-        color: rgba(196, 164, 65, 0.8);
+        color: rgba(212, 178, 78, 0.88);
         pointer-events: none;
         display: flex;
         gap: 12px;

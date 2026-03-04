@@ -108,7 +108,7 @@ export class NowPlayingBar {
         font-family: 'Cinzel Decorative', serif;
         font-size: 13px;
         font-weight: 400;
-        color: rgba(196, 164, 65, 0.75);
+        color: rgba(212, 178, 78, 0.75);
         letter-spacing: 0.2em;
         text-transform: uppercase;
         max-width: 400px;
@@ -116,7 +116,7 @@ export class NowPlayingBar {
         overflow: hidden;
         text-overflow: ellipsis;
         text-align: center;
-        text-shadow: 0 0 12px rgba(196, 164, 65, 0.2);
+        text-shadow: 0 0 12px rgba(212, 178, 78, 0.2);
       }
 
       .np-progress-wrapper {
@@ -130,7 +130,7 @@ export class NowPlayingBar {
         position: relative;
         width: 100%;
         height: 4px;
-        background: rgba(196, 164, 65, 0.12);
+        background: rgba(212, 178, 78, 0.15);
         border-radius: 2px;
         transition: height 0.2s ease;
       }
@@ -141,10 +141,10 @@ export class NowPlayingBar {
         left: 0;
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, rgba(196, 164, 65, 0.4), rgba(196, 164, 65, 0.8));
+        background: linear-gradient(90deg, rgba(212, 178, 78, 0.4), rgba(212, 178, 78, 0.8));
         border-radius: 2px;
         transition: width 0.05s linear;
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
+        box-shadow: 0 0 8px rgba(212, 178, 78, 0.3);
       }
 
       .np-glow {
@@ -154,8 +154,8 @@ export class NowPlayingBar {
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.9);
-        box-shadow: 0 0 10px rgba(196, 164, 65, 0.6);
+        background: rgba(212, 178, 78, 0.9);
+        box-shadow: 0 0 10px rgba(212, 178, 78, 0.6);
         transform: translate(-50%, -50%);
         opacity: 0;
         transition: opacity 0.3s ease;
@@ -180,7 +180,7 @@ export class NowPlayingBar {
         font-family: 'Cormorant Garamond', serif;
         font-size: 11px;
         font-variant-numeric: tabular-nums;
-        color: rgba(196, 164, 65, 0.4);
+        color: rgba(212, 178, 78, 0.55);
         letter-spacing: 0.05em;
       }
     `;

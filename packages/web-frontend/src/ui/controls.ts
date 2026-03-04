@@ -73,9 +73,10 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   style.id = 'midi-fractal-controls-style';
   style.textContent = `
     :root {
-      --akasha-gold: rgba(196, 164, 65, 1);
-      --akasha-gold-dim: rgba(196, 164, 65, 0.5);
-      --akasha-gold-glow: rgba(196, 164, 65, 0.3);
+      --akasha-gold: rgba(212, 178, 78, 1);
+      --akasha-gold-dim: rgba(212, 178, 78, 0.65);
+      --akasha-gold-glow: rgba(212, 178, 78, 0.4);
+      --akasha-gold-rgb: 212, 178, 78;
       --akasha-blue: rgba(26, 58, 138, 1);
       --akasha-blue-glow: rgba(65, 105, 225, 0.4);
       --akasha-void: rgba(5, 8, 16, 0.7);
@@ -88,8 +89,8 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     @keyframes ctrlPulse {
-      0%, 100% { box-shadow: 0 0 8px rgba(196, 164, 65, 0.15); }
-      50% { box-shadow: 0 0 20px rgba(196, 164, 65, 0.35), 0 0 40px rgba(196, 164, 65, 0.12); }
+      0%, 100% { box-shadow: 0 0 8px rgba(212, 178, 78, 0.15); }
+      50% { box-shadow: 0 0 20px rgba(212, 178, 78, 0.35), 0 0 40px rgba(212, 178, 78, 0.12); }
     }
 
     #controls {
@@ -99,7 +100,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
 
     #controls button {
       background: var(--akasha-glass);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       color: var(--akasha-gold-dim);
       border-radius: 24px;
       padding: 8px 20px;
@@ -113,8 +114,8 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     #controls button:hover:not(:disabled) {
-      background: rgba(196, 164, 65, 0.08);
-      border-color: rgba(196, 164, 65, 0.35);
+      background: rgba(212, 178, 78, 0.08);
+      border-color: rgba(212, 178, 78, 0.35);
       color: var(--akasha-gold);
       box-shadow: 0 0 20px var(--akasha-gold-glow), 0 0 40px rgba(65, 105, 225, 0.15);
       text-shadow: 0 0 8px var(--akasha-gold-glow);
@@ -126,8 +127,8 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     #controls button:disabled {
-      opacity: 0.35;
-      border-color: rgba(196, 164, 65, 0.08);
+      opacity: 0.5;
+      border-color: rgba(212, 178, 78, 0.1);
       cursor: default;
     }
 
@@ -142,14 +143,14 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     .ctrl-divider {
       width: 1px;
       height: 18px;
-      background: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
       flex-shrink: 0;
     }
 
     /* ── Visual hierarchy ────────────────── */
     .ctrl-primary {
-      border-color: rgba(196, 164, 65, 0.35) !important;
-      color: rgba(196, 164, 65, 0.8) !important;
+      border-color: rgba(212, 178, 78, 0.35) !important;
+      color: rgba(212, 178, 78, 0.88) !important;
       animation: ctrlPulse 2.5s ease-in-out infinite;
     }
     .ctrl-primary:disabled {
@@ -157,8 +158,8 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     .ctrl-transport {
-      border-color: rgba(196, 164, 65, 0.25) !important;
-      color: rgba(196, 164, 65, 0.7) !important;
+      border-color: rgba(212, 178, 78, 0.25) !important;
+      color: rgba(212, 178, 78, 0.8) !important;
     }
 
     .ctrl-icon {
@@ -214,7 +215,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     @keyframes modePulse {
       0% { border-color: rgba(65, 105, 225, 0.4); }
       50% { border-color: rgba(65, 105, 225, 0.7); }
-      100% { border-color: rgba(196, 164, 65, 0.15); }
+      100% { border-color: rgba(212, 178, 78, 0.18); }
     }
 
     /* ── Vibe preset buttons ────────────── */
@@ -227,13 +228,13 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
     .ctrl-vibe-btn:hover {
       transform: scale(1.2);
-      background: rgba(196, 164, 65, 0.12);
+      background: rgba(212, 178, 78, 0.15);
     }
 
     @keyframes screenshotFlash {
-      0% { box-shadow: 0 0 0 0 rgba(196, 164, 65, 0); }
-      15% { box-shadow: 0 0 24px 4px rgba(196, 164, 65, 0.5), inset 0 0 12px rgba(196, 164, 65, 0.3); }
-      100% { box-shadow: 0 0 0 0 rgba(196, 164, 65, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(212, 178, 78, 0); }
+      15% { box-shadow: 0 0 24px 4px rgba(212, 178, 78, 0.5), inset 0 0 12px rgba(212, 178, 78, 0.3); }
+      100% { box-shadow: 0 0 0 0 rgba(212, 178, 78, 0); }
     }
     .ctrl-icon.screenshot-flash {
       animation: screenshotFlash 0.6s ease-out;
@@ -248,9 +249,9 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       padding: 4px 10px;
       background: rgba(5, 8, 16, 0.9);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 6px;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
       letter-spacing: 0.06em;
@@ -280,7 +281,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       min-width: 180px;
       background: rgba(5, 8, 16, 0.9);
       backdrop-filter: blur(20px);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 10px;
       box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5), 0 0 16px var(--akasha-gold-glow);
       padding: 6px 0;
@@ -310,7 +311,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
 
     .share-modal {
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.25);
       border-radius: 16px;
       padding: 24px;
       max-width: 500px;
@@ -324,7 +325,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       font-weight: 400;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
       margin-bottom: 16px;
     }
 
@@ -337,10 +338,10 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     .share-url-box input {
       flex: 1;
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 8px;
       padding: 8px 12px;
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.9);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       outline: none;
@@ -354,10 +355,10 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       width: 100%;
       height: 120px;
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 8px;
       padding: 8px 12px;
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.9);
       font-family: monospace;
       font-size: 11px;
       resize: vertical;
@@ -375,7 +376,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     .controls-separator {
       width: 1px;
       height: 20px;
-      background: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
     }
 
     .screenshot-btn {
@@ -447,7 +448,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       width: 340px;
       max-height: 420px;
       background: var(--akasha-void);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 12px;
       backdrop-filter: blur(20px);
       box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5), 0 0 20px var(--akasha-gold-glow);
@@ -461,13 +462,13 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       display: flex;
       gap: 8px;
       padding: 12px;
-      border-bottom: 1px solid rgba(196, 164, 65, 0.1);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.12);
     }
 
     .library-save-section input {
       flex: 1;
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 8px;
       padding: 6px 10px;
       color: var(--akasha-gold);
@@ -479,11 +480,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
 
     .library-save-section input::placeholder {
       color: var(--akasha-gold-dim);
-      opacity: 0.5;
+      opacity: 0.65;
     }
 
     .library-save-section input:focus {
-      border-color: rgba(196, 164, 65, 0.4);
+      border-color: rgba(212, 178, 78, 0.4);
     }
 
     .library-save-section button {
@@ -503,7 +504,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     .library-list::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.2);
       border-radius: 2px;
     }
 
@@ -516,7 +517,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     .library-item:hover {
-      background: rgba(196, 164, 65, 0.04);
+      background: rgba(212, 178, 78, 0.04);
     }
 
     .library-item-info {
@@ -538,7 +539,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       color: var(--akasha-gold-dim);
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     .library-item-actions {
@@ -569,7 +570,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       color: var(--akasha-gold-dim);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
-      opacity: 0.5;
+      opacity: 0.65;
     }
   `;
   document.head.appendChild(style);

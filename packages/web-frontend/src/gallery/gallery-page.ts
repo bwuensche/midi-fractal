@@ -591,29 +591,29 @@ export class GalleryPage {
         align-items: center;
         justify-content: space-between;
         padding: 16px 24px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
         flex-shrink: 0;
       }
 
       .gallery-title {
         font-family: 'Cinzel Decorative', serif;
         font-size: 20px;
-        color: rgba(196, 164, 65, 0.8);
+        color: rgba(212, 178, 78, 0.88);
         letter-spacing: 0.12em;
       }
 
       .gallery-subtitle {
         font-size: 10px;
-        color: rgba(196, 164, 65, 0.3);
+        color: rgba(212, 178, 78, 0.45);
         letter-spacing: 0.15em;
         text-transform: uppercase;
         margin-top: 2px;
       }
 
       .gallery-btn {
-        background: rgba(196, 164, 65, 0.06);
-        border: 1px solid rgba(196, 164, 65, 0.15);
-        color: rgba(196, 164, 65, 0.6);
+        background: rgba(212, 178, 78, 0.06);
+        border: 1px solid rgba(212, 178, 78, 0.18);
+        color: rgba(212, 178, 78, 0.75);
         font-family: 'Cormorant Garamond', serif;
         font-size: 12px;
         padding: 5px 12px;
@@ -624,9 +624,9 @@ export class GalleryPage {
       }
 
       .gallery-btn:hover {
-        background: rgba(196, 164, 65, 0.12);
-        border-color: rgba(196, 164, 65, 0.3);
-        color: rgba(196, 164, 65, 0.9);
+        background: rgba(212, 178, 78, 0.15);
+        border-color: rgba(212, 178, 78, 0.45);
+        color: rgba(212, 178, 78, 0.95);
       }
 
       /* ── Search ────────────────────────────────── */
@@ -645,8 +645,8 @@ export class GalleryPage {
       }
 
       .gallery-search {
-        background: rgba(196, 164, 65, 0.04);
-        border: 1px solid rgba(196, 164, 65, 0.12);
+        background: rgba(212, 178, 78, 0.04);
+        border: 1px solid rgba(212, 178, 78, 0.15);
         border-radius: 6px;
         color: rgba(220, 210, 190, 0.85);
         font-family: 'Cormorant Garamond', serif;
@@ -658,19 +658,19 @@ export class GalleryPage {
       }
 
       .gallery-search:focus {
-        border-color: rgba(196, 164, 65, 0.3);
-        background: rgba(196, 164, 65, 0.08);
+        border-color: rgba(212, 178, 78, 0.45);
+        background: rgba(212, 178, 78, 0.1);
       }
 
       .gallery-search::placeholder {
-        color: rgba(196, 164, 65, 0.25);
+        color: rgba(212, 178, 78, 0.4);
       }
 
       /* ── Status ────────────────────────────────── */
       .gallery-status {
         padding: 8px 24px;
         font-size: 10px;
-        color: rgba(196, 164, 65, 0.3);
+        color: rgba(212, 178, 78, 0.45);
         letter-spacing: 0.12em;
         text-transform: uppercase;
         min-height: 20px;
@@ -689,7 +689,7 @@ export class GalleryPage {
       /* ── Card ──────────────────────────────────── */
       .gallery-card {
         background: rgba(8, 12, 24, 0.75);
-        border: 1px solid rgba(196, 164, 65, 0.1);
+        border: 1px solid rgba(212, 178, 78, 0.12);
         border-radius: 8px;
         padding: 0;
         display: flex;
@@ -701,9 +701,9 @@ export class GalleryPage {
       }
 
       .gallery-card:hover {
-        border-color: rgba(196, 164, 65, 0.3);
+        border-color: rgba(212, 178, 78, 0.45);
         transform: translateY(-2px);
-        box-shadow: 0 4px 20px rgba(196, 164, 65, 0.06);
+        box-shadow: 0 4px 20px rgba(212, 178, 78, 0.06);
       }
 
       .gallery-card-thumb {
@@ -724,7 +724,7 @@ export class GalleryPage {
         background:
           radial-gradient(ellipse at 30% 40%, rgba(100, 60, 180, 0.2) 0%, transparent 50%),
           radial-gradient(ellipse at 70% 60%, rgba(40, 100, 180, 0.15) 0%, transparent 50%),
-          radial-gradient(circle at 50% 50%, rgba(196, 164, 65, 0.06) 0%, transparent 70%),
+          radial-gradient(circle at 50% 50%, rgba(212, 178, 78, 0.06) 0%, transparent 70%),
           linear-gradient(135deg, rgba(20, 15, 40, 0.95), rgba(8, 25, 45, 0.95));
         display: flex;
         align-items: center;
@@ -733,13 +733,13 @@ export class GalleryPage {
 
       .gallery-card-thumb-placeholder span {
         font-size: 32px;
-        color: rgba(196, 164, 65, 0.2);
+        color: rgba(212, 178, 78, 0.2);
       }
 
       .gallery-card-title {
         font-family: 'Cinzel Decorative', serif;
         font-size: 15px;
-        color: rgba(196, 164, 65, 0.85);
+        color: rgba(212, 178, 78, 0.92);
         letter-spacing: 0.06em;
         line-height: 1.3;
         white-space: nowrap;
@@ -766,12 +766,12 @@ export class GalleryPage {
 
       .gallery-card-genre {
         display: inline-block;
-        background: rgba(196, 164, 65, 0.1);
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        background: rgba(212, 178, 78, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         border-radius: 10px;
         padding: 1px 8px;
         font-size: 10px;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
@@ -797,7 +797,7 @@ export class GalleryPage {
         color: rgba(160, 140, 200, 0.5);
         letter-spacing: 0.04em;
         padding: 2px 16px 0;
-        border-top: 1px solid rgba(196, 164, 65, 0.05);
+        border-top: 1px solid rgba(212, 178, 78, 0.05);
       }
 
       .gallery-card-fork-icon {
@@ -810,7 +810,7 @@ export class GalleryPage {
         gap: 8px;
         margin-top: 6px;
         padding: 10px 16px 0;
-        border-top: 1px solid rgba(196, 164, 65, 0.06);
+        border-top: 1px solid rgba(212, 178, 78, 0.06);
       }
 
       .gallery-btn-play {
@@ -847,8 +847,8 @@ export class GalleryPage {
       }
 
       .gallery-reaction-pill {
-        background: rgba(196, 164, 65, 0.04);
-        border: 1px solid rgba(196, 164, 65, 0.1);
+        background: rgba(212, 178, 78, 0.04);
+        border: 1px solid rgba(212, 178, 78, 0.12);
         border-radius: 16px;
         padding: 4px 10px;
         font-size: 16px;
@@ -860,15 +860,15 @@ export class GalleryPage {
       }
 
       .gallery-reaction-pill:hover {
-        background: rgba(196, 164, 65, 0.12);
-        border-color: rgba(196, 164, 65, 0.25);
+        background: rgba(212, 178, 78, 0.15);
+        border-color: rgba(212, 178, 78, 0.4);
         transform: scale(1.15);
       }
 
       .gallery-reaction-active {
-        background: rgba(196, 164, 65, 0.18);
-        border-color: rgba(196, 164, 65, 0.4);
-        box-shadow: 0 0 10px rgba(196, 164, 65, 0.18);
+        background: rgba(212, 178, 78, 0.18);
+        border-color: rgba(212, 178, 78, 0.55);
+        box-shadow: 0 0 10px rgba(212, 178, 78, 0.18);
       }
 
       /* ── Empty State ───────────────────────────── */
@@ -891,7 +891,7 @@ export class GalleryPage {
       .gallery-empty-title {
         font-family: 'Cinzel Decorative', serif;
         font-size: 16px;
-        color: rgba(196, 164, 65, 0.4);
+        color: rgba(212, 178, 78, 0.55);
         letter-spacing: 0.08em;
         margin-bottom: 8px;
       }
@@ -916,8 +916,8 @@ export class GalleryPage {
       .gallery-loading-spinner {
         width: 32px;
         height: 32px;
-        border: 2px solid rgba(196, 164, 65, 0.15);
-        border-top-color: rgba(196, 164, 65, 0.6);
+        border: 2px solid rgba(212, 178, 78, 0.18);
+        border-top-color: rgba(212, 178, 78, 0.75);
         border-radius: 50%;
         animation: gallery-spin 0.8s linear infinite;
         margin-bottom: 12px;
@@ -929,7 +929,7 @@ export class GalleryPage {
 
       .gallery-loading-text {
         font-size: 12px;
-        color: rgba(196, 164, 65, 0.4);
+        color: rgba(212, 178, 78, 0.55);
         letter-spacing: 0.06em;
       }
 
@@ -951,9 +951,9 @@ export class GalleryPage {
       .gallery-skeleton-shimmer {
         background: linear-gradient(
           90deg,
-          rgba(196, 164, 65, 0.04) 0%,
-          rgba(196, 164, 65, 0.1) 50%,
-          rgba(196, 164, 65, 0.04) 100%
+          rgba(212, 178, 78, 0.04) 0%,
+          rgba(212, 178, 78, 0.12) 50%,
+          rgba(212, 178, 78, 0.04) 100%
         );
         background-size: 200% 100%;
         animation: gallery-shimmer 1.5s ease-in-out infinite;
@@ -968,9 +968,9 @@ export class GalleryPage {
       .gallery-load-more {
         display: block;
         margin: 8px auto 32px;
-        background: rgba(196, 164, 65, 0.06);
-        border: 1px solid rgba(196, 164, 65, 0.15);
-        color: rgba(196, 164, 65, 0.6);
+        background: rgba(212, 178, 78, 0.06);
+        border: 1px solid rgba(212, 178, 78, 0.18);
+        color: rgba(212, 178, 78, 0.75);
         font-family: 'Cormorant Garamond', serif;
         font-size: 13px;
         padding: 8px 32px;
@@ -982,9 +982,9 @@ export class GalleryPage {
       }
 
       .gallery-load-more:hover {
-        background: rgba(196, 164, 65, 0.12);
-        border-color: rgba(196, 164, 65, 0.3);
-        color: rgba(196, 164, 65, 0.9);
+        background: rgba(212, 178, 78, 0.15);
+        border-color: rgba(212, 178, 78, 0.45);
+        color: rgba(212, 178, 78, 0.95);
       }
 
       /* ── Sparse Grid ───────────────────────────── */
@@ -996,7 +996,7 @@ export class GalleryPage {
       /* ── Encouragement Card ──────────────────────── */
       .gallery-encourage-card {
         border-style: dashed !important;
-        border-color: rgba(196, 164, 65, 0.12) !important;
+        border-color: rgba(212, 178, 78, 0.15) !important;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -1009,24 +1009,24 @@ export class GalleryPage {
       }
 
       .gallery-encourage-card:hover {
-        border-color: rgba(196, 164, 65, 0.3) !important;
-        background: rgba(196, 164, 65, 0.04);
+        border-color: rgba(212, 178, 78, 0.45) !important;
+        background: rgba(212, 178, 78, 0.04);
       }
 
       .gallery-encourage-icon {
         font-size: 36px;
-        color: rgba(196, 164, 65, 0.2);
+        color: rgba(212, 178, 78, 0.2);
         line-height: 1;
         transition: color 0.25s ease;
       }
 
       .gallery-encourage-card:hover .gallery-encourage-icon {
-        color: rgba(196, 164, 65, 0.5);
+        color: rgba(212, 178, 78, 0.65);
       }
 
       .gallery-encourage-text {
         font-size: 12px;
-        color: rgba(196, 164, 65, 0.3);
+        color: rgba(212, 178, 78, 0.45);
         letter-spacing: 0.04em;
         text-align: center;
         max-width: 200px;

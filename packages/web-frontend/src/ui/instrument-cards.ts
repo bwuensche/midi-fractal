@@ -57,14 +57,14 @@ function injectStyles(): void {
     }
     .icm-modal {
       background: linear-gradient(145deg, rgba(30, 28, 24, 0.97), rgba(20, 18, 14, 0.98));
-      border: 1px solid rgba(196, 164, 65, 0.3);
+      border: 1px solid rgba(212, 178, 78, 0.45);
       border-radius: 16px;
       padding: 28px 32px;
       max-width: 720px;
       max-height: 85vh;
       width: 90vw;
       overflow-y: auto;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(196, 164, 65, 0.08);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(212, 178, 78, 0.08);
       animation: icm-scale-in 0.2s ease-out;
     }
     @keyframes icm-scale-in {
@@ -78,7 +78,7 @@ function injectStyles(): void {
       background: transparent;
     }
     .icm-modal::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.25);
+      background: rgba(212, 178, 78, 0.4);
       border-radius: 3px;
     }
     .icm-header {
@@ -90,13 +90,13 @@ function injectStyles(): void {
     .icm-title {
       font-family: 'Georgia', serif;
       font-size: 18px;
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.95);
       letter-spacing: 1px;
     }
     .icm-close {
       background: none;
-      border: 1px solid rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.6);
+      border: 1px solid rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.75);
       font-size: 18px;
       width: 32px;
       height: 32px;
@@ -108,14 +108,14 @@ function injectStyles(): void {
       transition: all 0.15s ease;
     }
     .icm-close:hover {
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.9);
-      border-color: rgba(196, 164, 65, 0.4);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.95);
+      border-color: rgba(212, 178, 78, 0.55);
     }
     .icm-category-label {
       font-family: 'Georgia', serif;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       text-transform: uppercase;
       letter-spacing: 2px;
       margin: 16px 0 8px 4px;
@@ -143,7 +143,7 @@ function injectStyles(): void {
       width: 150px;
       height: 180px;
       background: rgba(40, 36, 28, 0.7);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 10px;
       cursor: pointer;
       display: flex;
@@ -153,15 +153,15 @@ function injectStyles(): void {
       position: relative;
     }
     .icm-card:hover {
-      border-color: rgba(196, 164, 65, 0.35);
+      border-color: rgba(212, 178, 78, 0.5);
       background: rgba(50, 46, 36, 0.8);
       transform: translateY(-2px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
     .icm-card.icm-selected {
-      border-color: rgba(196, 164, 65, 0.7);
+      border-color: rgba(212, 178, 78, 0.8);
       background: rgba(60, 54, 38, 0.85);
-      box-shadow: 0 0 20px rgba(196, 164, 65, 0.15);
+      box-shadow: 0 0 20px rgba(212, 178, 78, 0.15);
     }
     .icm-card-header {
       height: 36px;
@@ -204,9 +204,9 @@ function injectStyles(): void {
       letter-spacing: 1.2px;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(196, 164, 65, 0.12);
-      color: rgba(196, 164, 65, 0.7);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.15);
+      color: rgba(212, 178, 78, 0.8);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       align-self: flex-start;
     }
     .icm-desc {
@@ -229,9 +229,9 @@ function injectStyles(): void {
       opacity: 0.6;
     }
     .icm-preview-btn {
-      background: rgba(196, 164, 65, 0.1);
-      border: 1px solid rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.7);
+      background: rgba(212, 178, 78, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.8);
       font-size: 10px;
       font-family: system-ui, sans-serif;
       padding: 3px 10px;
@@ -241,14 +241,14 @@ function injectStyles(): void {
       letter-spacing: 0.5px;
     }
     .icm-preview-btn:hover {
-      background: rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.95);
-      border-color: rgba(196, 164, 65, 0.4);
+      background: rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.95);
+      border-color: rgba(212, 178, 78, 0.55);
     }
     .icm-preview-btn.icm-playing {
-      background: rgba(196, 164, 65, 0.25);
-      color: rgba(196, 164, 65, 1);
-      border-color: rgba(196, 164, 65, 0.5);
+      background: rgba(212, 178, 78, 0.4);
+      color: rgba(212, 178, 78, 1);
+      border-color: rgba(212, 178, 78, 0.65);
     }
     .icm-selected-indicator {
       position: absolute;
@@ -257,8 +257,8 @@ function injectStyles(): void {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.9);
-      box-shadow: 0 0 8px rgba(196, 164, 65, 0.5);
+      background: rgba(212, 178, 78, 0.95);
+      box-shadow: 0 0 8px rgba(212, 178, 78, 0.5);
       display: none;
     }
     .icm-selected .icm-selected-indicator {

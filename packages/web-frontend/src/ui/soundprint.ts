@@ -84,7 +84,7 @@ export async function generateSoundprint(
   ctx.shadowOffsetY = 2;
 
   ctx.font = `500 ${fontSize}px 'Cinzel Decorative', 'Cormorant Garamond', serif`;
-  ctx.fillStyle = 'rgba(196, 164, 65, 0.85)';
+  ctx.fillStyle = 'rgba(212, 178, 78, 0.92)';
   ctx.fillText(title.toUpperCase(), size / 2, size - size * 0.08);
 
   // Key + tempo subtitle

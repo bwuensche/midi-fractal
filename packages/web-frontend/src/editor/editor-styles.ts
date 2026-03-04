@@ -35,7 +35,7 @@ export function injectEditorStyles(): void {
       gap: 12px;
       padding: 10px 20px;
       background: rgba(5, 8, 16, 0.8);
-      border-bottom: 1px solid rgba(196, 164, 65, 0.12);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.15);
       flex-shrink: 0;
       z-index: 10;
     }
@@ -44,7 +44,7 @@ export function injectEditorStyles(): void {
       font-family: 'Cinzel Decorative', serif;
       font-size: 14px;
       letter-spacing: 0.2em;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       text-transform: uppercase;
       flex: 1;
     }
@@ -62,7 +62,7 @@ export function injectEditorStyles(): void {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      border-right: 1px solid rgba(196, 164, 65, 0.08);
+      border-right: 1px solid rgba(212, 178, 78, 0.1);
     }
 
     .editor-right {
@@ -80,7 +80,7 @@ export function injectEditorStyles(): void {
       gap: 0;
       flex-shrink: 0;
       background: rgba(5, 8, 16, 0.9);
-      border-bottom: 1px solid rgba(196, 164, 65, 0.1);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.12);
     }
 
     .editor-right-tab {
@@ -91,7 +91,7 @@ export function injectEditorStyles(): void {
       background: transparent;
       border: none;
       border-bottom: 2px solid transparent;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       letter-spacing: 0.08em;
@@ -101,13 +101,13 @@ export function injectEditorStyles(): void {
     }
 
     .editor-right-tab:hover {
-      color: rgba(196, 164, 65, 0.7);
-      background: rgba(196, 164, 65, 0.03);
+      color: rgba(212, 178, 78, 0.8);
+      background: rgba(212, 178, 78, 0.03);
     }
 
     .editor-right-tab.active {
-      color: rgba(196, 164, 65, 0.85);
-      border-bottom-color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.92);
+      border-bottom-color: rgba(212, 178, 78, 0.65);
     }
 
     .editor-right-tab-icon {
@@ -138,14 +138,14 @@ export function injectEditorStyles(): void {
       width: 4px;
     }
     .editor-left::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.2);
       border-radius: 2px;
     }
 
     /* ===== Editor Panel (shared card style) ===== */
     .editor-panel {
       background: rgba(10, 14, 31, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 10px;
       padding: 14px 16px;
       backdrop-filter: blur(8px);
@@ -177,7 +177,7 @@ export function injectEditorStyles(): void {
       font-size: 11px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -187,7 +187,7 @@ export function injectEditorStyles(): void {
       display: inline-block;
       font-size: 9px;
       transition: transform 0.2s;
-      color: rgba(196, 164, 65, 0.35);
+      color: rgba(212, 178, 78, 0.5);
     }
 
     .editor-panel.collapsed .editor-panel-chevron {
@@ -195,11 +195,11 @@ export function injectEditorStyles(): void {
     }
 
     .editor-panel-header:hover .editor-panel-title {
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
     }
 
     .editor-panel-header:hover .editor-panel-chevron {
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
     }
 
     .editor-panel-body {
@@ -224,8 +224,8 @@ export function injectEditorStyles(): void {
     /* ===== Editor Buttons ===== */
     .editor-btn {
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.6);
+      border: 1px solid rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.75);
       border-radius: 6px;
       padding: 5px 12px;
       font-family: 'Cormorant Garamond', serif;
@@ -236,21 +236,21 @@ export function injectEditorStyles(): void {
     }
 
     .editor-btn:hover {
-      background: rgba(196, 164, 65, 0.06);
-      border-color: rgba(196, 164, 65, 0.3);
-      color: rgba(196, 164, 65, 0.9);
+      background: rgba(212, 178, 78, 0.06);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.95);
     }
 
     .editor-btn.primary {
-      border-color: rgba(196, 164, 65, 0.3);
-      color: rgba(196, 164, 65, 0.8);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.88);
     }
 
     .editor-btn.primary:hover {
-      background: rgba(196, 164, 65, 0.1);
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 12px rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.12);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 12px rgba(212, 178, 78, 0.15);
     }
 
     .editor-btn.danger {
@@ -272,10 +272,10 @@ export function injectEditorStyles(): void {
     /* ===== Editor Inputs ===== */
     .editor-input {
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 6px;
       padding: 5px 10px;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
       outline: none;
@@ -283,19 +283,19 @@ export function injectEditorStyles(): void {
     }
 
     .editor-input:focus {
-      border-color: rgba(196, 164, 65, 0.35);
+      border-color: rgba(212, 178, 78, 0.5);
     }
 
     .editor-input::placeholder {
-      color: rgba(196, 164, 65, 0.3);
+      color: rgba(212, 178, 78, 0.45);
     }
 
     .editor-select {
       background: rgba(10, 14, 31, 0.8);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 6px;
       padding: 5px 8px;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
       outline: none;
@@ -304,12 +304,12 @@ export function injectEditorStyles(): void {
     }
 
     .editor-select:focus {
-      border-color: rgba(196, 164, 65, 0.35);
+      border-color: rgba(212, 178, 78, 0.5);
     }
 
     .editor-select option {
       background: #0a0e1f;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
     }
 
     /* ===== Metadata Editor ===== */
@@ -333,7 +333,7 @@ export function injectEditorStyles(): void {
       font-size: 10px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
     }
 
     .metadata-title-input {
@@ -343,14 +343,14 @@ export function injectEditorStyles(): void {
       border: 1px solid transparent;
       border-radius: 6px;
       padding: 4px 8px;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       outline: none;
       transition: border-color 0.3s;
     }
 
     .metadata-title-input:hover,
     .metadata-title-input:focus {
-      border-color: rgba(196, 164, 65, 0.2);
+      border-color: rgba(212, 178, 78, 0.2);
     }
 
     /* ===== Track Editor ===== */
@@ -373,13 +373,13 @@ export function injectEditorStyles(): void {
     }
 
     .track-item:hover {
-      background: rgba(196, 164, 65, 0.03);
-      border-color: rgba(196, 164, 65, 0.08);
+      background: rgba(212, 178, 78, 0.03);
+      border-color: rgba(212, 178, 78, 0.1);
     }
 
     .track-item.selected {
-      background: rgba(196, 164, 65, 0.06);
-      border-color: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.06);
+      border-color: rgba(212, 178, 78, 0.2);
     }
 
     .track-color {
@@ -404,7 +404,7 @@ export function injectEditorStyles(): void {
 
     .track-meta {
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
     }
 
     .track-actions {
@@ -416,8 +416,8 @@ export function injectEditorStyles(): void {
 
     .note-badge {
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.5);
-      background: rgba(196, 164, 65, 0.06);
+      color: rgba(212, 178, 78, 0.65);
+      background: rgba(212, 178, 78, 0.06);
       padding: 1px 6px;
       border-radius: 8px;
     }
@@ -431,7 +431,7 @@ export function injectEditorStyles(): void {
 
     .browser-card {
       background: rgba(5, 8, 16, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.08);
+      border: 1px solid rgba(212, 178, 78, 0.1);
       border-radius: 8px;
       padding: 12px;
       cursor: pointer;
@@ -439,26 +439,26 @@ export function injectEditorStyles(): void {
     }
 
     .browser-card:hover {
-      background: rgba(196, 164, 65, 0.04);
-      border-color: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.04);
+      border-color: rgba(212, 178, 78, 0.2);
     }
 
     /* Action cards (New Composition, Surprise Me) — solid border */
     .browser-card.action-card {
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
       min-height: 80px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
     }
 
     .browser-card.action-card:hover {
-      color: rgba(196, 164, 65, 0.8);
-      border-color: rgba(196, 164, 65, 0.3);
-      background: rgba(196, 164, 65, 0.04);
+      color: rgba(212, 178, 78, 0.88);
+      border-color: rgba(212, 178, 78, 0.45);
+      background: rgba(212, 178, 78, 0.04);
     }
 
     .action-card-icon {
@@ -480,7 +480,7 @@ export function injectEditorStyles(): void {
     .browser-card-title {
       font-family: 'Cinzel Decorative', serif;
       font-size: 13px;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
       margin-bottom: 6px;
       white-space: nowrap;
       overflow: hidden;
@@ -500,9 +500,9 @@ export function injectEditorStyles(): void {
       border-radius: 8px;
       font-size: 10px;
       letter-spacing: 0.04em;
-      background: rgba(196, 164, 65, 0.06);
-      border: 1px solid rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.55);
+      background: rgba(212, 178, 78, 0.06);
+      border: 1px solid rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.7);
     }
 
     .browser-card-actions {
@@ -571,13 +571,13 @@ export function injectEditorStyles(): void {
       align-items: center;
       gap: 8px;
       padding: 8px 10px;
-      border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       flex-shrink: 0;
     }
 
     .piano-roll-info {
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       margin-left: auto;
     }
 
@@ -645,7 +645,7 @@ export function injectEditorStyles(): void {
 
     .section-item-beats {
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
     }
 
     /* ===== Connection indicator in editor ===== */
@@ -654,7 +654,7 @@ export function injectEditorStyles(): void {
       align-items: center;
       gap: 6px;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
     }
 
     .editor-status-dot {
@@ -679,7 +679,7 @@ export function injectEditorStyles(): void {
     .editor-header-sep {
       width: 1px;
       height: 18px;
-      background: rgba(196, 164, 65, 0.1);
+      background: rgba(212, 178, 78, 0.12);
       margin: 0 4px;
       flex-shrink: 0;
     }
@@ -698,7 +698,7 @@ export function injectEditorStyles(): void {
       gap: 2px;
       padding: 6px;
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 8px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
       z-index: 20;
@@ -717,9 +717,9 @@ export function injectEditorStyles(): void {
       align-items: center;
       justify-content: center;
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 6px;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       font-size: 14px;
       cursor: pointer;
       transition: all 0.3s;
@@ -728,9 +728,9 @@ export function injectEditorStyles(): void {
     }
 
     .editor-transport-btn:hover {
-      background: rgba(196, 164, 65, 0.06);
-      border-color: rgba(196, 164, 65, 0.3);
-      color: rgba(196, 164, 65, 0.9);
+      background: rgba(212, 178, 78, 0.06);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.95);
     }
 
     .editor-transport-btn.playing {
@@ -762,9 +762,9 @@ export function injectEditorStyles(): void {
     }
 
     .section-override-badge.theme {
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.7);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.8);
+      border: 1px solid rgba(212, 178, 78, 0.2);
     }
 
     .section-override-badge.transition {
@@ -785,7 +785,7 @@ export function injectEditorStyles(): void {
 
     .section-energy-fill {
       height: 100%;
-      background: rgba(196, 164, 65, 0.5);
+      background: rgba(212, 178, 78, 0.65);
       border-radius: 3px;
       transition: width 0.3s;
     }
@@ -806,19 +806,19 @@ export function injectEditorStyles(): void {
       gap: 2px;
       padding: 8px 4px;
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s;
     }
 
     .chord-btn:hover {
-      background: rgba(196, 164, 65, 0.1);
-      border-color: rgba(196, 164, 65, 0.35);
+      background: rgba(212, 178, 78, 0.12);
+      border-color: rgba(212, 178, 78, 0.5);
     }
 
     .chord-btn:active {
-      background: rgba(196, 164, 65, 0.18);
+      background: rgba(212, 178, 78, 0.18);
       transform: scale(0.96);
     }
 
@@ -831,7 +831,7 @@ export function injectEditorStyles(): void {
 
     .chord-btn-numeral {
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       letter-spacing: 0.05em;
     }
 
@@ -855,7 +855,7 @@ export function injectEditorStyles(): void {
       align-items: center;
       justify-content: center;
       background: rgba(5, 8, 16, 0.6);
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       font-size: 11px;
       letter-spacing: 0.08em;
       border-radius: 8px;
@@ -867,7 +867,7 @@ export function injectEditorStyles(): void {
       display: flex;
       align-items: center;
       padding: 6px 10px;
-      border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       background: rgba(10, 14, 31, 0.4);
       flex-shrink: 0;
       overflow-x: auto;
@@ -878,7 +878,7 @@ export function injectEditorStyles(): void {
       height: 3px;
     }
     .gen-toolbar::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
       border-radius: 2px;
     }
 
@@ -895,14 +895,14 @@ export function injectEditorStyles(): void {
       font-size: 10px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       flex-shrink: 0;
     }
 
     .gen-toolbar-sep {
       width: 1px;
       height: 20px;
-      background: rgba(196, 164, 65, 0.1);
+      background: rgba(212, 178, 78, 0.12);
       flex-shrink: 0;
     }
 
@@ -915,9 +915,9 @@ export function injectEditorStyles(): void {
     .gen-pill {
       padding: 3px 8px;
       background: rgba(10, 14, 31, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 10px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
       cursor: pointer;
@@ -926,14 +926,14 @@ export function injectEditorStyles(): void {
     }
 
     .gen-pill:hover {
-      border-color: rgba(196, 164, 65, 0.3);
-      color: rgba(196, 164, 65, 0.8);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.88);
     }
 
     .gen-pill.active {
-      background: rgba(196, 164, 65, 0.12);
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.9);
+      background: rgba(212, 178, 78, 0.15);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.95);
     }
 
     .gen-pill.small {
@@ -969,7 +969,7 @@ export function injectEditorStyles(): void {
       font-size: 9px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       white-space: nowrap;
     }
 
@@ -978,7 +978,7 @@ export function injectEditorStyles(): void {
       height: 3px;
       -webkit-appearance: none;
       appearance: none;
-      background: rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
       border-radius: 2px;
       outline: none;
       cursor: pointer;
@@ -990,7 +990,7 @@ export function injectEditorStyles(): void {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.6);
+      background: rgba(212, 178, 78, 0.75);
       cursor: pointer;
     }
 
@@ -1009,7 +1009,7 @@ export function injectEditorStyles(): void {
     .qs-modal {
       position: relative;
       background: rgba(10, 14, 31, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 16px;
       padding: 32px 36px;
       max-width: 520px;
@@ -1022,14 +1022,14 @@ export function injectEditorStyles(): void {
       font-size: 20px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       text-align: center;
       margin-bottom: 4px;
     }
 
     .qs-subtitle {
       font-size: 12px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       text-align: center;
       margin-bottom: 24px;
       letter-spacing: 0.06em;
@@ -1043,7 +1043,7 @@ export function injectEditorStyles(): void {
       font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       margin-bottom: 8px;
     }
 
@@ -1055,7 +1055,7 @@ export function injectEditorStyles(): void {
 
     .qs-status {
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       text-align: center;
       min-height: 18px;
       margin-bottom: 8px;
@@ -1082,7 +1082,7 @@ export function injectEditorStyles(): void {
       right: 16px;
       background: none;
       border: none;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       font-size: 20px;
       cursor: pointer;
       padding: 4px;
@@ -1090,7 +1090,7 @@ export function injectEditorStyles(): void {
     }
 
     .qs-close:hover {
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
     }
 
     /* ===== Preview Empty State ===== */
@@ -1108,7 +1108,7 @@ export function injectEditorStyles(): void {
 
     .editor-preview-empty-icon {
       font-size: 48px;
-      color: rgba(196, 164, 65, 0.25);
+      color: rgba(212, 178, 78, 0.4);
       line-height: 1;
     }
 
@@ -1116,7 +1116,7 @@ export function injectEditorStyles(): void {
       font-family: 'Cinzel Decorative', serif;
       font-size: 14px;
       letter-spacing: 0.1em;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       text-transform: uppercase;
     }
 
@@ -1128,14 +1128,14 @@ export function injectEditorStyles(): void {
     }
 
     .browser-card.qs-card {
-      border-color: rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.6);
+      border-color: rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.75);
     }
 
     .browser-card.qs-card:hover {
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.9);
-      background: rgba(196, 164, 65, 0.06);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.95);
+      background: rgba(212, 178, 78, 0.06);
     }
 
     .qs-card-icon {
@@ -1150,8 +1150,8 @@ export function injectEditorStyles(): void {
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      border: 1px solid rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 0.4);
+      border: 1px solid rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 0.55);
       font-size: 10px;
       font-weight: 600;
       cursor: help;
@@ -1161,8 +1161,8 @@ export function injectEditorStyles(): void {
       transition: color 0.2s, border-color 0.2s;
     }
     .editor-help-icon:hover {
-      color: rgba(196, 164, 65, 0.8);
-      border-color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.88);
+      border-color: rgba(212, 178, 78, 0.65);
     }
     .editor-help-tooltip {
       position: absolute;
@@ -1171,7 +1171,7 @@ export function injectEditorStyles(): void {
       transform: translateX(-50%);
       padding: 6px 12px;
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 6px;
       color: rgba(255, 255, 255, 0.7);
       font-size: 11px;
@@ -1194,7 +1194,7 @@ export function injectEditorStyles(): void {
       font-weight: 600;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.3);
+      color: rgba(212, 178, 78, 0.45);
       padding: 0 0 4px 4px;
     }
 

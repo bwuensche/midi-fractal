@@ -124,7 +124,7 @@ export class MetadataEditor {
 
     const slash = document.createElement('span');
     slash.textContent = '/';
-    slash.style.color = 'rgba(196, 164, 65, 0.4)';
+    slash.style.color = 'rgba(212, 178, 78, 0.55)';
 
     this.tsDenInput = document.createElement('input');
     this.tsDenInput.className = 'editor-input';

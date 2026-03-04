@@ -12,7 +12,7 @@ function injectRippleStyles(): void {
     .ripple-ink {
       position: absolute;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.25);
+      background: rgba(212, 178, 78, 0.25);
       transform: scale(0);
       animation: rippleExpand 500ms ease-out forwards;
       pointer-events: none;

@@ -125,7 +125,7 @@ export class SectionEditor {
     this.listEl.innerHTML = '';
     if (this.sections.length === 0) {
       const empty = document.createElement('div');
-      empty.style.cssText = 'text-align: center; padding: 12px; color: rgba(196,164,65,0.3); font-size: 11px;';
+      empty.style.cssText = 'text-align: center; padding: 12px; color: rgba(212,178,78,0.45); font-size: 11px;';
       empty.textContent = 'No sections defined';
       this.listEl.appendChild(empty);
       return;
@@ -232,7 +232,7 @@ export class SectionEditor {
     row2.style.alignItems = 'center';
 
     const startLabel = document.createElement('span');
-    startLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4);';
+    startLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55);';
     startLabel.textContent = 'Start:';
     row2.appendChild(startLabel);
 
@@ -245,7 +245,7 @@ export class SectionEditor {
     row2.appendChild(startInput);
 
     const endLabel = document.createElement('span');
-    endLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4);';
+    endLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55);';
     endLabel.textContent = 'End:';
     row2.appendChild(endLabel);
 
@@ -266,7 +266,7 @@ export class SectionEditor {
     row3.style.flexWrap = 'wrap';
 
     const energyLabel = document.createElement('span');
-    energyLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4);';
+    energyLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55);';
     energyLabel.textContent = 'Energy:';
     row3.appendChild(energyLabel);
 
@@ -280,7 +280,7 @@ export class SectionEditor {
     row3.appendChild(energySlider);
 
     const energyValue = document.createElement('span');
-    energyValue.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.5); min-width: 24px;';
+    energyValue.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.65); min-width: 24px;';
     energyValue.textContent = '50%';
     energySlider.addEventListener('input', () => {
       energyValue.textContent = energySlider.value + '%';

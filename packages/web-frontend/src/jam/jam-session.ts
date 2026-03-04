@@ -347,7 +347,7 @@ export class JamSession {
         this.participants.set(message.participantId, {
           id: message.participantId,
           name: '', // Will be set from the create call context
-          color: '#c4a441',
+          color: '#d4b24e',
         });
         this.emitStateChange();
         break;

@@ -202,23 +202,23 @@ export class StickerPanel {
       }
       .sticker-tab {
         background: rgba(10,14,31,0.4);
-        border: 1px solid rgba(196,164,65,0.1);
+        border: 1px solid rgba(212,178,78,0.12);
         border-radius: 12px;
         padding: 3px 10px;
-        color: rgba(196,164,65,0.5);
+        color: rgba(212,178,78,0.65);
         font-family: 'Cormorant Garamond', serif;
         font-size: 11px;
         cursor: pointer;
         transition: all 0.2s;
       }
       .sticker-tab:hover {
-        border-color: rgba(196,164,65,0.3);
-        color: rgba(196,164,65,0.8);
+        border-color: rgba(212,178,78,0.18);
+        color: rgba(212,178,78,0.88);
       }
       .sticker-tab-active {
-        border-color: rgba(196,164,65,0.4) !important;
-        background: rgba(196,164,65,0.08) !important;
-        color: rgba(196,164,65,1) !important;
+        border-color: rgba(212,178,78,0.55) !important;
+        background: rgba(212,178,78,0.1) !important;
+        color: rgba(212,178,78,1) !important;
       }
       .sticker-grid {
         display: grid;
@@ -230,7 +230,7 @@ export class StickerPanel {
         align-items: center;
         gap: 6px;
         padding: 6px 8px;
-        border: 1px solid rgba(196,164,65,0.1);
+        border: 1px solid rgba(212,178,78,0.12);
         border-radius: 8px;
         cursor: grab;
         transition: all 0.2s;
@@ -249,7 +249,7 @@ export class StickerPanel {
       .sticker-name {
         font-family: 'Cormorant Garamond', serif;
         font-size: 11px;
-        color: rgba(196,164,65,0.7);
+        color: rgba(212,178,78,0.8);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

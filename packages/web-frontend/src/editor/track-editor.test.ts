@@ -149,8 +149,8 @@ describe('Color uniqueness', () => {
 // ── Specific Color Mappings ─────────────────────────────────
 
 describe('Specific color mappings', () => {
-  it('piano is gold (#c4a441)', () => {
-    expect(INSTRUMENT_COLORS['piano']).toBe('#c4a441');
+  it('piano is gold (#d4b24e)', () => {
+    expect(INSTRUMENT_COLORS['piano']).toBe('#d4b24e');
   });
 
   it('drums is red (#ef4444)', () => {

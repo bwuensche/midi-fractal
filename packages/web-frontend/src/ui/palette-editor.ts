@@ -138,7 +138,7 @@ export class PaletteEditor {
       .palette-gradient-bar {
         height: 16px;
         border-radius: 4px;
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         margin: 8px 0 6px;
       }
 
@@ -152,7 +152,7 @@ export class PaletteEditor {
         width: 28px;
         height: 28px;
         padding: 0;
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 50%;
         cursor: pointer;
         background: transparent;

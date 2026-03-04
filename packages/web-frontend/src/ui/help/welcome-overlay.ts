@@ -36,7 +36,7 @@ function injectStyles() {
       position: relative;
       background: rgba(10, 14, 31, 0.7);
       backdrop-filter: blur(20px);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 20px;
       padding: 40px 48px 36px;
       max-width: 520px;
@@ -59,12 +59,12 @@ function injectStyles() {
       left: 20px;
       right: 20px;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.5), transparent);
+      background: linear-gradient(90deg, transparent, rgba(212, 178, 78, 0.5), transparent);
     }
 
     @keyframes welcomeTitleGlow {
-      0%, 100% { text-shadow: 0 0 12px rgba(196, 164, 65, 0.2); }
-      50% { text-shadow: 0 0 16px rgba(196, 164, 65, 0.35), 0 0 40px rgba(196, 164, 65, 0.08); }
+      0%, 100% { text-shadow: 0 0 12px rgba(212, 178, 78, 0.2); }
+      50% { text-shadow: 0 0 16px rgba(212, 178, 78, 0.35), 0 0 40px rgba(212, 178, 78, 0.08); }
     }
 
     .welcome-title {
@@ -73,7 +73,7 @@ function injectStyles() {
       font-weight: 400;
       letter-spacing: 0.25em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.95);
       margin: 0 0 8px;
       animation: welcomeTitleGlow 4s ease-in-out infinite;
     }
@@ -107,19 +107,19 @@ function injectStyles() {
       max-width: 160px;
       padding: 14px 12px;
       background: rgba(5, 8, 16, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 12px;
       cursor: pointer;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .welcome-action:hover {
-      border-color: rgba(196, 164, 65, 0.45);
-      background: rgba(196, 164, 65, 0.06);
-      box-shadow: 0 0 20px rgba(196, 164, 65, 0.1);
+      border-color: rgba(212, 178, 78, 0.45);
+      background: rgba(212, 178, 78, 0.06);
+      box-shadow: 0 0 20px rgba(212, 178, 78, 0.1);
       transform: translateY(-2px);
     }
     .welcome-action:focus-visible {
-      outline: 2px solid rgba(196, 164, 65, 0.6);
+      outline: 2px solid rgba(212, 178, 78, 0.6);
       outline-offset: 2px;
     }
     .welcome-action:active {
@@ -137,7 +137,7 @@ function injectStyles() {
       font-size: 11px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
       display: block;
       margin-bottom: 4px;
     }
@@ -152,17 +152,17 @@ function injectStyles() {
     .welcome-hint {
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
-      color: rgba(196, 164, 65, 0.35);
+      color: rgba(212, 178, 78, 0.5);
       margin-top: 20px;
     }
 
     .welcome-hint kbd {
       display: inline-block;
       padding: 1px 6px;
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 3px;
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.6);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.75);
       font-family: monospace;
       font-size: 11px;
     }

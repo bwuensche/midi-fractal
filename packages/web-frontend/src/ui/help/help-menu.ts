@@ -24,7 +24,7 @@ function injectStyles() {
 
     .help-modal {
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 16px;
       padding: 28px 32px;
       max-width: 460px;
@@ -40,7 +40,7 @@ function injectStyles() {
       font-weight: 400;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
       margin: 0 0 20px;
     }
 
@@ -59,7 +59,7 @@ function injectStyles() {
 
     .help-section-arrow {
       font-size: 8px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       transition: transform 0.2s;
     }
     .help-section.open .help-section-arrow {
@@ -71,7 +71,7 @@ function injectStyles() {
       font-size: 11px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
     }
 
     .help-section-body {
@@ -93,10 +93,10 @@ function injectStyles() {
     .help-tip kbd {
       display: inline-block;
       padding: 1px 6px;
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 3px;
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.7);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.8);
       font-family: monospace;
       font-size: 11px;
     }
@@ -104,14 +104,14 @@ function injectStyles() {
     .help-page-link {
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
-      color: rgba(196, 164, 65, 0.65);
+      color: rgba(212, 178, 78, 0.75);
       padding: 5px 0;
       display: block;
       text-decoration: none;
       transition: color 0.2s;
     }
     .help-page-link:hover {
-      color: rgba(196, 164, 65, 1);
+      color: rgba(212, 178, 78, 1);
     }
 
     .help-page-desc {
@@ -126,18 +126,18 @@ function injectStyles() {
       width: 100%;
       padding: 8px 16px;
       border-radius: 10px;
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       background: transparent;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       font-family: 'Cormorant Garamond', serif;
       font-size: 13px;
       cursor: pointer;
       transition: all 0.2s;
     }
     .help-tour-btn:hover {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
-      background: rgba(196, 164, 65, 0.05);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
+      background: rgba(212, 178, 78, 0.05);
     }
 
     .help-toggle-row {
@@ -154,9 +154,9 @@ function injectStyles() {
     .help-toggle-btn {
       padding: 3px 12px;
       border-radius: 10px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       background: transparent;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
       cursor: pointer;
@@ -164,13 +164,13 @@ function injectStyles() {
       min-width: 40px;
     }
     .help-toggle-btn:hover {
-      border-color: rgba(196, 164, 65, 0.45);
-      color: rgba(196, 164, 65, 0.9);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.95);
     }
     .help-toggle-btn.active {
-      border-color: rgba(196, 164, 65, 0.4);
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.85);
+      border-color: rgba(212, 178, 78, 0.55);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.92);
     }
 
     .help-close {
@@ -178,17 +178,17 @@ function injectStyles() {
       margin: 16px auto 0;
       padding: 6px 20px;
       border-radius: 16px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       background: transparent;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.2s;
     }
     .help-close:hover {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
     }
   `;
   document.head.appendChild(style);

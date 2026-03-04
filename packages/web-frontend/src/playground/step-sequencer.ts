@@ -2,7 +2,7 @@ import type { Track, InstrumentType } from '../types';
 
 /** Instrument color palette (matches track-editor.ts INSTRUMENT_COLORS) */
 const INSTRUMENT_COLORS: Record<InstrumentType, string> = {
-  piano: '#c4a441',
+  piano: '#d4b24e',
   strings: '#8b5cf6',
   bass: '#3b82f6',
   synth: '#06b6d4',
@@ -132,7 +132,7 @@ export class StepSequencer {
       id: t.id,
       name: t.name,
       instrument: t.instrument,
-      color: INSTRUMENT_COLORS[t.instrument] ?? '#c4a441',
+      color: INSTRUMENT_COLORS[t.instrument] ?? '#d4b24e',
     }));
     this.rebuildGrid();
   }
@@ -301,7 +301,7 @@ export class StepSequencer {
         numEl.textContent = `B${barNumber}`;
         numEl.classList.add('seq-bar-label');
         numEl.style.fontWeight = '600';
-        numEl.style.color = 'rgba(196, 164, 65, 0.5)';
+        numEl.style.color = 'rgba(212, 178, 78, 0.65)';
       } else if (s % 4 === 0) {
         // Beat boundary within bar
         numEl.classList.add('beat-start');
@@ -362,8 +362,8 @@ export class StepSequencer {
             btn.style.borderColor = 'rgba(200, 60, 60, 0.8)';
             btn.style.color = '#fff';
           } else {
-            btn.style.background = 'rgba(196, 164, 65, 0.8)';
-            btn.style.borderColor = 'rgba(196, 164, 65, 0.8)';
+            btn.style.background = 'rgba(212, 178, 78, 0.88)';
+            btn.style.borderColor = 'rgba(212, 178, 78, 0.88)';
             btn.style.color = '#fff';
           }
         }
@@ -397,8 +397,8 @@ export class StepSequencer {
             this.soloState[trackIdx] = !this.soloState[trackIdx];
             const soloed = this.soloState[trackIdx];
             if (soloed) {
-              btn.style.background = 'rgba(196, 164, 65, 0.8)';
-              btn.style.borderColor = 'rgba(196, 164, 65, 0.8)';
+              btn.style.background = 'rgba(212, 178, 78, 0.88)';
+              btn.style.borderColor = 'rgba(212, 178, 78, 0.88)';
               btn.style.color = '#fff';
             } else {
               btn.style.background = 'rgba(10,14,31,0.5)';

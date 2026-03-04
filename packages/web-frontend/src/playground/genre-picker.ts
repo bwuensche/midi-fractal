@@ -20,7 +20,7 @@ const GENRES: GenreDef[] = [
 
 /** Instrument color palette (matches step-sequencer.ts) */
 const INSTRUMENT_COLORS: Partial<Record<InstrumentType, string>> = {
-  piano: '#c4a441', strings: '#8b5cf6', bass: '#3b82f6', synth: '#06b6d4',
+  piano: '#d4b24e', strings: '#8b5cf6', bass: '#3b82f6', synth: '#06b6d4',
   drums: '#ef4444', bells: '#a3e635', pad: '#a855f7', lead: '#facc15',
   woodwind: '#34d399', guitar: '#84cc16', sitar: '#d97706', kalimba: '#2dd4bf',
   cello: '#7c3aed', flute: '#67e8f9', tabla: '#fb923c',
@@ -97,7 +97,7 @@ export class GenrePicker {
     for (const inst of genre.instruments) {
       const dot = document.createElement('span');
       dot.className = 'genre-tile-dot';
-      dot.style.background = INSTRUMENT_COLORS[inst] ?? '#c4a441';
+      dot.style.background = INSTRUMENT_COLORS[inst] ?? '#d4b24e';
       dot.title = inst;
       dots.appendChild(dot);
     }

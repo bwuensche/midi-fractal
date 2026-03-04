@@ -20,8 +20,8 @@ const CURVE_SYMBOLS: Record<InterpolationMode, string> = {
   linear: '\u2215', smooth: '\u223F', exponential: '\u2197', step: '\u2510',
 };
 
-const ACCENT = '#c4a441';
-const ACCENT_DIM = 'rgba(196, 164, 65, 0.4)';
+const ACCENT = '#d4b24e';
+const ACCENT_DIM = 'rgba(212, 178, 78, 0.55)';
 const BG = '#0d0d1a';
 const GRID_LINE = 'rgba(255,255,255,0.06)';
 const GRID_BAR = 'rgba(255,255,255,0.12)';
@@ -75,11 +75,11 @@ export class AutomationEditor {
 
     // --- Preset toolbar ---
     this.toolbar = document.createElement('div');
-    this.toolbar.style.cssText = `display: flex; gap: 6px; padding: 4px 8px; background: rgba(10,14,31,0.7); border-bottom: 1px solid rgba(196,164,65,0.1); align-items: center; flex-shrink: 0; height: ${TOOLBAR_HEIGHT}px; box-sizing: border-box;`;
+    this.toolbar.style.cssText = `display: flex; gap: 6px; padding: 4px 8px; background: rgba(10,14,31,0.7); border-bottom: 1px solid rgba(212,178,78,0.12); align-items: center; flex-shrink: 0; height: ${TOOLBAR_HEIGHT}px; box-sizing: border-box;`;
 
     const presetLabel = document.createElement('span');
     presetLabel.textContent = 'Presets:';
-    presetLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.5); font-family: sans-serif; white-space: nowrap;';
+    presetLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.65); font-family: sans-serif; white-space: nowrap;';
     this.toolbar.appendChild(presetLabel);
 
     const presetDefs: { label: string; generate: () => AutomationPoint[] }[] = [
@@ -90,19 +90,19 @@ export class AutomationEditor {
       { label: '\u2AE8 Sawtooth', generate: () => this.generateSawtooth() },
     ];
 
-    const btnBaseStyle = 'background: rgba(196,164,65,0.08); border: 1px solid rgba(196,164,65,0.15); color: rgba(196,164,65,0.6); border-radius: 4px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-family: sans-serif;';
+    const btnBaseStyle = 'background: rgba(212,178,78,0.1); border: 1px solid rgba(212,178,78,0.18); color: rgba(212,178,78,0.75); border-radius: 4px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-family: sans-serif;';
 
     for (const preset of presetDefs) {
       const btn = document.createElement('button');
       btn.textContent = preset.label;
       btn.style.cssText = btnBaseStyle;
       btn.addEventListener('mouseenter', () => {
-        btn.style.background = 'rgba(196,164,65,0.2)';
-        btn.style.color = 'rgba(196,164,65,0.9)';
+        btn.style.background = 'rgba(212,178,78,0.2)';
+        btn.style.color = 'rgba(212,178,78,0.95)';
       });
       btn.addEventListener('mouseleave', () => {
-        btn.style.background = 'rgba(196,164,65,0.08)';
-        btn.style.color = 'rgba(196,164,65,0.6)';
+        btn.style.background = 'rgba(212,178,78,0.1)';
+        btn.style.color = 'rgba(212,178,78,0.75)';
       });
       btn.addEventListener('click', () => {
         this.points = preset.generate();
@@ -533,7 +533,7 @@ export class AutomationEditor {
 
       if (curvePoints.length > 0) {
         // --- Glow pass (soft wide stroke under the main curve) ---
-        ctx.strokeStyle = 'rgba(196, 164, 65, 0.15)';
+        ctx.strokeStyle = 'rgba(212, 178, 78, 0.15)';
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(curvePoints[0][0], curvePoints[0][1]);
@@ -560,8 +560,8 @@ export class AutomationEditor {
         // Create vertical gradient from curve area to bottom
         const gradientTopY = Math.min(...curvePoints.map(p => p[1]));
         const fillGradient = ctx.createLinearGradient(0, gradientTopY, 0, bottomY);
-        fillGradient.addColorStop(0, 'rgba(196, 164, 65, 0.15)');
-        fillGradient.addColorStop(1, 'rgba(196, 164, 65, 0.0)');
+        fillGradient.addColorStop(0, 'rgba(212, 178, 78, 0.15)');
+        fillGradient.addColorStop(1, 'rgba(212, 178, 78, 0.0)');
 
         ctx.beginPath();
         ctx.moveTo(firstPt[0], firstPt[1]);
@@ -588,7 +588,7 @@ export class AutomationEditor {
           if (p0.curve === 'step') {
             // Draw a small right-angle symbol
             const sz = 4;
-            ctx.strokeStyle = 'rgba(196, 164, 65, 0.35)';
+            ctx.strokeStyle = 'rgba(212, 178, 78, 0.35)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(midX - sz, midY - sz);
@@ -599,7 +599,7 @@ export class AutomationEditor {
             // Draw segment in slightly brighter color (subtle highlight line)
             const segStartX = this.beatToX(p0.beat);
             const segEndX = this.beatToX(p1.beat);
-            ctx.strokeStyle = 'rgba(196, 164, 65, 0.25)';
+            ctx.strokeStyle = 'rgba(212, 178, 78, 0.25)';
             ctx.lineWidth = 4;
             ctx.beginPath();
             // Draw a short highlight in the middle portion of the segment
@@ -686,7 +686,7 @@ export class AutomationEditor {
       if (labelX + labelWidth > w - 4) labelX = w - 4 - labelWidth;
       if (labelY < 4) labelY = dy + POINT_RADIUS + 8; // flip below if too high
 
-      ctx.fillStyle = 'rgba(196, 164, 65, 0.9)';
+      ctx.fillStyle = 'rgba(212, 178, 78, 0.95)';
       ctx.beginPath();
       // Rounded rect
       const r = 4;

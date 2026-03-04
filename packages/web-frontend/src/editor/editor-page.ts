@@ -412,7 +412,7 @@ export class EditorPage {
 
     // Parameter selector bar
     const autoBar = document.createElement('div');
-    autoBar.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid rgba(196,164,65,0.15); flex-shrink: 0;';
+    autoBar.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid rgba(212,178,78,0.18); flex-shrink: 0;';
 
     const autoLabel = document.createElement('span');
     autoLabel.textContent = 'Parameter:';
@@ -421,7 +421,7 @@ export class EditorPage {
 
     this.automationParamSelect = document.createElement('select');
     this.automationParamSelect.style.cssText = `
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(196,164,65,0.25);
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(212,178,78,0.4);
       border-radius: 4px; color: rgba(255,255,255,0.9); padding: 4px 8px; font-size: 12px;
       font-family: "Cormorant Garamond", serif; outline: none; cursor: pointer;
     `;
@@ -616,7 +616,7 @@ export class EditorPage {
       background: rgba(5, 8, 16, 0.92);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 12px;
       padding: 24px;
       min-width: 320px;
@@ -626,7 +626,7 @@ export class EditorPage {
 
     const heading = document.createElement('div');
     heading.textContent = 'Save Composition';
-    heading.style.cssText = 'font-size: 16px; color: rgba(196, 164, 65, 0.9); margin-bottom: 16px; font-weight: 600;';
+    heading.style.cssText = 'font-size: 16px; color: rgba(212, 178, 78, 0.95); margin-bottom: 16px; font-weight: 600;';
     modal.appendChild(heading);
 
     const input = document.createElement('input');
@@ -636,7 +636,7 @@ export class EditorPage {
       width: 100%; box-sizing: border-box;
       padding: 8px 12px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 6px;
       color: rgba(255, 255, 255, 0.9);
       font-family: 'Cormorant Garamond', serif;
@@ -644,8 +644,8 @@ export class EditorPage {
       outline: none;
       transition: border-color 0.2s;
     `;
-    input.addEventListener('focus', () => { input.style.borderColor = 'rgba(196, 164, 65, 0.5)'; });
-    input.addEventListener('blur', () => { input.style.borderColor = 'rgba(196, 164, 65, 0.25)'; });
+    input.addEventListener('focus', () => { input.style.borderColor = 'rgba(212, 178, 78, 0.65)'; });
+    input.addEventListener('blur', () => { input.style.borderColor = 'rgba(212, 178, 78, 0.4)'; });
     modal.appendChild(input);
 
     const btnRow = document.createElement('div');

@@ -180,7 +180,7 @@ function injectStyles(): void {
     }
     .ie-modal {
       background: linear-gradient(145deg, rgba(12, 10, 8, 0.98), rgba(8, 6, 4, 0.99));
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 16px;
       max-width: 840px;
       max-height: 88vh;
@@ -188,7 +188,7 @@ function injectStyles(): void {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.7), 0 0 60px rgba(196, 164, 65, 0.06);
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.7), 0 0 60px rgba(212, 178, 78, 0.06);
       animation: ie-scale-in 0.25s ease-out;
     }
     @keyframes ie-scale-in {
@@ -203,13 +203,13 @@ function injectStyles(): void {
       align-items: center;
       gap: 12px;
       padding: 18px 24px 14px;
-      border-bottom: 1px solid rgba(196, 164, 65, 0.1);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.12);
       flex-shrink: 0;
     }
     .ie-title {
       font-family: 'Cinzel Decorative', 'Georgia', serif;
       font-size: 15px;
-      color: rgba(196, 164, 65, 0.85);
+      color: rgba(212, 178, 78, 0.92);
       letter-spacing: 0.08em;
       flex: 1;
     }
@@ -221,19 +221,19 @@ function injectStyles(): void {
     .ie-step-dot {
       width: 8px; height: 8px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.15);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.18);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       transition: all 0.3s;
     }
     .ie-step-dot.active {
-      background: rgba(196, 164, 65, 0.7);
-      border-color: rgba(196, 164, 65, 0.5);
-      box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
+      background: rgba(212, 178, 78, 0.8);
+      border-color: rgba(212, 178, 78, 0.65);
+      box-shadow: 0 0 8px rgba(212, 178, 78, 0.3);
     }
     .ie-close {
       background: none;
-      border: 1px solid rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.5);
+      border: 1px solid rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.65);
       font-size: 16px;
       width: 30px; height: 30px;
       border-radius: 8px;
@@ -242,9 +242,9 @@ function injectStyles(): void {
       transition: all 0.15s;
     }
     .ie-close:hover {
-      background: rgba(196, 164, 65, 0.08);
-      color: rgba(196, 164, 65, 0.9);
-      border-color: rgba(196, 164, 65, 0.3);
+      background: rgba(212, 178, 78, 0.1);
+      color: rgba(212, 178, 78, 0.95);
+      border-color: rgba(212, 178, 78, 0.45);
     }
 
     /* ── Search bar ── */
@@ -253,13 +253,13 @@ function injectStyles(): void {
       align-items: center;
       gap: 10px;
       padding: 10px 24px;
-      border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+      border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       flex-shrink: 0;
     }
     .ie-search {
       flex: 1;
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 8px;
       padding: 8px 14px;
       color: rgba(255, 255, 255, 0.9);
@@ -269,7 +269,7 @@ function injectStyles(): void {
       transition: border-color 0.2s;
     }
     .ie-search::placeholder { color: rgba(255, 255, 255, 0.25); }
-    .ie-search:focus { border-color: rgba(196, 164, 65, 0.35); }
+    .ie-search:focus { border-color: rgba(212, 178, 78, 0.5); }
 
     /* ── Category tabs ── */
     .ie-categories-wrap {
@@ -297,7 +297,7 @@ function injectStyles(): void {
     .ie-categories::-webkit-scrollbar { display: none; }
     .ie-cat-tab {
       background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 14px;
       padding: 4px 12px;
       color: rgba(255, 255, 255, 0.5);
@@ -308,14 +308,14 @@ function injectStyles(): void {
       transition: all 0.15s;
     }
     .ie-cat-tab:hover {
-      background: rgba(196, 164, 65, 0.06);
+      background: rgba(212, 178, 78, 0.06);
       color: rgba(255, 255, 255, 0.75);
-      border-color: rgba(196, 164, 65, 0.2);
+      border-color: rgba(212, 178, 78, 0.2);
     }
     .ie-cat-tab.active {
-      background: rgba(196, 164, 65, 0.12);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 0.95);
+      background: rgba(212, 178, 78, 0.15);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 0.95);
     }
     .ie-cat-count {
       font-size: 10px;
@@ -333,7 +333,7 @@ function injectStyles(): void {
     .ie-body::-webkit-scrollbar { width: 5px; }
     .ie-body::-webkit-scrollbar-track { background: transparent; }
     .ie-body::-webkit-scrollbar-thumb {
-      background: rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.2);
       border-radius: 3px;
     }
 
@@ -341,7 +341,7 @@ function injectStyles(): void {
     .ie-suggest-label {
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       letter-spacing: 0.1em;
       text-transform: uppercase;
       margin-bottom: 8px;
@@ -359,7 +359,7 @@ function injectStyles(): void {
     .ie-group-label {
       font-family: 'Georgia', serif;
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       text-transform: uppercase;
       letter-spacing: 2px;
       margin: 14px 0 6px 2px;
@@ -379,7 +379,7 @@ function injectStyles(): void {
     /* ── Card ── */
     .ie-card {
       background: rgba(30, 27, 22, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.08);
+      border: 1px solid rgba(212, 178, 78, 0.1);
       border-radius: 10px;
       cursor: pointer;
       display: flex;
@@ -389,23 +389,23 @@ function injectStyles(): void {
       position: relative;
     }
     .ie-card:hover {
-      border-color: rgba(196, 164, 65, 0.3);
+      border-color: rgba(212, 178, 78, 0.45);
       background: rgba(40, 36, 28, 0.8);
       transform: translateY(-1px);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
     }
     .ie-card:focus-visible {
-      outline: 2px solid rgba(196, 164, 65, 0.5);
+      outline: 2px solid rgba(212, 178, 78, 0.65);
       outline-offset: -2px;
     }
     .ie-card.ie-focused {
-      outline: 2px solid rgba(196, 164, 65, 0.5);
+      outline: 2px solid rgba(212, 178, 78, 0.65);
       outline-offset: -2px;
     }
     .ie-card.ie-selected {
-      border-color: rgba(196, 164, 65, 0.6);
+      border-color: rgba(212, 178, 78, 0.75);
       background: rgba(50, 44, 32, 0.85);
-      box-shadow: 0 0 16px rgba(196, 164, 65, 0.12);
+      box-shadow: 0 0 16px rgba(212, 178, 78, 0.12);
     }
     .ie-card-hdr {
       height: 32px;
@@ -443,9 +443,9 @@ function injectStyles(): void {
       letter-spacing: 1px;
       padding: 1px 6px;
       border-radius: 3px;
-      background: rgba(196, 164, 65, 0.1);
-      color: rgba(196, 164, 65, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      background: rgba(212, 178, 78, 0.12);
+      color: rgba(212, 178, 78, 0.75);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       align-self: flex-start;
       font-family: system-ui, sans-serif;
     }
@@ -467,9 +467,9 @@ function injectStyles(): void {
       align-items: center;
     }
     .ie-preview-btn {
-      background: rgba(196, 164, 65, 0.08);
-      border: 1px solid rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.65);
+      background: rgba(212, 178, 78, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.75);
       font-size: 9px;
       font-family: system-ui, sans-serif;
       padding: 2px 8px;
@@ -478,22 +478,22 @@ function injectStyles(): void {
       transition: all 0.15s;
     }
     .ie-preview-btn:hover {
-      background: rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.95);
-      border-color: rgba(196, 164, 65, 0.35);
+      background: rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.95);
+      border-color: rgba(212, 178, 78, 0.5);
     }
     .ie-preview-btn.playing {
-      background: rgba(196, 164, 65, 0.2);
-      color: rgba(196, 164, 65, 1);
-      border-color: rgba(196, 164, 65, 0.45);
+      background: rgba(212, 178, 78, 0.2);
+      color: rgba(212, 178, 78, 1);
+      border-color: rgba(212, 178, 78, 0.45);
     }
     .ie-sel-dot {
       position: absolute;
       top: 5px; right: 5px;
       width: 7px; height: 7px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.85);
-      box-shadow: 0 0 6px rgba(196, 164, 65, 0.5);
+      background: rgba(212, 178, 78, 0.92);
+      box-shadow: 0 0 6px rgba(212, 178, 78, 0.5);
       display: none;
     }
     .ie-selected .ie-sel-dot { display: block; }
@@ -504,7 +504,7 @@ function injectStyles(): void {
       align-items: center;
       justify-content: space-between;
       padding: 12px 24px;
-      border-top: 1px solid rgba(196, 164, 65, 0.1);
+      border-top: 1px solid rgba(212, 178, 78, 0.12);
       flex-shrink: 0;
     }
     .ie-footer-info {
@@ -520,10 +520,10 @@ function injectStyles(): void {
     /* ── Buttons ── */
     .ie-btn {
       background: rgba(10, 14, 31, 0.6);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 8px;
       padding: 7px 18px;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       letter-spacing: 0.06em;
@@ -531,21 +531,21 @@ function injectStyles(): void {
       transition: all 0.2s;
     }
     .ie-btn:hover {
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 1);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 1);
     }
     .ie-btn:disabled {
       opacity: 0.35;
       cursor: not-allowed;
     }
     .ie-btn.primary {
-      background: rgba(196, 164, 65, 0.1);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 1);
+      background: rgba(212, 178, 78, 0.12);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 1);
     }
     .ie-btn.primary:hover {
-      background: rgba(196, 164, 65, 0.18);
-      box-shadow: 0 0 12px rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.18);
+      box-shadow: 0 0 12px rgba(212, 178, 78, 0.15);
     }
 
     /* ── Step containers (animated transitions) ── */
@@ -585,7 +585,7 @@ function injectStyles(): void {
       margin-bottom: 20px;
       padding: 12px 16px;
       background: rgba(30, 27, 22, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 10px;
     }
     .ie-s2-color {
@@ -601,7 +601,7 @@ function injectStyles(): void {
     .ie-s2-cat {
       font-family: system-ui, sans-serif;
       font-size: 10px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       text-transform: uppercase;
       letter-spacing: 1px;
     }
@@ -615,7 +615,7 @@ function injectStyles(): void {
     .ie-label {
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       letter-spacing: 0.08em;
       margin-bottom: 6px;
       display: flex;
@@ -626,7 +626,7 @@ function injectStyles(): void {
       width: 100%;
       box-sizing: border-box;
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 6px;
       padding: 7px 12px;
       color: rgba(255, 255, 255, 0.9);
@@ -635,7 +635,7 @@ function injectStyles(): void {
       outline: none;
       transition: border-color 0.2s;
     }
-    .ie-input:focus { border-color: rgba(196, 164, 65, 0.35); }
+    .ie-input:focus { border-color: rgba(212, 178, 78, 0.5); }
 
     /* ── Pills (role + groove) ── */
     .ie-pills {
@@ -645,7 +645,7 @@ function injectStyles(): void {
     }
     .ie-pill {
       background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(196, 164, 65, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.12);
       border-radius: 14px;
       padding: 5px 14px;
       color: rgba(255, 255, 255, 0.5);
@@ -655,14 +655,14 @@ function injectStyles(): void {
       transition: all 0.15s;
     }
     .ie-pill:hover {
-      background: rgba(196, 164, 65, 0.06);
+      background: rgba(212, 178, 78, 0.06);
       color: rgba(255, 255, 255, 0.75);
-      border-color: rgba(196, 164, 65, 0.2);
+      border-color: rgba(212, 178, 78, 0.2);
     }
     .ie-pill.active {
-      background: rgba(196, 164, 65, 0.12);
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.95);
+      background: rgba(212, 178, 78, 0.15);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.95);
     }
     .ie-pill-icon {
       margin-right: 4px;
@@ -675,7 +675,7 @@ function injectStyles(): void {
     }
     .ie-density-slider {
       flex: 1;
-      accent-color: rgba(196, 164, 65, 0.7);
+      accent-color: rgba(212, 178, 78, 0.8);
     }
     .ie-density-val {
       font-family: 'Cormorant Garamond', serif;
@@ -713,27 +713,27 @@ function injectStyles(): void {
       margin-top: 4px;
     }
     .ie-empty-suggestions button {
-      background: rgba(196, 164, 65, 0.08);
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      background: rgba(212, 178, 78, 0.1);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 12px;
       padding: 3px 12px;
-      color: rgba(196, 164, 65, 0.65);
+      color: rgba(212, 178, 78, 0.75);
       font-size: 11px;
       font-family: 'Cormorant Garamond', serif;
       cursor: pointer;
       transition: all 0.15s;
     }
     .ie-empty-suggestions button:hover {
-      background: rgba(196, 164, 65, 0.15);
-      color: rgba(196, 164, 65, 0.95);
-      border-color: rgba(196, 164, 65, 0.35);
+      background: rgba(212, 178, 78, 0.18);
+      color: rgba(212, 178, 78, 0.95);
+      border-color: rgba(212, 178, 78, 0.5);
     }
     .ie-empty-clear {
       background: none;
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 6px;
       padding: 4px 14px;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       font-size: 11px;
       font-family: 'Cormorant Garamond', serif;
       cursor: pointer;
@@ -741,8 +741,8 @@ function injectStyles(): void {
       transition: all 0.15s;
     }
     .ie-empty-clear:hover {
-      border-color: rgba(196, 164, 65, 0.3);
-      color: rgba(196, 164, 65, 0.85);
+      border-color: rgba(212, 178, 78, 0.45);
+      color: rgba(212, 178, 78, 0.92);
     }
   `;
   document.head.appendChild(style);

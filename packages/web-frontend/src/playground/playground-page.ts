@@ -160,7 +160,7 @@ export class PlaygroundPage {
     barLabel.style.cssText = `
       font-family: 'Cormorant Garamond', serif;
       font-size: 11px;
-      color: rgba(196, 164, 65, 0.4);
+      color: rgba(212, 178, 78, 0.55);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       margin-right: 4px;

@@ -82,9 +82,9 @@ function injectStyles(): void {
   style.id = 'sound-designer-styles';
   style.textContent = `
     .sound-designer {
-      border-top: 1px solid rgba(196, 164, 65, 0.08);
+      border-top: 1px solid rgba(212, 178, 78, 0.1);
       padding: 10px 16px 14px;
-      background: rgba(196, 164, 65, 0.02);
+      background: rgba(212, 178, 78, 0.02);
       animation: sd-slide-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
     @keyframes sd-slide-in {
@@ -105,7 +105,7 @@ function injectStyles(): void {
     .sd-preset-pill {
       padding: 4px 10px;
       border-radius: 12px;
-      border: 1px solid rgba(196, 164, 65, 0.18);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       background: transparent;
       color: rgba(255, 255, 255, 0.55);
       font-family: 'Cormorant Garamond', serif;
@@ -116,25 +116,25 @@ function injectStyles(): void {
       white-space: nowrap;
     }
     .sd-preset-pill:hover {
-      border-color: rgba(196, 164, 65, 0.4);
+      border-color: rgba(212, 178, 78, 0.55);
       color: rgba(255, 255, 255, 0.85);
-      background: rgba(196, 164, 65, 0.06);
+      background: rgba(212, 178, 78, 0.06);
       transform: translateY(-1px);
     }
     .sd-preset-pill:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(196, 164, 65, 0.3);
+      box-shadow: 0 0 0 2px rgba(212, 178, 78, 0.45);
     }
     .sd-preset-pill--active {
-      background: rgba(196, 164, 65, 0.18);
-      border-color: rgba(196, 164, 65, 0.55);
-      color: rgba(196, 164, 65, 0.95);
-      box-shadow: 0 0 10px rgba(196, 164, 65, 0.2);
+      background: rgba(212, 178, 78, 0.18);
+      border-color: rgba(212, 178, 78, 0.7);
+      color: rgba(212, 178, 78, 0.95);
+      box-shadow: 0 0 10px rgba(212, 178, 78, 0.2);
     }
     .sd-preset-pill--modified {
-      background: rgba(196, 164, 65, 0.10);
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 0.7);
+      background: rgba(212, 178, 78, 0.12);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 0.8);
       border-style: dashed;
     }
     @keyframes sd-preset-apply {
@@ -153,10 +153,10 @@ function injectStyles(): void {
       font-weight: 600;
       letter-spacing: 0.13em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.45);
+      color: rgba(212, 178, 78, 0.6);
       margin: 10px 0 6px;
       padding-top: 8px;
-      border-top: 1px solid rgba(196, 164, 65, 0.06);
+      border-top: 1px solid rgba(212, 178, 78, 0.06);
     }
     .sd-section-title:first-of-type {
       border-top: none;
@@ -197,36 +197,36 @@ function injectStyles(): void {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.65);
+      background: rgba(212, 178, 78, 0.75);
       cursor: pointer;
       transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
     }
     .sd-slider::-webkit-slider-thumb:hover {
-      background: rgba(196, 164, 65, 1);
+      background: rgba(212, 178, 78, 1);
       transform: scale(1.3);
     }
     .sd-slider:active::-webkit-slider-thumb {
-      background: rgba(196, 164, 65, 1);
-      box-shadow: 0 0 6px rgba(196, 164, 65, 0.4);
+      background: rgba(212, 178, 78, 1);
+      box-shadow: 0 0 6px rgba(212, 178, 78, 0.4);
       transform: scale(1.2);
     }
     .sd-slider::-moz-range-thumb {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.65);
+      background: rgba(212, 178, 78, 0.75);
       border: none;
       cursor: pointer;
     }
     .sd-slider:focus-visible {
-      outline: 2px solid rgba(196, 164, 65, 0.4);
+      outline: 2px solid rgba(212, 178, 78, 0.55);
       outline-offset: 3px;
     }
 
     .sd-slider-readout {
       font-family: 'Cormorant Garamond', serif;
       font-size: 0.68rem;
-      color: rgba(196, 164, 65, 0.6);
+      color: rgba(212, 178, 78, 0.75);
       min-width: 42px;
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -234,7 +234,7 @@ function injectStyles(): void {
       text-transform: capitalize;
     }
     .sd-slider-row:has(.sd-slider:active) .sd-slider-readout {
-      color: rgba(196, 164, 65, 0.9);
+      color: rgba(212, 178, 78, 0.95);
     }
 
     /* ── Groove Selector ───────────────────────────────── */
@@ -250,7 +250,7 @@ function injectStyles(): void {
       flex: 1;
       padding: 4px 8px;
       border-radius: 6px;
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       background: rgba(5, 8, 16, 0.6);
       color: rgba(255, 255, 255, 0.7);
       font-family: 'Cormorant Garamond', serif;
@@ -260,12 +260,12 @@ function injectStyles(): void {
       transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
     }
     .sd-groove-select:hover {
-      border-color: rgba(196, 164, 65, 0.3);
+      border-color: rgba(212, 178, 78, 0.45);
       background: rgba(5, 8, 16, 0.7);
     }
     .sd-groove-select:focus {
-      border-color: rgba(196, 164, 65, 0.5);
-      box-shadow: 0 0 0 2px rgba(196, 164, 65, 0.12);
+      border-color: rgba(212, 178, 78, 0.65);
+      box-shadow: 0 0 0 2px rgba(212, 178, 78, 0.15);
     }
     .sd-groove-select option {
       background: rgba(5, 8, 16, 0.95);
@@ -278,7 +278,7 @@ function injectStyles(): void {
       display: block;
       background: none;
       border: none;
-      color: rgba(196, 164, 65, 0.45);
+      color: rgba(212, 178, 78, 0.6);
       font-family: 'Cormorant Garamond', serif;
       font-size: 0.68rem;
       cursor: pointer;
@@ -286,10 +286,10 @@ function injectStyles(): void {
       transition: color 0.2s;
     }
     .sd-more-toggle:hover {
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
     }
     .sd-more-toggle:focus-visible {
-      outline: 2px dashed rgba(196, 164, 65, 0.4);
+      outline: 2px dashed rgba(212, 178, 78, 0.55);
       outline-offset: 2px;
     }
 
@@ -323,7 +323,7 @@ function injectStyles(): void {
       cursor: pointer;
     }
     .sd-expression-check input {
-      accent-color: rgba(196, 164, 65, 0.7);
+      accent-color: rgba(212, 178, 78, 0.8);
     }
 
     /* ── Sound Toggle (in mixer track row) ─────────────── */
@@ -331,7 +331,7 @@ function injectStyles(): void {
     .sd-sound-toggle {
       width: 22px;
       height: 22px;
-      border: 1px solid rgba(196, 164, 65, 0.15);
+      border: 1px solid rgba(212, 178, 78, 0.18);
       border-radius: 4px;
       background: transparent;
       color: rgba(255, 255, 255, 0.4);
@@ -343,18 +343,18 @@ function injectStyles(): void {
       justify-content: center;
     }
     .sd-sound-toggle:hover {
-      border-color: rgba(196, 164, 65, 0.4);
-      color: rgba(196, 164, 65, 0.8);
+      border-color: rgba(212, 178, 78, 0.55);
+      color: rgba(212, 178, 78, 0.88);
     }
     .sd-sound-toggle:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(196, 164, 65, 0.3);
+      box-shadow: 0 0 0 2px rgba(212, 178, 78, 0.45);
     }
     .sd-sound-toggle.active {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 0.9);
-      background: rgba(196, 164, 65, 0.08);
-      box-shadow: 0 0 8px rgba(196, 164, 65, 0.15);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 0.95);
+      background: rgba(212, 178, 78, 0.1);
+      box-shadow: 0 0 8px rgba(212, 178, 78, 0.18);
     }
 
     /* ── Action Buttons ────────────────────────────────── */
@@ -364,13 +364,13 @@ function injectStyles(): void {
       gap: 6px;
       margin-top: 6px;
       padding-top: 8px;
-      border-top: 1px solid rgba(196, 164, 65, 0.06);
+      border-top: 1px solid rgba(212, 178, 78, 0.06);
     }
 
     .sd-action-btn {
       padding: 3px 8px;
       border-radius: 6px;
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       background: transparent;
       color: rgba(255, 255, 255, 0.4);
       font-family: 'Cormorant Garamond', serif;
@@ -380,17 +380,17 @@ function injectStyles(): void {
       white-space: nowrap;
     }
     .sd-action-btn:hover {
-      border-color: rgba(196, 164, 65, 0.35);
+      border-color: rgba(212, 178, 78, 0.5);
       color: rgba(255, 255, 255, 0.75);
-      background: rgba(196, 164, 65, 0.04);
+      background: rgba(212, 178, 78, 0.04);
     }
     .sd-action-btn:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px rgba(196, 164, 65, 0.3);
+      box-shadow: 0 0 0 2px rgba(212, 178, 78, 0.45);
     }
     .sd-action-btn--active {
-      border-color: rgba(196, 164, 65, 0.35);
-      color: rgba(196, 164, 65, 0.7);
+      border-color: rgba(212, 178, 78, 0.5);
+      color: rgba(212, 178, 78, 0.8);
     }
 
     /* ── No Effects Message ────────────────────────────── */

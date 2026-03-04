@@ -107,7 +107,7 @@ export class MoodConductor {
         background: rgba(5, 8, 16, 0.5);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(196, 164, 65, 0.1);
+        border: 1px solid rgba(212, 178, 78, 0.12);
         border-radius: 20px;
       }
 
@@ -116,14 +116,14 @@ export class MoodConductor {
         font-size: 0.6rem;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.45);
+        color: rgba(212, 178, 78, 0.45);
         writing-mode: horizontal-tb;
       }
 
       .mood-conductor-readout {
         font-family: 'Cormorant Garamond', serif;
         font-size: 0.65rem;
-        color: rgba(196, 164, 65, 0.6);
+        color: rgba(212, 178, 78, 0.75);
         font-variant-numeric: tabular-nums;
       }
 
@@ -144,19 +144,19 @@ export class MoodConductor {
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         cursor: pointer;
         transition: background 0.2s;
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
+        box-shadow: 0 0 8px rgba(212, 178, 78, 0.3);
       }
       .mood-conductor-slider::-webkit-slider-thumb:hover {
-        background: rgba(196, 164, 65, 1);
+        background: rgba(212, 178, 78, 1);
       }
       .mood-conductor-slider::-moz-range-thumb {
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         border: none;
         cursor: pointer;
       }

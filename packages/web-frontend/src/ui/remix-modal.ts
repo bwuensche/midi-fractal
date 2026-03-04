@@ -258,11 +258,11 @@ export class RemixModal {
         display: flex;
         flex-direction: column;
         background: rgba(5, 8, 16, 0.85);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 16px;
         box-shadow:
           0 24px 80px rgba(0, 0, 0, 0.6),
-          0 0 1px rgba(196, 164, 65, 0.3),
+          0 0 1px rgba(212, 178, 78, 0.3),
           inset 0 1px 0 rgba(255, 255, 255, 0.05);
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.85);
@@ -285,7 +285,7 @@ export class RemixModal {
         left: 10%;
         right: 10%;
         height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.4), transparent);
+        background: linear-gradient(90deg, transparent, rgba(212, 178, 78, 0.4), transparent);
         pointer-events: none;
       }
 
@@ -293,7 +293,7 @@ export class RemixModal {
 
       .remix-modal-header {
         padding: 24px 28px 16px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
         flex-shrink: 0;
       }
 
@@ -303,7 +303,7 @@ export class RemixModal {
         font-weight: 500;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.85);
+        color: rgba(212, 178, 78, 0.92);
       }
 
       .remix-modal-subtitle {
@@ -329,7 +329,7 @@ export class RemixModal {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.5);
+        color: rgba(212, 178, 78, 0.65);
         margin-bottom: 12px;
       }
 
@@ -348,13 +348,13 @@ export class RemixModal {
         gap: 10px;
         padding: 8px 12px;
         border-radius: 8px;
-        background: rgba(196, 164, 65, 0.03);
-        border: 1px solid rgba(196, 164, 65, 0.06);
+        background: rgba(212, 178, 78, 0.03);
+        border: 1px solid rgba(212, 178, 78, 0.06);
         transition: background 0.2s;
       }
 
       .remix-modal-change-item:hover {
-        background: rgba(196, 164, 65, 0.07);
+        background: rgba(212, 178, 78, 0.07);
       }
 
       .remix-modal-change-icon {
@@ -365,8 +365,8 @@ export class RemixModal {
         align-items: center;
         justify-content: center;
         font-size: 0.85rem;
-        color: rgba(196, 164, 65, 0.7);
-        background: rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.8);
+        background: rgba(212, 178, 78, 0.1);
         border-radius: 50%;
       }
 
@@ -384,7 +384,7 @@ export class RemixModal {
         gap: 8px;
         margin-top: 18px;
         padding-top: 14px;
-        border-top: 1px solid rgba(196, 164, 65, 0.06);
+        border-top: 1px solid rgba(212, 178, 78, 0.06);
       }
 
       .remix-modal-meta-item {
@@ -393,9 +393,9 @@ export class RemixModal {
         letter-spacing: 0.06em;
         padding: 3px 10px;
         border-radius: 10px;
-        background: rgba(196, 164, 65, 0.06);
-        border: 1px solid rgba(196, 164, 65, 0.1);
-        color: rgba(196, 164, 65, 0.65);
+        background: rgba(212, 178, 78, 0.06);
+        border: 1px solid rgba(212, 178, 78, 0.12);
+        color: rgba(212, 178, 78, 0.75);
         white-space: nowrap;
       }
 
@@ -406,14 +406,14 @@ export class RemixModal {
         justify-content: flex-end;
         gap: 10px;
         padding: 16px 28px 20px;
-        border-top: 1px solid rgba(196, 164, 65, 0.08);
+        border-top: 1px solid rgba(212, 178, 78, 0.1);
         flex-shrink: 0;
       }
 
       .remix-modal-btn {
         padding: 8px 20px;
         border-radius: 8px;
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         background: transparent;
         color: rgba(255, 255, 255, 0.6);
         font-family: 'Cormorant Garamond', serif;
@@ -446,27 +446,27 @@ export class RemixModal {
 
       /* Try Again */
       .remix-modal-btn--retry {
-        border-color: rgba(196, 164, 65, 0.25);
-        color: rgba(196, 164, 65, 0.7);
+        border-color: rgba(212, 178, 78, 0.25);
+        color: rgba(212, 178, 78, 0.8);
       }
       .remix-modal-btn--retry:hover {
-        border-color: rgba(196, 164, 65, 0.5);
-        background: rgba(196, 164, 65, 0.08);
-        color: rgba(196, 164, 65, 0.95);
+        border-color: rgba(212, 178, 78, 0.65);
+        background: rgba(212, 178, 78, 0.1);
+        color: rgba(212, 178, 78, 0.95);
       }
 
       /* Accept */
       .remix-modal-btn--accept {
-        border-color: rgba(196, 164, 65, 0.4);
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.12) 0%, rgba(196, 164, 65, 0.06) 100%);
-        color: rgba(196, 164, 65, 0.9);
-        box-shadow: 0 0 12px rgba(196, 164, 65, 0.08);
+        border-color: rgba(212, 178, 78, 0.55);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.15) 0%, rgba(212, 178, 78, 0.06) 100%);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 0 0 12px rgba(212, 178, 78, 0.08);
       }
       .remix-modal-btn--accept:hover {
-        border-color: rgba(196, 164, 65, 0.6);
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.2) 0%, rgba(196, 164, 65, 0.1) 100%);
-        color: rgba(196, 164, 65, 1);
-        box-shadow: 0 0 20px rgba(196, 164, 65, 0.15);
+        border-color: rgba(212, 178, 78, 0.75);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.2) 0%, rgba(212, 178, 78, 0.12) 100%);
+        color: rgba(212, 178, 78, 1);
+        box-shadow: 0 0 20px rgba(212, 178, 78, 0.15);
       }
       /* Subtle shine on accept button */
       .remix-modal-btn--accept::before {
@@ -476,7 +476,7 @@ export class RemixModal {
         left: 10%;
         right: 10%;
         height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.3), transparent);
+        background: linear-gradient(90deg, transparent, rgba(212, 178, 78, 0.3), transparent);
         pointer-events: none;
       }
 
@@ -489,11 +489,11 @@ export class RemixModal {
         background: transparent;
       }
       .remix-modal-body::-webkit-scrollbar-thumb {
-        background: rgba(196, 164, 65, 0.15);
+        background: rgba(212, 178, 78, 0.18);
         border-radius: 2px;
       }
       .remix-modal-body::-webkit-scrollbar-thumb:hover {
-        background: rgba(196, 164, 65, 0.3);
+        background: rgba(212, 178, 78, 0.45);
       }
     `;
     document.head.appendChild(this.styleEl);

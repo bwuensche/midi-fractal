@@ -451,11 +451,11 @@ export class ExportModal {
         background: rgba(8, 12, 24, 0.92);
         backdrop-filter: blur(24px);
         -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         border-radius: 16px;
         box-shadow:
           0 24px 80px rgba(0, 0, 0, 0.5),
-          0 0 1px rgba(196, 164, 65, 0.2),
+          0 0 1px rgba(212, 178, 78, 0.2),
           inset 0 1px 0 rgba(255, 255, 255, 0.04);
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.85);
@@ -479,8 +479,8 @@ export class ExportModal {
         font-weight: 500;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.85);
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.92);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       }
 
       /* ── Content ─────────────────────────────────── */
@@ -494,7 +494,7 @@ export class ExportModal {
         font-weight: 500;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.55);
+        color: rgba(212, 178, 78, 0.7);
         margin: 14px 0 6px;
       }
       .export-label:first-child {
@@ -512,7 +512,7 @@ export class ExportModal {
         flex: 1;
         padding: 8px 12px;
         border-radius: 8px;
-        border: 1px solid rgba(196, 164, 65, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.15);
         background: rgba(255, 255, 255, 0.03);
         color: rgba(255, 255, 255, 0.5);
         font-family: 'Cormorant Garamond', serif;
@@ -523,15 +523,15 @@ export class ExportModal {
         text-align: center;
       }
       .export-option-btn:hover {
-        border-color: rgba(196, 164, 65, 0.3);
+        border-color: rgba(212, 178, 78, 0.45);
         color: rgba(255, 255, 255, 0.8);
-        background: rgba(196, 164, 65, 0.05);
+        background: rgba(212, 178, 78, 0.05);
       }
       .export-option-btn--active {
-        border-color: rgba(196, 164, 65, 0.5);
-        background: rgba(196, 164, 65, 0.15);
-        color: rgba(196, 164, 65, 0.95);
-        box-shadow: 0 0 12px rgba(196, 164, 65, 0.1);
+        border-color: rgba(212, 178, 78, 0.65);
+        background: rgba(212, 178, 78, 0.18);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 0 0 12px rgba(212, 178, 78, 0.1);
       }
 
       /* ── Dimensions Display ──────────────────────── */
@@ -572,18 +572,18 @@ export class ExportModal {
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.8);
+        background: rgba(212, 178, 78, 0.88);
         cursor: pointer;
         transition: background 0.2s;
       }
       .export-slider::-webkit-slider-thumb:hover {
-        background: rgba(196, 164, 65, 1);
+        background: rgba(212, 178, 78, 1);
       }
       .export-slider::-moz-range-thumb {
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.8);
+        background: rgba(212, 178, 78, 0.88);
         border: none;
         cursor: pointer;
       }
@@ -596,7 +596,7 @@ export class ExportModal {
 
       .export-slider-readout {
         font-size: 0.78rem;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
         min-width: 36px;
         text-align: right;
         font-variant-numeric: tabular-nums;
@@ -609,7 +609,7 @@ export class ExportModal {
         justify-content: flex-end;
         gap: 10px;
         padding: 14px 24px 18px;
-        border-top: 1px solid rgba(196, 164, 65, 0.06);
+        border-top: 1px solid rgba(212, 178, 78, 0.06);
       }
 
       .export-action-btn {
@@ -636,15 +636,15 @@ export class ExportModal {
       }
 
       .export-action-btn--export {
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.25) 0%, rgba(196, 164, 65, 0.15) 100%);
-        border-color: rgba(196, 164, 65, 0.4);
-        color: rgba(196, 164, 65, 0.95);
-        box-shadow: 0 0 16px rgba(196, 164, 65, 0.1);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.4) 0%, rgba(212, 178, 78, 0.18) 100%);
+        border-color: rgba(212, 178, 78, 0.55);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 0 0 16px rgba(212, 178, 78, 0.1);
       }
       .export-action-btn--export:hover {
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.35) 0%, rgba(196, 164, 65, 0.2) 100%);
-        border-color: rgba(196, 164, 65, 0.6);
-        box-shadow: 0 0 24px rgba(196, 164, 65, 0.15);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.5) 0%, rgba(212, 178, 78, 0.2) 100%);
+        border-color: rgba(212, 178, 78, 0.75);
+        box-shadow: 0 0 24px rgba(212, 178, 78, 0.15);
         transform: translateY(-1px);
       }
       .export-action-btn--export:active {
@@ -673,7 +673,7 @@ export class ExportModal {
       .export-progress-fill {
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, rgba(196, 164, 65, 0.6), rgba(196, 164, 65, 0.9));
+        background: linear-gradient(90deg, rgba(212, 178, 78, 0.75), rgba(212, 178, 78, 0.95));
         border-radius: 3px;
         transition: width 0.15s ease-out;
         position: relative;

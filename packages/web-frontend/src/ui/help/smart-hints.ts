@@ -157,8 +157,8 @@ function injectStyles() {
       width: max-content;
       padding: 12px 28px 12px 16px;
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.2);
-      border-top: 2px solid rgba(196, 164, 65, 0.4);
+      border: 1px solid rgba(212, 178, 78, 0.2);
+      border-top: 2px solid rgba(212, 178, 78, 0.55);
       border-radius: 12px;
       box-shadow: 0 0 30px rgba(26, 58, 138, 0.15);
       z-index: 350;
@@ -192,7 +192,7 @@ function injectStyles() {
       right: 8px;
       background: none;
       border: none;
-      color: rgba(196, 164, 65, 0.5);
+      color: rgba(212, 178, 78, 0.65);
       font-size: 14px;
       cursor: pointer;
       padding: 4px 6px;
@@ -205,15 +205,15 @@ function injectStyles() {
       justify-content: center;
     }
     .smart-hint-close:hover {
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
     }
 
     .smart-hint-action {
       padding: 6px 14px;
       border-radius: 10px;
-      border: 1px solid rgba(196, 164, 65, 0.35);
-      background: rgba(196, 164, 65, 0.06);
-      color: rgba(196, 164, 65, 0.8);
+      border: 1px solid rgba(212, 178, 78, 0.5);
+      background: rgba(212, 178, 78, 0.06);
+      color: rgba(212, 178, 78, 0.88);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       cursor: pointer;
@@ -221,9 +221,9 @@ function injectStyles() {
       transition: all 0.2s;
     }
     .smart-hint-action:hover {
-      border-color: rgba(196, 164, 65, 0.6);
-      color: rgba(196, 164, 65, 1);
-      background: rgba(196, 164, 65, 0.1);
+      border-color: rgba(212, 178, 78, 0.75);
+      color: rgba(212, 178, 78, 1);
+      background: rgba(212, 178, 78, 0.12);
     }
 
     @media (max-width: 480px) {

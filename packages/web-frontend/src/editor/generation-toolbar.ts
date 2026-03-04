@@ -168,7 +168,7 @@ export class GenerationToolbar {
 
     const dash = document.createElement('span');
     dash.textContent = '\u2013';
-    dash.style.color = 'rgba(196,164,65,0.4)';
+    dash.style.color = 'rgba(212,178,78,0.55)';
 
     this.endBeatInput = document.createElement('input');
     this.endBeatInput.type = 'number';

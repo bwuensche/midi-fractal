@@ -219,7 +219,7 @@ export class VisualPanel {
     const autoBtn = document.createElement('button');
     autoBtn.className = 'visual-theme-swatch visual-theme-swatch--active';
     autoBtn.title = 'Auto';
-    autoBtn.style.background = 'conic-gradient(from 0deg, #c4a441, #3a7bd5, #b44aca, #c4a441)';
+    autoBtn.style.background = 'conic-gradient(from 0deg, #d4b24e, #3a7bd5, #b44aca, #d4b24e)';
     const autoLabel = document.createElement('span');
     autoLabel.className = 'visual-theme-auto-label';
     autoLabel.textContent = 'A';
@@ -574,10 +574,10 @@ export class VisualPanel {
         background: rgba(5, 8, 16, 0.7);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(196, 164, 65, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.15);
         border-left: none;
         border-radius: 0 8px 8px 0;
-        color: rgba(196, 164, 65, 0.55);
+        color: rgba(212, 178, 78, 0.7);
         cursor: pointer;
         font-family: 'Cormorant Garamond', serif;
         transition: width 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
@@ -591,8 +591,8 @@ export class VisualPanel {
       #visual-toggle:hover {
         width: 42px;
         background: rgba(5, 8, 16, 0.85);
-        color: rgba(196, 164, 65, 0.9);
-        box-shadow: 2px 0 16px rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 2px 0 16px rgba(212, 178, 78, 0.08);
       }
       .visual-toggle-icon {
         display: flex;
@@ -631,7 +631,7 @@ export class VisualPanel {
         background: rgba(5, 8, 16, 0.6);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border-right: 1px solid rgba(196, 164, 65, 0.12);
+        border-right: 1px solid rgba(212, 178, 78, 0.15);
         box-shadow: 4px 0 40px rgba(26, 58, 138, 0.15), inset -1px 0 0 rgba(255, 255, 255, 0.05);
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.7);
@@ -651,8 +651,8 @@ export class VisualPanel {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.7);
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.8);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
         flex-shrink: 0;
       }
 
@@ -664,7 +664,7 @@ export class VisualPanel {
 
       .visual-section {
         padding: 14px 16px 10px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.06);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.06);
       }
 
       .visual-section:last-child {
@@ -676,10 +676,10 @@ export class VisualPanel {
         font-weight: 600;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.65);
+        color: rgba(212, 178, 78, 0.75);
         margin-bottom: 8px;
         padding-bottom: 4px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
       }
 
       /* ── Vibe Tiles ─────────────────────────────── */
@@ -697,7 +697,7 @@ export class VisualPanel {
         gap: 7px;
         padding: 9px 10px;
         border-radius: 8px;
-        border: 1px solid rgba(196, 164, 65, 0.08);
+        border: 1px solid rgba(212, 178, 78, 0.1);
         background: linear-gradient(135deg, rgba(10, 14, 31, 0.5) 0%, rgba(16, 20, 42, 0.3) 100%);
         cursor: pointer;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -714,7 +714,7 @@ export class VisualPanel {
         left: 10%;
         right: 10%;
         height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.15), transparent);
+        background: linear-gradient(90deg, transparent, rgba(212, 178, 78, 0.18), transparent);
         transition: opacity 0.3s;
         opacity: 0;
       }
@@ -722,21 +722,21 @@ export class VisualPanel {
         opacity: 1;
       }
       .visual-vibe-tile:hover {
-        border-color: rgba(196, 164, 65, 0.25);
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.06) 0%, rgba(10, 14, 31, 0.5) 100%);
+        border-color: rgba(212, 178, 78, 0.25);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.06) 0%, rgba(10, 14, 31, 0.5) 100%);
         color: rgba(255, 255, 255, 0.85);
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
         transform: translateY(-1px);
       }
       .visual-vibe-tile--active {
-        border-color: rgba(196, 164, 65, 0.45);
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.1) 0%, rgba(26, 58, 138, 0.08) 100%);
-        color: rgba(196, 164, 65, 0.95);
-        box-shadow: 0 0 16px rgba(196, 164, 65, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
+        border-color: rgba(212, 178, 78, 0.6);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.12) 0%, rgba(26, 58, 138, 0.08) 100%);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 0 0 16px rgba(212, 178, 78, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
       }
       .visual-vibe-tile--active::before {
         opacity: 1;
-        background: linear-gradient(90deg, transparent, rgba(196, 164, 65, 0.4), transparent);
+        background: linear-gradient(90deg, transparent, rgba(212, 178, 78, 0.4), transparent);
       }
       .visual-vibe-tile:active {
         transform: scale(0.97);
@@ -787,10 +787,10 @@ export class VisualPanel {
       }
       .visual-theme-swatch:hover {
         transform: scale(1.25);
-        border-color: rgba(196, 164, 65, 0.4);
+        border-color: rgba(212, 178, 78, 0.55);
       }
       .visual-theme-swatch--active {
-        border-color: rgba(196, 164, 65, 0.8);
+        border-color: rgba(212, 178, 78, 0.88);
       }
       .visual-theme-tooltip {
         position: absolute;
@@ -803,7 +803,7 @@ export class VisualPanel {
         gap: 4px;
         padding: 6px 10px;
         background: rgba(5, 8, 16, 0.92);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 6px;
         pointer-events: none;
         opacity: 0;
@@ -818,7 +818,7 @@ export class VisualPanel {
         font-size: 10px;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.8);
+        color: rgba(212, 178, 78, 0.88);
       }
       .visual-theme-tooltip-strip {
         width: 120px;
@@ -850,7 +850,7 @@ export class VisualPanel {
       .visual-pill {
         padding: 4px 9px;
         border-radius: 12px;
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         background: transparent;
         color: rgba(255, 255, 255, 0.55);
         font-family: 'Cormorant Garamond', serif;
@@ -861,21 +861,21 @@ export class VisualPanel {
         white-space: nowrap;
       }
       .visual-pill:hover {
-        border-color: rgba(196, 164, 65, 0.4);
+        border-color: rgba(212, 178, 78, 0.55);
         color: rgba(255, 255, 255, 0.8);
       }
       .visual-pill--active {
-        background: rgba(196, 164, 65, 0.18);
-        border-color: rgba(196, 164, 65, 0.5);
-        color: rgba(196, 164, 65, 0.95);
+        background: rgba(212, 178, 78, 0.18);
+        border-color: rgba(212, 178, 78, 0.65);
+        color: rgba(212, 178, 78, 0.95);
       }
 
       /* Mood-specific glow for active state */
       .visual-pill--mood-active {
-        background: rgba(196, 164, 65, 0.18);
-        border-color: rgba(196, 164, 65, 0.5);
-        color: rgba(196, 164, 65, 0.95);
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.25);
+        background: rgba(212, 178, 78, 0.18);
+        border-color: rgba(212, 178, 78, 0.65);
+        color: rgba(212, 178, 78, 0.95);
+        box-shadow: 0 0 8px rgba(212, 178, 78, 0.25);
       }
 
       /* ── Reactivity Slider ──────────────────────── */
@@ -901,18 +901,18 @@ export class VisualPanel {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         cursor: pointer;
         transition: background 0.2s;
       }
       .visual-slider::-webkit-slider-thumb:hover {
-        background: rgba(196, 164, 65, 1);
+        background: rgba(212, 178, 78, 1);
       }
       .visual-slider::-moz-range-thumb {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.7);
+        background: rgba(212, 178, 78, 0.8);
         border: none;
         cursor: pointer;
       }
@@ -925,7 +925,7 @@ export class VisualPanel {
 
       .visual-slider-readout {
         font-size: 0.75rem;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
         min-width: 36px;
         text-align: right;
         font-variant-numeric: tabular-nums;

@@ -279,7 +279,7 @@ export class StoryArcBuilder {
       const fill = document.createElement('div');
       fill.className = 'sa-arc-fill';
       fill.style.height = `${Math.round(card.energyLevel * 100)}%`;
-      fill.style.background = SECTION_COLORS[card.sectionType] || 'rgba(196, 164, 65, 0.5)';
+      fill.style.background = SECTION_COLORS[card.sectionType] || 'rgba(212, 178, 78, 0.65)';
       seg.appendChild(fill);
 
       const label = document.createElement('div');
@@ -342,7 +342,7 @@ export class StoryArcBuilder {
     // Section type pill
     const typePill = document.createElement('div');
     typePill.className = 'sa-card-type-pill';
-    typePill.style.borderColor = SECTION_COLORS[card.sectionType] || 'rgba(196,164,65,0.3)';
+    typePill.style.borderColor = SECTION_COLORS[card.sectionType] || 'rgba(212,178,78,0.45)';
     typePill.textContent = `${SECTION_TYPE_ICONS[card.sectionType] || ''} ${card.sectionType}`;
     headerRow.appendChild(typePill);
 
@@ -701,7 +701,7 @@ export class StoryArcBuilder {
         font-size: 10px;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.4);
+        color: rgba(212, 178, 78, 0.55);
         flex-shrink: 0;
       }
 
@@ -719,7 +719,7 @@ export class StoryArcBuilder {
         overflow: hidden;
         background: rgba(0, 0, 0, 0.35);
         margin-bottom: 10px;
-        border: 1px solid rgba(196, 164, 65, 0.06);
+        border: 1px solid rgba(212, 178, 78, 0.06);
       }
 
       .sa-arc-segment {
@@ -779,7 +779,7 @@ export class StoryArcBuilder {
         width: 3px;
       }
       .sa-card-list::-webkit-scrollbar-thumb {
-        background: rgba(196, 164, 65, 0.15);
+        background: rgba(212, 178, 78, 0.18);
         border-radius: 2px;
       }
 
@@ -794,15 +794,15 @@ export class StoryArcBuilder {
 
       .sa-drop-indicator.active {
         height: 4px;
-        background: rgba(196, 164, 65, 0.5);
-        box-shadow: 0 0 8px rgba(196, 164, 65, 0.3);
+        background: rgba(212, 178, 78, 0.65);
+        box-shadow: 0 0 8px rgba(212, 178, 78, 0.3);
         margin: 2px 4px;
       }
 
       /* ===== Card ===== */
       .sa-card {
         background: rgba(8, 12, 24, 0.65);
-        border: 1px solid rgba(196, 164, 65, 0.1);
+        border: 1px solid rgba(212, 178, 78, 0.12);
         border-radius: 8px;
         margin: 2px 0;
         transition: all 0.25s ease;
@@ -811,12 +811,12 @@ export class StoryArcBuilder {
       }
 
       .sa-card:hover {
-        border-color: rgba(196, 164, 65, 0.2);
+        border-color: rgba(212, 178, 78, 0.2);
         background: rgba(10, 14, 31, 0.75);
       }
 
       .sa-card.expanded {
-        border-color: rgba(196, 164, 65, 0.25);
+        border-color: rgba(212, 178, 78, 0.25);
         background: rgba(10, 14, 31, 0.8);
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       }
@@ -824,7 +824,7 @@ export class StoryArcBuilder {
       .sa-card.dragging {
         opacity: 0.4;
         transform: scale(0.97);
-        border-color: rgba(196, 164, 65, 0.3);
+        border-color: rgba(212, 178, 78, 0.3);
       }
 
       /* ===== Card Header ===== */
@@ -839,7 +839,7 @@ export class StoryArcBuilder {
 
       .sa-card-handle {
         font-size: 16px;
-        color: rgba(196, 164, 65, 0.25);
+        color: rgba(212, 178, 78, 0.4);
         cursor: grab;
         line-height: 1;
         flex-shrink: 0;
@@ -847,7 +847,7 @@ export class StoryArcBuilder {
       }
 
       .sa-card-handle:hover {
-        color: rgba(196, 164, 65, 0.5);
+        color: rgba(212, 178, 78, 0.65);
       }
 
       .sa-card-handle:active {
@@ -860,7 +860,7 @@ export class StoryArcBuilder {
         text-transform: uppercase;
         padding: 2px 6px;
         border-radius: 4px;
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         background: rgba(10, 14, 31, 0.5);
         color: rgba(255, 255, 255, 0.65);
         flex-shrink: 0;
@@ -873,7 +873,7 @@ export class StoryArcBuilder {
         font-family: 'Cinzel Decorative', serif;
         font-size: 12px;
         letter-spacing: 0.08em;
-        color: rgba(196, 164, 65, 0.85);
+        color: rgba(212, 178, 78, 0.92);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -897,22 +897,22 @@ export class StoryArcBuilder {
 
       .sa-card-energy-fill {
         height: 100%;
-        background: linear-gradient(90deg, rgba(196, 164, 65, 0.4), rgba(196, 164, 65, 0.75));
+        background: linear-gradient(90deg, rgba(212, 178, 78, 0.55), rgba(212, 178, 78, 0.8));
         border-radius: 3px;
         transition: width 0.3s ease;
       }
 
       .sa-card-energy-label {
         font-size: 9px;
-        color: rgba(196, 164, 65, 0.4);
+        color: rgba(212, 178, 78, 0.55);
         min-width: 24px;
         text-align: right;
       }
 
       .sa-card-beats {
         font-size: 9px;
-        color: rgba(196, 164, 65, 0.45);
-        background: rgba(196, 164, 65, 0.05);
+        color: rgba(212, 178, 78, 0.6);
+        background: rgba(212, 178, 78, 0.05);
         padding: 1px 5px;
         border-radius: 6px;
         flex-shrink: 0;
@@ -921,7 +921,7 @@ export class StoryArcBuilder {
       .sa-card-expand-btn {
         background: none;
         border: none;
-        color: rgba(196, 164, 65, 0.3);
+        color: rgba(212, 178, 78, 0.45);
         font-size: 12px;
         cursor: pointer;
         padding: 2px 4px;
@@ -931,7 +931,7 @@ export class StoryArcBuilder {
       }
 
       .sa-card-expand-btn:hover {
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
       }
 
       .sa-card-delete-btn {
@@ -953,7 +953,7 @@ export class StoryArcBuilder {
       /* ===== Card Details (expanded) ===== */
       .sa-card-details {
         padding: 4px 10px 10px 10px;
-        border-top: 1px solid rgba(196, 164, 65, 0.06);
+        border-top: 1px solid rgba(212, 178, 78, 0.06);
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -994,7 +994,7 @@ export class StoryArcBuilder {
         font-size: 9px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.35);
+        color: rgba(212, 178, 78, 0.5);
       }
 
       .sa-detail-input {
@@ -1018,7 +1018,7 @@ export class StoryArcBuilder {
         height: 4px;
         -webkit-appearance: none;
         appearance: none;
-        background: rgba(196, 164, 65, 0.12);
+        background: rgba(212, 178, 78, 0.15);
         border-radius: 2px;
         outline: none;
         cursor: pointer;
@@ -1030,19 +1030,19 @@ export class StoryArcBuilder {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: rgba(196, 164, 65, 0.6);
-        border: 1px solid rgba(196, 164, 65, 0.3);
+        background: rgba(212, 178, 78, 0.75);
+        border: 1px solid rgba(212, 178, 78, 0.3);
         cursor: pointer;
         transition: background 0.2s;
       }
 
       .sa-detail-slider::-webkit-slider-thumb:hover {
-        background: rgba(196, 164, 65, 0.85);
+        background: rgba(212, 178, 78, 0.92);
       }
 
       .sa-slider-value {
         font-size: 10px;
-        color: rgba(196, 164, 65, 0.5);
+        color: rgba(212, 178, 78, 0.65);
         min-width: 28px;
         text-align: right;
       }
@@ -1051,7 +1051,7 @@ export class StoryArcBuilder {
       .sa-empty {
         text-align: center;
         padding: 20px 12px;
-        color: rgba(196, 164, 65, 0.25);
+        color: rgba(212, 178, 78, 0.4);
         font-size: 12px;
         letter-spacing: 0.04em;
         line-height: 1.5;

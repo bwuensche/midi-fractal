@@ -486,8 +486,8 @@ describe('New utility files: structural integrity', () => {
       expect(rippleTs).toContain('500ms');
     });
 
-    it('uses gold color (rgba(196, 164, 65', () => {
-      expect(rippleTs).toContain('rgba(196, 164, 65');
+    it('uses gold color (rgba(212, 178, 78', () => {
+      expect(rippleTs).toContain('rgba(212, 178, 78');
     });
 
     it('removes ink element on animationend', () => {
@@ -575,11 +575,11 @@ describe('New utility files: structural integrity', () => {
 
 describe('Toast action button', () => {
   it('toast-action has gold border styling', () => {
-    expect(toastTs).toMatch(/toast-action[\s\S]*?border.*rgba\(196, 164, 65/);
+    expect(toastTs).toMatch(/toast-action[\s\S]*?border.*rgba\(212, 178, 78/);
   });
 
   it('toast-action has hover state with background fill', () => {
-    expect(toastTs).toMatch(/toast-action:hover[\s\S]*?background.*rgba\(196, 164, 65/);
+    expect(toastTs).toMatch(/toast-action:hover[\s\S]*?background.*rgba\(212, 178, 78/);
   });
 
   it('action button click stops propagation', () => {

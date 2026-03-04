@@ -368,7 +368,7 @@ describe('SoundDesigner styles', () => {
   });
 
   it('uses gold accent colors', () => {
-    expect(src).toContain('rgba(196, 164, 65,');
+    expect(src).toContain('rgba(212, 178, 78,');
   });
 
   it('has slide-in animation', () => {
@@ -381,7 +381,7 @@ describe('SoundDesigner styles', () => {
   });
 
   it('has section title separators', () => {
-    expect(src).toContain('border-top: 1px solid rgba(196, 164, 65, 0.06)');
+    expect(src).toContain('border-top: 1px solid rgba(212, 178, 78, 0.06)');
   });
 
   it('uses 12px slider thumbs matching visual-editor', () => {
@@ -561,7 +561,7 @@ describe('slider-fill.ts', () => {
 
   it('has active drag state with brighter fill', () => {
     expect(src).toContain('.slider-fill:active');
-    expect(src).toContain('0.6)');
+    expect(src).toContain('0.75)');
   });
 
   it('uses CSS custom property for fill percentage', () => {

@@ -155,8 +155,8 @@ export class BeatStomp {
     style.textContent = `
       #beat-stomp-toggle {
         background: var(--akasha-glass, rgba(10, 14, 31, 0.5));
-        border: 1px solid rgba(196, 164, 65, 0.15);
-        color: var(--akasha-gold-dim, rgba(196, 164, 65, 0.5));
+        border: 1px solid rgba(212, 178, 78, 0.18);
+        color: var(--akasha-gold-dim, rgba(212, 178, 78, 0.65));
         border-radius: 24px;
         padding: 8px 10px;
         display: flex;
@@ -183,10 +183,10 @@ export class BeatStomp {
       }
 
       #beat-stomp-toggle:hover {
-        background: rgba(196, 164, 65, 0.08);
-        border-color: rgba(196, 164, 65, 0.35);
-        color: var(--akasha-gold, rgba(196, 164, 65, 1));
-        box-shadow: 0 0 20px var(--akasha-gold-glow, rgba(196, 164, 65, 0.3)),
+        background: rgba(212, 178, 78, 0.1);
+        border-color: rgba(212, 178, 78, 0.5);
+        color: var(--akasha-gold, rgba(212, 178, 78, 1));
+        box-shadow: 0 0 20px var(--akasha-gold-glow, rgba(212, 178, 78, 0.3)),
                     0 0 40px rgba(65, 105, 225, 0.15);
       }
 

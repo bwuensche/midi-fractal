@@ -72,7 +72,7 @@ describe('GenrePicker (genre-picker.ts)', () => {
 
   it('maps instrument colors from INSTRUMENT_COLORS', () => {
     expect(src).toContain('INSTRUMENT_COLORS');
-    expect(src).toContain("piano: '#c4a441'");
+    expect(src).toContain("piano: '#d4b24e'");
   });
 });
 
@@ -473,7 +473,7 @@ describe('StepSequencer enhancements (step-sequencer.ts)', () => {
 
   it('defines INSTRUMENT_COLORS for all instruments', () => {
     expect(src).toContain('INSTRUMENT_COLORS');
-    expect(src).toContain("piano: '#c4a441'");
+    expect(src).toContain("piano: '#d4b24e'");
     expect(src).toContain("drums: '#ef4444'");
   });
 });

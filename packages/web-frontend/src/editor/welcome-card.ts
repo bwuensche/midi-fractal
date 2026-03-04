@@ -18,7 +18,7 @@ function injectWelcomeStyles(): void {
       font-size: 18px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
     }
     .welcome-subtitle {
       font-size: 13px;
@@ -40,7 +40,7 @@ function injectWelcomeStyles(): void {
       gap: 8px;
       padding: 20px 12px;
       background: rgba(10, 14, 31, 0.5);
-      border: 1px solid rgba(196, 164, 65, 0.12);
+      border: 1px solid rgba(212, 178, 78, 0.15);
       border-radius: 10px;
       cursor: pointer;
       transition: all 0.3s;
@@ -48,8 +48,8 @@ function injectWelcomeStyles(): void {
       font-family: 'Cormorant Garamond', serif;
     }
     .welcome-option:hover {
-      border-color: rgba(196, 164, 65, 0.35);
-      background: rgba(196, 164, 65, 0.05);
+      border-color: rgba(212, 178, 78, 0.5);
+      background: rgba(212, 178, 78, 0.05);
       color: rgba(255, 255, 255, 0.85);
       transform: translateY(-2px);
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
@@ -62,7 +62,7 @@ function injectWelcomeStyles(): void {
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.05em;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
     }
     .welcome-option-desc {
       font-size: 11px;

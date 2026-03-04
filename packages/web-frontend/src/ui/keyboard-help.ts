@@ -20,7 +20,7 @@ function injectStyles() {
 
     .kbd-help-modal {
       background: rgba(5, 8, 16, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.25);
+      border: 1px solid rgba(212, 178, 78, 0.4);
       border-radius: 16px;
       padding: 28px 32px;
       max-width: 480px;
@@ -38,7 +38,7 @@ function injectStyles() {
       font-weight: 400;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.8);
+      color: rgba(212, 178, 78, 0.88);
       margin-bottom: 20px;
     }
 
@@ -51,7 +51,7 @@ function injectStyles() {
       font-weight: 500;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(196, 164, 65, 0.55);
+      color: rgba(212, 178, 78, 0.7);
       margin-bottom: 8px;
     }
 
@@ -70,10 +70,10 @@ function injectStyles() {
     .kbd-key {
       display: inline-block;
       padding: 2px 8px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 4px;
-      background: rgba(196, 164, 65, 0.06);
-      color: rgba(196, 164, 65, 0.8);
+      background: rgba(212, 178, 78, 0.06);
+      color: rgba(212, 178, 78, 0.88);
       font-family: monospace;
       font-size: 11px;
       min-width: 24px;
@@ -85,17 +85,17 @@ function injectStyles() {
       margin: 16px auto 0;
       padding: 6px 20px;
       border-radius: 16px;
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       background: transparent;
-      color: rgba(196, 164, 65, 0.7);
+      color: rgba(212, 178, 78, 0.8);
       font-family: 'Cormorant Garamond', serif;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.2s;
     }
     .kbd-help-close:hover {
-      border-color: rgba(196, 164, 65, 0.5);
-      color: rgba(196, 164, 65, 1);
+      border-color: rgba(212, 178, 78, 0.65);
+      color: rgba(212, 178, 78, 1);
     }
   `;
   document.head.appendChild(style);

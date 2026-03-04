@@ -59,14 +59,14 @@ function injectStyles(): void {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: rgba(196, 164, 65, 0.7);
+  background: rgba(212, 178, 78, 0.8);
   cursor: pointer;
 }
 .visual-slider::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: rgba(196, 164, 65, 0.7);
+  background: rgba(212, 178, 78, 0.8);
   border: none;
   cursor: pointer;
 }
@@ -75,15 +75,15 @@ function injectStyles(): void {
   height: 16px;
   border-radius: 8px;
   background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(196,164,65,0.15);
+  border: 1px solid rgba(212,178,78,0.18);
   cursor: pointer;
   position: relative;
   transition: background 0.2s, border-color 0.2s;
   flex-shrink: 0;
 }
 .visual-toggle-switch.on {
-  background: rgba(196,164,65,0.3);
-  border-color: rgba(196,164,65,0.5);
+  background: rgba(212,178,78,0.45);
+  border-color: rgba(212,178,78,0.65);
 }
 .visual-toggle-switch::after {
   content: '';
@@ -91,23 +91,23 @@ function injectStyles(): void {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(196,164,65,0.5);
+  background: rgba(212,178,78,0.65);
   top: 2px;
   left: 2px;
   transition: transform 0.2s;
 }
 .visual-toggle-switch.on::after {
   transform: translateX(12px);
-  background: rgba(196,164,65,0.9);
+  background: rgba(212,178,78,0.95);
 }
 .visual-subheading {
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(196,164,65,0.35);
+  color: rgba(212,178,78,0.5);
   margin: 12px 0 6px;
   padding-bottom: 4px;
-  border-bottom: 1px solid rgba(196,164,65,0.06);
+  border-bottom: 1px solid rgba(212,178,78,0.06);
 }
 .visual-slider-row {
   display: flex;
@@ -118,13 +118,13 @@ function injectStyles(): void {
 .visual-slider-label {
   min-width: 70px;
   font-size: 11px;
-  color: rgba(196,164,65,0.4);
+  color: rgba(212,178,78,0.55);
   text-align: left;
 }
 .visual-slider-value {
   min-width: 35px;
   font-size: 11px;
-  color: rgba(196,164,65,0.5);
+  color: rgba(212,178,78,0.65);
   text-align: right;
 }
 .visual-theme-row {
@@ -137,7 +137,7 @@ function injectStyles(): void {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1px solid rgba(196,164,65,0.2);
+  border: 1px solid rgba(212,178,78,0.2);
   flex-shrink: 0;
 }
 `;

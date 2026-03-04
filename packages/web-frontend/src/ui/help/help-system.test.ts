@@ -481,7 +481,7 @@ describe('HelpMenu (help-menu.ts)', () => {
   });
 
   it('has improved kbd contrast', () => {
-    expect(src).toContain("rgba(196, 164, 65, 0.1)");
+    expect(src).toContain("rgba(212, 178, 78, 0.12)");
   });
 
   it('includes Sound Designer tip', () => {
@@ -541,7 +541,7 @@ describe('SmartHints (smart-hints.ts)', () => {
   });
 
   it('has improved hint close button contrast', () => {
-    expect(src).toContain('rgba(196, 164, 65, 0.5)');
+    expect(src).toContain('rgba(212, 178, 78, 0.65)');
   });
 
   it('has responsive hint width on mobile', () => {

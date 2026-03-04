@@ -17,7 +17,7 @@ export const INSTRUMENT_METADATA: Record<InstrumentType, InstrumentMeta> = {
     name: 'Piano',
     category: 'keys',
     description: 'Warm crystalline keys with harmonic depth',
-    color: '#c4a441',
+    color: '#d4b24e',
     particleShape: 'diamond',
     previewNotes: [60, 64, 67, 72, 67, 64],
     previewDurations: [0.3, 0.3, 0.3, 0.5, 0.3, 0.3],

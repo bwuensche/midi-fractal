@@ -212,7 +212,7 @@ export class PianoRoll {
     this.modeDrawBtn.className = 'editor-btn small';
     this.modeDrawBtn.textContent = '\u270E';
     this.modeDrawBtn.title = 'Draw mode: click to add notes';
-    this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     this.modeDrawBtn.addEventListener('click', () => this.setMode('draw'));
     modeGroup.appendChild(this.modeDrawBtn);
 
@@ -246,7 +246,7 @@ export class PianoRoll {
     this.modeSectionsBtn.className = 'editor-btn small';
     this.modeSectionsBtn.textContent = '\u00A7';
     this.modeSectionsBtn.title = 'Toggle section overlay';
-    this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; display: none; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; display: none; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     this.modeSectionsBtn.addEventListener('click', () => this.toggleSections());
     this.toolbarEl.appendChild(this.modeSectionsBtn);
 
@@ -255,7 +255,7 @@ export class PianoRoll {
     this.modeGhostBtn.className = 'editor-btn small';
     this.modeGhostBtn.textContent = 'G';
     this.modeGhostBtn.title = 'Show/hide ghost notes from other tracks';
-    this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     this.modeGhostBtn.addEventListener('click', () => this.toggleGhostNotes());
     this.toolbarEl.appendChild(this.modeGhostBtn);
 
@@ -273,7 +273,7 @@ export class PianoRoll {
     this.modeVelBtn.className = 'editor-btn small';
     this.modeVelBtn.textContent = 'V';
     this.modeVelBtn.title = 'Toggle velocity lane';
-    this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+    this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     this.modeVelBtn.addEventListener('click', () => this.toggleVelocityLane());
     this.toolbarEl.appendChild(this.modeVelBtn);
 
@@ -291,7 +291,7 @@ export class PianoRoll {
         velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 0.4; font-weight: bold;';
         velCurveBtn.title = 'Velocity curve draw: off → linear → arc → off';
       } else {
-        velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15); font-weight: bold;';
+        velCurveBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18); font-weight: bold;';
         velCurveBtn.title = `Velocity curve: ${this.velocityDrawMode} (click to cycle)`;
       }
       velCurveBtn.textContent = this.velocityDrawMode === 'arc' ? '⌒' : '~';
@@ -341,7 +341,7 @@ export class PianoRoll {
 
     // Articulation dropdown
     const artLabel = document.createElement('span');
-    artLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em;';
+    artLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55); text-transform: uppercase; letter-spacing: 0.08em;';
     artLabel.textContent = 'Art:';
     this.toolbarEl.appendChild(artLabel);
 
@@ -383,7 +383,7 @@ export class PianoRoll {
     this.toolbarEl.appendChild(artSelect);
 
     const velLabel = document.createElement('span');
-    velLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
+    velLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
     velLabel.textContent = 'Velocity:';
     this.toolbarEl.appendChild(velLabel);
 
@@ -400,7 +400,7 @@ export class PianoRoll {
     this.toolbarEl.appendChild(velInput);
 
     const durLabel = document.createElement('span');
-    durLabel.style.cssText = 'font-size: 10px; color: rgba(196,164,65,0.4); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
+    durLabel.style.cssText = 'font-size: 10px; color: rgba(212,178,78,0.55); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;';
     durLabel.textContent = 'Duration:';
     this.toolbarEl.appendChild(durLabel);
 
@@ -431,7 +431,7 @@ export class PianoRoll {
 
     // Hint text
     this.hintEl = document.createElement('div');
-    this.hintEl.style.cssText = 'font-size: 9px; color: rgba(196,164,65,0.25); margin-left: auto; white-space: nowrap;';
+    this.hintEl.style.cssText = 'font-size: 9px; color: rgba(212,178,78,0.4); margin-left: auto; white-space: nowrap;';
     this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 Alt+scroll: V-zoom';
     this.toolbarEl.appendChild(this.hintEl);
 
@@ -439,7 +439,7 @@ export class PianoRoll {
 
     // Minimap canvas (hidden by default)
     this.minimapCanvas = document.createElement('canvas');
-    this.minimapCanvas.style.cssText = `display: none; width: 100%; height: ${this.minimapH}px; flex-shrink: 0; cursor: pointer; border-bottom: 1px solid rgba(196,164,65,0.08);`;
+    this.minimapCanvas.style.cssText = `display: none; width: 100%; height: ${this.minimapH}px; flex-shrink: 0; cursor: pointer; border-bottom: 1px solid rgba(212,178,78,0.1);`;
     this.minimapCanvas.addEventListener('mousedown', (e) => this.onMinimapMouseDown(e));
     this.minimapCanvas.addEventListener('mousemove', (e) => this.onMinimapMouseMove(e));
     this.minimapCanvas.addEventListener('mouseup', () => { this.minimapDrag = false; });
@@ -450,12 +450,12 @@ export class PianoRoll {
     // Empty state overlay
     this.emptyStateEl = document.createElement('div');
     this.emptyStateEl.style.cssText = 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2;';
-    this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(196,164,65,0.25); font-family: 'Cormorant Garamond', serif; line-height: 2;">
+    this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(212,178,78,0.4); font-family: 'Cormorant Garamond', serif; line-height: 2;">
       <div style="font-size: 28px; margin-bottom: 8px; opacity: 0.3;">\u266B</div>
-      <div style="font-size: 14px; color: rgba(196,164,65,0.35);">Select a track to start editing</div>
-      <div style="font-size: 11px; margin-top: 8px; color: rgba(196,164,65,0.2);">1. Click a track in the left panel</div>
-      <div style="font-size: 11px; color: rgba(196,164,65,0.2);">2. Click to draw notes</div>
-      <div style="font-size: 11px; color: rgba(196,164,65,0.2);">3. Drag edges to change length</div>
+      <div style="font-size: 14px; color: rgba(212,178,78,0.5);">Select a track to start editing</div>
+      <div style="font-size: 11px; margin-top: 8px; color: rgba(212,178,78,0.35);">1. Click a track in the left panel</div>
+      <div style="font-size: 11px; color: rgba(212,178,78,0.35);">2. Click to draw notes</div>
+      <div style="font-size: 11px; color: rgba(212,178,78,0.35);">3. Drag edges to change length</div>
     </div>`;
 
     // Canvas
@@ -470,7 +470,7 @@ export class PianoRoll {
 
     // Tooltip
     this.tooltipEl = document.createElement('div');
-    this.tooltipEl.style.cssText = 'position: absolute; pointer-events: none; z-index: 10; display: none; background: rgba(10, 14, 28, 0.9); color: rgba(196, 164, 65, 0.8); padding: 2px 6px; border-radius: 3px; font: 9px "Cormorant Garamond", serif; white-space: nowrap;';
+    this.tooltipEl.style.cssText = 'position: absolute; pointer-events: none; z-index: 10; display: none; background: rgba(10, 14, 28, 0.9); color: rgba(212, 178, 78, 0.88); padding: 2px 6px; border-radius: 3px; font: 9px "Cormorant Garamond", serif; white-space: nowrap;';
     canvasContainer.appendChild(this.tooltipEl);
 
     this.container.appendChild(canvasContainer);
@@ -607,12 +607,12 @@ export class PianoRoll {
   private setMode(mode: 'select' | 'draw'): void {
     this.mode = mode;
     if (mode === 'draw') {
-      this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
       this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
       this.hintEl.textContent = 'click: add \u00b7 dbl-click: delete \u00b7 drag: move \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 Alt+scroll: V-zoom';
       this.canvas.style.cursor = 'crosshair';
     } else {
-      this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeSelectBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
       this.modeDrawBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; opacity: 0.4;';
       this.hintEl.textContent = 'dbl-click: add \u00b7 marquee: drag-select \u00b7 \u2318Z: undo \u00b7 \u2318Q: quantize \u00b7 Alt+scroll: V-zoom';
       this.canvas.style.cursor = 'default';
@@ -634,7 +634,7 @@ export class PianoRoll {
   private toggleSections(): void {
     this.showSections = !this.showSections;
     if (this.showSections) {
-      this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     } else {
       this.modeSectionsBtn.style.cssText = 'font-size: 13px; padding: 2px 6px; margin-right: 4px; opacity: 0.4;';
     }
@@ -644,7 +644,7 @@ export class PianoRoll {
   private toggleGhostNotes(): void {
     this.showGhostNotes = !this.showGhostNotes;
     if (this.showGhostNotes) {
-      this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     } else {
       this.modeGhostBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 0.4;';
     }
@@ -654,7 +654,7 @@ export class PianoRoll {
   private toggleSnapToScale(): void {
     this.snapToScale = !this.snapToScale;
     if (this.snapToScale) {
-      this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     } else {
       this.modeScaleBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 4px; opacity: 0.4;';
     }
@@ -664,7 +664,7 @@ export class PianoRoll {
   private toggleVelocityLane(): void {
     this.showVelocityLane = !this.showVelocityLane;
     if (this.showVelocityLane) {
-      this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
     } else {
       this.modeVelBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; margin-right: 8px; opacity: 0.4;';
     }
@@ -775,8 +775,8 @@ export class PianoRoll {
     if (track) {
       if (track.notes.length === 0) {
         this.emptyStateEl.style.display = 'flex';
-        this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(196,164,65,0.25); font-family: 'Cormorant Garamond', serif;">
-          <div style="font-size: 13px; color: rgba(196,164,65,0.3);">Click anywhere to place your first note</div>
+        this.emptyStateEl.innerHTML = `<div style="text-align: center; color: rgba(212,178,78,0.4); font-family: 'Cormorant Garamond', serif;">
+          <div style="font-size: 13px; color: rgba(212,178,78,0.45);">Click anywhere to place your first note</div>
         </div>`;
       } else {
         this.emptyStateEl.style.display = 'none';
@@ -1258,7 +1258,7 @@ export class PianoRoll {
     this.showMinimap = !this.showMinimap;
     this.minimapCanvas.style.display = this.showMinimap ? 'block' : 'none';
     if (this.showMinimap) {
-      this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 1; color: rgba(196,164,65,0.9); background: rgba(196,164,65,0.15);';
+      this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 1; color: rgba(212,178,78,0.95); background: rgba(212,178,78,0.18);';
       this.resizeMinimap();
     } else {
       this.modeMinimapBtn.style.cssText = 'font-size: 11px; padding: 2px 6px; opacity: 0.4;';
@@ -1328,7 +1328,7 @@ export class PianoRoll {
         const ny = (PITCH_MAX - note.pitch) * yScale;
         const nw = Math.max(1, note.duration * xScale);
         const isSelected = this.selectedNotes.has(i);
-        ctx.fillStyle = isSelected ? 'rgba(196, 164, 65, 0.8)' : 'rgba(65, 130, 225, 0.7)';
+        ctx.fillStyle = isSelected ? 'rgba(212, 178, 78, 0.88)' : 'rgba(65, 130, 225, 0.7)';
         ctx.fillRect(nx, ny, nw, Math.max(1, yScale));
       }
     }
@@ -1337,15 +1337,15 @@ export class PianoRoll {
     const vpLeft = this.scrollX * xScale;
     const visBeatCount = this.gridW / this.beatWidth;
     const vpWidth = visBeatCount * xScale;
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.65)';
     ctx.lineWidth = 1;
     ctx.strokeRect(vpLeft, 0, vpWidth, h);
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.04)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.04)';
     ctx.fillRect(vpLeft, 0, vpWidth, h);
 
     // Playhead
     const phX = (this.playheadBeat - 1) * xScale;
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.7)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.8)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(phX, 0);
@@ -1524,8 +1524,8 @@ export class PianoRoll {
 
       const isMeasure = (beat - 1) % 4 === 0;
       ctx.strokeStyle = isMeasure
-        ? 'rgba(196, 164, 65, 0.4)'
-        : 'rgba(196, 164, 65, 0.12)';
+        ? 'rgba(212, 178, 78, 0.55)'
+        : 'rgba(212, 178, 78, 0.15)';
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(x, isMeasure ? RULER_HEIGHT * 0.3 : RULER_HEIGHT * 0.6);
@@ -1533,7 +1533,7 @@ export class PianoRoll {
       ctx.stroke();
 
       if (isMeasure) {
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.fillStyle = 'rgba(212, 178, 78, 0.65)';
         ctx.font = '9px "Cormorant Garamond", serif';
         ctx.fillText(String(beat), x + 3, 11);
       }
@@ -1551,7 +1551,7 @@ export class PianoRoll {
             if (x < PIANO_KEY_WIDTH || x > w) continue;
             ctx.strokeStyle = isTriplet
               ? 'rgba(160, 120, 200, 0.15)'
-              : 'rgba(196, 164, 65, 0.08)';
+              : 'rgba(212, 178, 78, 0.1)';
             ctx.lineWidth = 0.5;
             ctx.beginPath();
             ctx.moveTo(x, RULER_HEIGHT * 0.75);
@@ -1563,7 +1563,7 @@ export class PianoRoll {
     }
 
     // Bottom border
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.12)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.15)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(PIANO_KEY_WIDTH, RULER_HEIGHT);
@@ -1580,15 +1580,15 @@ export class PianoRoll {
     if (x2 <= x1) return;
 
     // Grid area highlight
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.06)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.06)';
     ctx.fillRect(x1, RULER_HEIGHT, x2 - x1, this.gridBottom - RULER_HEIGHT);
 
     // Ruler area highlight (brighter)
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.15)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.18)';
     ctx.fillRect(x1, 0, x2 - x1, RULER_HEIGHT);
 
     // Edge lines
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.65)';
     ctx.lineWidth = 1;
     for (const ex of [x1, x2]) {
       if (ex > PIANO_KEY_WIDTH && ex < this.canvasW) {
@@ -1600,7 +1600,7 @@ export class PianoRoll {
     }
 
     // Edge markers (small triangles at ruler bottom)
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.6)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.75)';
     for (const ex of [x1, x2]) {
       if (ex > PIANO_KEY_WIDTH && ex < this.canvasW) {
         ctx.beginPath();
@@ -1635,7 +1635,7 @@ export class PianoRoll {
       }
 
       // Subtle line
-      ctx.strokeStyle = 'rgba(196, 164, 65, 0.04)';
+      ctx.strokeStyle = 'rgba(212, 178, 78, 0.04)';
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(PIANO_KEY_WIDTH, y);
@@ -1644,7 +1644,7 @@ export class PianoRoll {
 
       // C notes get a brighter line
       if (pitch % 12 === 0) {
-        ctx.strokeStyle = 'rgba(196, 164, 65, 0.12)';
+        ctx.strokeStyle = 'rgba(212, 178, 78, 0.15)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(PIANO_KEY_WIDTH, y + this.keyHeight);
@@ -1663,8 +1663,8 @@ export class PianoRoll {
 
       const isMeasure = (beat - 1) % 4 === 0;
       ctx.strokeStyle = isMeasure
-        ? 'rgba(196, 164, 65, 0.15)'
-        : 'rgba(196, 164, 65, 0.05)';
+        ? 'rgba(212, 178, 78, 0.18)'
+        : 'rgba(212, 178, 78, 0.05)';
       ctx.lineWidth = isMeasure ? 1 : 0.5;
       ctx.beginPath();
       ctx.moveTo(x, RULER_HEIGHT);
@@ -1684,7 +1684,7 @@ export class PianoRoll {
             if (x < PIANO_KEY_WIDTH || x > w) continue;
             ctx.strokeStyle = isTriplet
               ? 'rgba(160, 120, 200, 0.08)'
-              : 'rgba(196, 164, 65, 0.03)';
+              : 'rgba(212, 178, 78, 0.03)';
             ctx.lineWidth = 0.5;
             ctx.beginPath();
             ctx.moveTo(x, RULER_HEIGHT);
@@ -1709,7 +1709,7 @@ export class PianoRoll {
     ctx.fillRect(0, 0, PIANO_KEY_WIDTH, RULER_HEIGHT);
 
     // Border
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.1)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.12)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(PIANO_KEY_WIDTH, RULER_HEIGHT);
@@ -1729,14 +1729,14 @@ export class PianoRoll {
 
       // Label C notes (hide when too small to read)
       if (pitch % 12 === 0 && this.keyHeight >= 8) {
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.fillStyle = 'rgba(212, 178, 78, 0.65)';
         ctx.font = `${Math.min(9, this.keyHeight - 1)}px "Cormorant Garamond", serif`;
         ctx.fillText(pitchLabel(pitch), 2, y + this.keyHeight - 1);
       }
 
       // Scale tone indicator
       if (this.snapToScale && this.scalePitchClasses.size > 0 && this.scalePitchClasses.has(((pitch % 12) + 12) % 12)) {
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.fillStyle = 'rgba(212, 178, 78, 0.65)';
         ctx.beginPath();
         ctx.arc(PIANO_KEY_WIDTH - 5, y + this.keyHeight / 2, 1.5, 0, Math.PI * 2);
         ctx.fill();
@@ -1792,7 +1792,7 @@ export class PianoRoll {
       // Note body
       const alpha = 0.3 + (note.velocity / 127) * 0.5;
       ctx.fillStyle = isSelected
-        ? `rgba(196, 164, 65, ${alpha + 0.2})`
+        ? `rgba(212, 178, 78, ${alpha + 0.2})`
         : `rgba(65, 130, 225, ${alpha})`;
       const radius = 2;
       this.roundRect(ctx, x, y + 1, w - 1, this.keyHeight - 2, radius);
@@ -1800,7 +1800,7 @@ export class PianoRoll {
 
       // Border
       ctx.strokeStyle = isSelected
-        ? 'rgba(196, 164, 65, 0.8)'
+        ? 'rgba(212, 178, 78, 0.88)'
         : isHover
           ? 'rgba(100, 160, 255, 0.6)'
           : 'rgba(65, 130, 225, 0.3)';
@@ -1810,7 +1810,7 @@ export class PianoRoll {
 
       // Resize handle (right edge)
       if (isHover || isSelected) {
-        ctx.fillStyle = 'rgba(196, 164, 65, 0.5)';
+        ctx.fillStyle = 'rgba(212, 178, 78, 0.65)';
         ctx.fillRect(x + w - 4, y + 2, 3, this.keyHeight - 4);
       }
 
@@ -1849,11 +1849,11 @@ export class PianoRoll {
     const rh = Math.abs(y2 - y1);
 
     // Semi-transparent fill
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.08)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.1)';
     ctx.fillRect(rx, ry, rw, rh);
 
     // Dashed border
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.65)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(rx, ry, rw, rh);
@@ -1873,7 +1873,7 @@ export class PianoRoll {
     ctx.fillRect(0, laneTop, w, laneH);
 
     // Divider line
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.2)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.2)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, laneTop);
@@ -1883,12 +1883,12 @@ export class PianoRoll {
     // "VEL" label in piano key area
     ctx.fillStyle = 'rgba(5, 8, 16, 0.95)';
     ctx.fillRect(0, laneTop, PIANO_KEY_WIDTH, laneH);
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.3)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.45)';
     ctx.font = '8px "Cormorant Garamond", serif';
     ctx.fillText('VEL', 4, laneTop + laneH / 2 + 3);
 
     // Piano key border extension
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.1)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.12)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(PIANO_KEY_WIDTH, laneTop);
@@ -1898,7 +1898,7 @@ export class PianoRoll {
     // Reference lines at 25%, 50%, 75%
     for (const frac of [0.25, 0.5, 0.75]) {
       const refY = laneTop + laneH * (1 - frac);
-      ctx.strokeStyle = frac === 0.5 ? 'rgba(196, 164, 65, 0.12)' : 'rgba(196, 164, 65, 0.05)';
+      ctx.strokeStyle = frac === 0.5 ? 'rgba(212, 178, 78, 0.15)' : 'rgba(212, 178, 78, 0.05)';
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(PIANO_KEY_WIDTH, refY);
@@ -1920,13 +1920,13 @@ export class PianoRoll {
 
       const isSelected = this.selectedNotes.has(i);
       ctx.fillStyle = isSelected
-        ? 'rgba(196, 164, 65, 0.8)'
+        ? 'rgba(212, 178, 78, 0.88)'
         : 'rgba(65, 130, 225, 0.6)';
       ctx.fillRect(barX, barY, barW, barH);
 
       // Top cap (drag handle)
       ctx.fillStyle = isSelected
-        ? 'rgba(196, 164, 65, 1)'
+        ? 'rgba(212, 178, 78, 1)'
         : 'rgba(100, 160, 255, 0.8)';
       ctx.fillRect(barX - 1, barY - 1, barW + 2, 2);
     }
@@ -1939,7 +1939,7 @@ export class PianoRoll {
       const x2 = this.beatToX(ce.beat);
       const velToLaneY = (v: number) => laneTop + laneH - 2 - ((v / 127) * barMaxH);
 
-      ctx.strokeStyle = 'rgba(196, 164, 65, 0.6)';
+      ctx.strokeStyle = 'rgba(212, 178, 78, 0.75)';
       ctx.lineWidth = 2;
       ctx.beginPath();
 
@@ -2090,14 +2090,14 @@ export class PianoRoll {
     // Playhead glow during playback (subtle trailing gradient)
     if (this.isPlaying) {
       const grad = ctx.createLinearGradient(x - 12, 0, x, 0);
-      grad.addColorStop(0, 'rgba(196, 164, 65, 0)');
-      grad.addColorStop(1, 'rgba(196, 164, 65, 0.06)');
+      grad.addColorStop(0, 'rgba(212, 178, 78, 0)');
+      grad.addColorStop(1, 'rgba(212, 178, 78, 0.06)');
       ctx.fillStyle = grad;
       ctx.fillRect(x - 12, RULER_HEIGHT, 12, this.gridBottom - RULER_HEIGHT);
     }
 
     // Playhead line from ruler bottom to full canvas bottom (extends through velocity lane)
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.7)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.8)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x, RULER_HEIGHT);
@@ -2105,7 +2105,7 @@ export class PianoRoll {
     ctx.stroke();
 
     // Triangle marker at top of ruler
-    ctx.fillStyle = 'rgba(196, 164, 65, 0.8)';
+    ctx.fillStyle = 'rgba(212, 178, 78, 0.88)';
     ctx.beginPath();
     ctx.moveTo(x - 4, 0);
     ctx.lineTo(x + 4, 0);
@@ -2114,7 +2114,7 @@ export class PianoRoll {
     ctx.fill();
 
     // Thin line through ruler
-    ctx.strokeStyle = 'rgba(196, 164, 65, 0.5)';
+    ctx.strokeStyle = 'rgba(212, 178, 78, 0.65)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, 7);
@@ -2778,7 +2778,7 @@ export class PianoRoll {
       position: fixed; z-index: 1000;
       left: ${e.clientX}px; top: ${e.clientY}px;
       background: rgba(10, 14, 28, 0.95);
-      border: 1px solid rgba(196, 164, 65, 0.2);
+      border: 1px solid rgba(212, 178, 78, 0.2);
       border-radius: 6px; padding: 4px 0;
       backdrop-filter: blur(12px);
       font: 11px "Cormorant Garamond", serif;
@@ -2799,10 +2799,10 @@ export class PianoRoll {
       item.style.cssText = `
         padding: 4px 12px; cursor: pointer; display: flex;
         justify-content: space-between; align-items: center;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
       `;
-      item.innerHTML = `<span>${label}</span>${shortcut ? `<span style="color: rgba(196,164,65,0.35); font-size: 10px; margin-left: 16px;">${shortcut}</span>` : ''}`;
-      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(196, 164, 65, 0.08)'; });
+      item.innerHTML = `<span>${label}</span>${shortcut ? `<span style="color: rgba(212,178,78,0.65); font-size: 10px; margin-left: 16px;">${shortcut}</span>` : ''}`;
+      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(212, 178, 78, 0.1)'; });
       item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
       item.addEventListener('click', () => {
         this.setArticulationOnSelected(art);

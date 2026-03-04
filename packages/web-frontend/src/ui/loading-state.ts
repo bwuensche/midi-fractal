@@ -15,7 +15,7 @@ function injectLoadingStyles(): void {
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: rgba(196, 164, 65, 0.7);
+      background: rgba(212, 178, 78, 0.8);
       animation: dotPulse 1s ease-in-out infinite;
     }
     .loading-dots span:nth-child(2) { animation-delay: 0.15s; }

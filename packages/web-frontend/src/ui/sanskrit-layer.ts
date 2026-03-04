@@ -164,7 +164,7 @@ export class SanskritLayer {
       midGlow = `rgba(${r}, ${g}, ${b}, 0.7)`;
       outerGlow = `rgba(${r}, ${g}, ${b}, ${(intensity * 0.25).toFixed(2)})`;
     } else {
-      midGlow = `rgba(196, 164, 65, 0.7)`;
+      midGlow = `rgba(212, 178, 78, 0.7)`;
       outerGlow = `rgba(65, 105, 225, ${(intensity * 0.25).toFixed(2)})`;
     }
 

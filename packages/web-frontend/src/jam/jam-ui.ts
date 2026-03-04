@@ -558,11 +558,11 @@ export class JamUI {
         width: 380px;
         max-width: 90vw;
         background: rgba(8, 12, 24, 0.95);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 16px;
         box-shadow:
           0 0 80px rgba(26, 58, 138, 0.15),
-          0 0 40px rgba(196, 164, 65, 0.05),
+          0 0 40px rgba(212, 178, 78, 0.05),
           inset 0 1px 0 rgba(255, 255, 255, 0.04);
         padding: 32px 28px;
         font-family: 'Cormorant Garamond', serif;
@@ -586,7 +586,7 @@ export class JamUI {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.85);
+        color: rgba(212, 178, 78, 0.92);
         text-align: center;
         margin-bottom: 4px;
       }
@@ -605,7 +605,7 @@ export class JamUI {
         display: flex;
         gap: 0;
         margin-bottom: 20px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.1);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.12);
       }
 
       .jam-modal-tab {
@@ -628,8 +628,8 @@ export class JamUI {
       }
 
       .jam-modal-tab--active {
-        color: rgba(196, 164, 65, 0.9);
-        border-bottom-color: rgba(196, 164, 65, 0.6);
+        color: rgba(212, 178, 78, 0.95);
+        border-bottom-color: rgba(212, 178, 78, 0.75);
       }
 
       /* ── Form ────────────────────────────────────── */
@@ -645,14 +645,14 @@ export class JamUI {
         font-weight: 500;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.5);
+        color: rgba(212, 178, 78, 0.65);
         margin-bottom: -6px;
       }
 
       .jam-modal-input {
         padding: 10px 14px;
         background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         border-radius: 8px;
         color: rgba(255, 255, 255, 0.9);
         font-family: 'Cormorant Garamond', serif;
@@ -666,8 +666,8 @@ export class JamUI {
       }
 
       .jam-modal-input:focus {
-        border-color: rgba(196, 164, 65, 0.4);
-        box-shadow: 0 0 12px rgba(196, 164, 65, 0.08);
+        border-color: rgba(212, 178, 78, 0.55);
+        box-shadow: 0 0 12px rgba(212, 178, 78, 0.08);
       }
 
       .jam-modal-input--error {
@@ -678,10 +678,10 @@ export class JamUI {
       .jam-modal-submit {
         margin-top: 8px;
         padding: 12px 20px;
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.2) 0%, rgba(196, 164, 65, 0.1) 100%);
-        border: 1px solid rgba(196, 164, 65, 0.35);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.2) 0%, rgba(212, 178, 78, 0.1) 100%);
+        border: 1px solid rgba(212, 178, 78, 0.5);
         border-radius: 8px;
-        color: rgba(196, 164, 65, 0.95);
+        color: rgba(212, 178, 78, 0.95);
         font-family: 'Cormorant Garamond', serif;
         font-size: 0.9rem;
         font-weight: 600;
@@ -692,9 +692,9 @@ export class JamUI {
       }
 
       .jam-modal-submit:hover {
-        background: linear-gradient(135deg, rgba(196, 164, 65, 0.3) 0%, rgba(196, 164, 65, 0.15) 100%);
-        border-color: rgba(196, 164, 65, 0.5);
-        box-shadow: 0 0 20px rgba(196, 164, 65, 0.12);
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.3) 0%, rgba(212, 178, 78, 0.18) 100%);
+        border-color: rgba(212, 178, 78, 0.65);
+        box-shadow: 0 0 20px rgba(212, 178, 78, 0.12);
       }
 
       .jam-modal-submit:active {
@@ -713,7 +713,7 @@ export class JamUI {
         background: rgba(5, 8, 16, 0.85);
         backdrop-filter: blur(24px);
         -webkit-backdrop-filter: blur(24px);
-        border-left: 1px solid rgba(196, 164, 65, 0.12);
+        border-left: 1px solid rgba(212, 178, 78, 0.15);
         box-shadow: -4px 0 40px rgba(26, 58, 138, 0.15), inset 1px 0 0 rgba(255, 255, 255, 0.03);
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.75);
@@ -735,7 +735,7 @@ export class JamUI {
         align-items: center;
         justify-content: space-between;
         padding: 18px 20px 14px;
-        border-bottom: 1px solid rgba(196, 164, 65, 0.08);
+        border-bottom: 1px solid rgba(212, 178, 78, 0.1);
         flex-shrink: 0;
       }
 
@@ -744,15 +744,15 @@ export class JamUI {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
       }
 
       .jam-panel-session-id {
         font-family: monospace;
         font-size: 0.85rem;
         letter-spacing: 0.15em;
-        color: rgba(196, 164, 65, 0.9);
-        background: rgba(196, 164, 65, 0.08);
+        color: rgba(212, 178, 78, 0.95);
+        background: rgba(212, 178, 78, 0.1);
         padding: 4px 10px;
         border-radius: 6px;
         cursor: pointer;
@@ -761,7 +761,7 @@ export class JamUI {
       }
 
       .jam-panel-session-id:hover {
-        background: rgba(196, 164, 65, 0.15);
+        background: rgba(212, 178, 78, 0.18);
       }
 
       .jam-panel-session-id--copied {
@@ -807,14 +807,14 @@ export class JamUI {
         font-weight: 500;
         letter-spacing: 0.15em;
         text-transform: uppercase;
-        color: rgba(196, 164, 65, 0.45);
+        color: rgba(212, 178, 78, 0.6);
         padding: 12px 20px 6px;
         flex-shrink: 0;
       }
 
       .jam-divider {
         height: 1px;
-        background: rgba(196, 164, 65, 0.06);
+        background: rgba(212, 178, 78, 0.06);
         margin: 4px 16px;
         flex-shrink: 0;
       }
@@ -854,9 +854,9 @@ export class JamUI {
         font-size: 0.55rem;
         font-weight: 700;
         letter-spacing: 0.12em;
-        color: rgba(196, 164, 65, 0.8);
-        background: rgba(196, 164, 65, 0.1);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        color: rgba(212, 178, 78, 0.88);
+        background: rgba(212, 178, 78, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 4px;
         padding: 2px 6px;
       }
@@ -909,7 +909,7 @@ export class JamUI {
         flex: 1;
         padding: 8px 12px;
         background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(196, 164, 65, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.15);
         border-radius: 6px;
         color: rgba(255, 255, 255, 0.85);
         font-family: 'Cormorant Garamond', serif;
@@ -923,16 +923,16 @@ export class JamUI {
       }
 
       .jam-chat-input:focus {
-        border-color: rgba(196, 164, 65, 0.3);
+        border-color: rgba(212, 178, 78, 0.45);
       }
 
       .jam-chat-send {
         width: 34px;
         height: 34px;
-        background: rgba(196, 164, 65, 0.1);
-        border: 1px solid rgba(196, 164, 65, 0.2);
+        background: rgba(212, 178, 78, 0.12);
+        border: 1px solid rgba(212, 178, 78, 0.2);
         border-radius: 6px;
-        color: rgba(196, 164, 65, 0.7);
+        color: rgba(212, 178, 78, 0.8);
         font-size: 0.75rem;
         cursor: pointer;
         transition: all 0.2s;
@@ -943,8 +943,8 @@ export class JamUI {
       }
 
       .jam-chat-send:hover {
-        background: rgba(196, 164, 65, 0.2);
-        color: rgba(196, 164, 65, 0.95);
+        background: rgba(212, 178, 78, 0.2);
+        color: rgba(212, 178, 78, 0.95);
       }
 
       /* ── Leave Button ────────────────────────────── */
@@ -981,11 +981,11 @@ export class JamUI {
         background: transparent;
       }
       .jam-chat-messages::-webkit-scrollbar-thumb {
-        background: rgba(196, 164, 65, 0.15);
+        background: rgba(212, 178, 78, 0.18);
         border-radius: 2px;
       }
       .jam-chat-messages::-webkit-scrollbar-thumb:hover {
-        background: rgba(196, 164, 65, 0.3);
+        background: rgba(212, 178, 78, 0.45);
       }
     `;
     document.head.appendChild(style);

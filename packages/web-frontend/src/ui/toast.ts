@@ -49,7 +49,7 @@ class ToastManager {
         background: rgba(5, 8, 16, 0.92);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(196, 164, 65, 0.15);
+        border: 1px solid rgba(212, 178, 78, 0.18);
         box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
         font-family: 'Cormorant Garamond', serif;
         font-size: 13px;
@@ -97,9 +97,9 @@ class ToastManager {
         margin-left: 8px;
         padding: 2px 10px;
         background: transparent;
-        border: 1px solid rgba(196, 164, 65, 0.3);
+        border: 1px solid rgba(212, 178, 78, 0.45);
         border-radius: 4px;
-        color: rgba(196, 164, 65, 0.8);
+        color: rgba(212, 178, 78, 0.88);
         font-family: 'Cormorant Garamond', serif;
         font-size: 12px;
         cursor: pointer;
@@ -107,13 +107,13 @@ class ToastManager {
         white-space: nowrap;
       }
       .toast-action:hover {
-        background: rgba(196, 164, 65, 0.1);
-        border-color: rgba(196, 164, 65, 0.5);
-        color: rgba(196, 164, 65, 1);
+        background: rgba(212, 178, 78, 0.12);
+        border-color: rgba(212, 178, 78, 0.65);
+        color: rgba(212, 178, 78, 1);
       }
 
       /* Type-specific borders */
-      .toast--success { border-color: rgba(196, 164, 65, 0.4); }
+      .toast--success { border-color: rgba(212, 178, 78, 0.55); }
       .toast--error   { border-color: rgba(220, 50, 50, 0.5); }
       .toast--info    { border-color: rgba(65, 105, 225, 0.4); }
       .toast--warning { border-color: rgba(220, 170, 40, 0.5); }

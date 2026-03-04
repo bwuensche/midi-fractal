@@ -320,7 +320,7 @@ export function wireControls(ctx: AppContext): () => void {
         urlBox.appendChild(urlInput); urlBox.appendChild(copyBtn); modal.appendChild(urlBox);
       } else {
         modal.innerHTML = `<h3>Share Composition</h3>
-          <p style="color: rgba(196,164,65,0.6); font-size: 12px; margin-bottom: 12px;">
+          <p style="color: rgba(212,178,78,0.75); font-size: 12px; margin-bottom: 12px;">
             Composition too large for URL. Copy JSON below:
           </p>`;
         const textarea = document.createElement('textarea');
