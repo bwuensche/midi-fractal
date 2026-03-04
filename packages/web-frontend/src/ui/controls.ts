@@ -451,6 +451,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       font-family: 'Cormorant Garamond', serif;
       letter-spacing: 0.1em;
       margin-left: auto;
+      margin-right: 10px;
       display: flex;
       align-items: center;
       gap: 6px;
