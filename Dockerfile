@@ -49,7 +49,7 @@ COPY --from=builder /app/node_modules node_modules
 # State file and compositions will be mounted as volumes
 RUN mkdir -p /app/compositions /app/state && chown -R appuser:appgroup /app
 USER appuser
-EXPOSE 5601
+EXPOSE 50801
 CMD ["node", "packages/mcp-server/dist/index.js"]
 
 # ── Stage 3: API Server ─────────────────────────────────────
@@ -70,7 +70,7 @@ COPY docker/seed-compositions.mjs /app/docker/seed-compositions.mjs
 
 RUN mkdir -p /app/data/compositions /app/data/moments && chown -R appuser:appgroup /app
 USER appuser
-EXPOSE 5602
+EXPOSE 50802
 CMD ["node", "packages/api-server/dist/index.js"]
 
 # ── Stage 4: Frontend (nginx) ───────────────────────────────
@@ -88,4 +88,4 @@ COPY --from=builder --chown=appuser:appgroup /app/packages/web-frontend/dist /us
 COPY --chown=appuser:appgroup docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 USER appuser
-EXPOSE 5600
+EXPOSE 50800

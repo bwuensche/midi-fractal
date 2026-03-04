@@ -10,7 +10,7 @@ services:
         VITE_WS_URL: ""
         VITE_API_URL: ""
     ports:
-      - "5600:5600"
+      - "50800:50800"
     depends_on:
       - api-server
       - mcp-server
@@ -23,7 +23,7 @@ services:
       dockerfile: Dockerfile
       target: api-server
     environment:
-      PORT: "5602"
+      PORT: "50802"
       CORS_ORIGINS: "*"
     volumes:
       - api-data:/app/data
@@ -42,7 +42,7 @@ services:
       dockerfile: Dockerfile
       target: mcp-server
     environment:
-      WS_PORT: "5601"
+      WS_PORT: "50801"
     volumes:
       - mcp-state:/app/state
       - ./compositions:/app/compositions:ro
