@@ -52,9 +52,12 @@ void main() {
       return;
     }
 
-    // Per-instrument physics lookup
+    // Per-instrument physics lookup (loop required for WebGL 1.0 compatibility)
     int instIdx = int(clamp(floor(meta.b * 37.0 + 0.5), 0.0, 37.0));
-    vec3 physics = u_instPhysics[instIdx];
+    vec3 physics = u_instPhysics[0];
+    for (int i = 1; i < 38; i++) {
+      if (i == instIdx) physics = u_instPhysics[i];
+    }
     float instGravity = physics.x;
     float instDamping = physics.y;
 

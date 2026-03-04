@@ -32,10 +32,16 @@ void main() {
   v_instrument = instrument;
   v_size = size;
 
-  // Look up per-instrument color and shape
+  // Look up per-instrument color and shape (loop required for WebGL 1.0 compatibility)
   int instIdx = int(clamp(floor(instrument * 37.0 + 0.5), 0.0, 37.0));
-  v_color = u_instrumentColors[instIdx];
-  v_shape = u_instrumentShapes[instIdx];
+  v_color = u_instrumentColors[0];
+  v_shape = u_instrumentShapes[0];
+  for (int i = 1; i < 38; i++) {
+    if (i == instIdx) {
+      v_color = u_instrumentColors[i];
+      v_shape = u_instrumentShapes[i];
+    }
+  }
 
   // Convert 0-1 position to clip space (-1 to 1)
   vec2 clipPos = pos * 2.0 - 1.0;
