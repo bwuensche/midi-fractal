@@ -169,6 +169,11 @@ describe('createFreshSampler', () => {
     const fn = source.match(/createFreshSampler[\s\S]*?internalBuffers\.get/)?.[0] ?? '';
     expect(fn).toBeTruthy();
   });
+
+  it('clones ToneAudioBuffer objects so dispose does not corrupt cache', () => {
+    const fn = source.match(/createFreshSampler[\s\S]*?new Tone\.ToneAudioBuffer\(original\.get/)?.[0] ?? '';
+    expect(fn).toBeTruthy();
+  });
 });
 
 // ── Event listeners ──────────────────────────────────────────

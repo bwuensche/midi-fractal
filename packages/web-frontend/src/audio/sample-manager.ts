@@ -91,11 +91,14 @@ export class SampleManager {
       return new Tone.Sampler({ urls: def.notes, baseUrl: def.baseUrl, volume: def.volume ?? 0 });
     }
 
-    // Build a SamplesMap with already-decoded ToneAudioBuffer objects
+    // Build a SamplesMap with cloned ToneAudioBuffer objects.
+    // We must clone (not share references) so that disposing the fresh sampler
+    // doesn't destroy the cached sampler's buffers.
     const bufferMap: Record<string, Tone.ToneAudioBuffer> = {};
     for (const noteName of Object.keys(def.notes)) {
       if (internalBuffers.has(noteName)) {
-        bufferMap[noteName] = internalBuffers.get(noteName);
+        const original = internalBuffers.get(noteName);
+        bufferMap[noteName] = new Tone.ToneAudioBuffer(original.get()!);
       }
     }
 
