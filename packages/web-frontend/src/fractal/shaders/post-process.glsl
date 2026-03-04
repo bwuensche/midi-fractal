@@ -35,6 +35,10 @@ uniform float u_gravityStrength; // 0-1 displacement strength
 // Beat shatter uniforms (A2: Beat Shatter)
 uniform float u_shatterAmount;  // 0-1, exponentially decaying on beats
 
+// Beat FX mode uniforms
+uniform float u_beatPulseAmount; // 0-1, decaying brightness pulse on beats
+uniform int u_beatFxMode;        // 0=none, 1=shatter, 2=pulse, 3=ripple
+
 // Simple pseudo-random for film grain
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -87,9 +91,9 @@ void main() {
     uv += normalize(toGravity + 0.0001) * pull;
   }
 
-  // ── Beat Shatter ────────────────────────────────────
+  // ── Beat Shatter (mode 1 only) ─────────────────────
   // Voronoi-based screen fragmentation on beats
-  if (u_shatterAmount > 0.002) {
+  if (u_beatFxMode == 1 && u_shatterAmount > 0.002) {
     // Grid-based Voronoi for shard cells
     float cellScale = mix(4.0, 12.0, u_shatterAmount); // more shards at high values
     vec2 cell = floor(uv * cellScale);
@@ -103,6 +107,13 @@ void main() {
     vec2 shardDir = cellCenter - 0.5;
     float shardMag = u_shatterAmount * 0.03 * (0.5 + cellHash.x);
     uv += shardDir * shardMag;
+  }
+
+  // ── Beat Pulse UV (mode 2) ───────────────────────
+  // Subtle zoom-from-center on beats
+  if (u_beatFxMode == 2 && u_beatPulseAmount > 0.002) {
+    vec2 pulseDir = uv - 0.5;
+    uv -= pulseDir * u_beatPulseAmount * 0.015;
   }
 
   // ── Ripple Distortion ─────────────────────────────────
@@ -175,16 +186,40 @@ void main() {
   float grain = hash(uv * u_resolution + mod(u_time, 10.0) * 3.0) * 0.04 - 0.02;
   color += grain;
 
-  // ── Beat Shatter Edge Lines ───────────────────────────
-  if (u_shatterAmount > 0.002) {
+  // ── Beat Shatter Voronoi Edge Lines (mode 1 only) ───
+  if (u_beatFxMode == 1 && u_shatterAmount > 0.002) {
     float cellScale2 = mix(4.0, 12.0, u_shatterAmount);
-    vec2 cellFract2 = fract(uv * cellScale2);
-    float edgeLine = smoothstep(0.02, 0.05, min(cellFract2.x, cellFract2.y));
-    edgeLine = min(edgeLine, smoothstep(0.02, 0.05, min(1.0 - cellFract2.x, 1.0 - cellFract2.y)));
+    vec2 scaledUV = uv * cellScale2;
+    vec2 baseCell = floor(scaledUV);
+
+    // 3x3 Voronoi: find two closest cell centers for edge detection
+    float d1 = 10.0; // nearest distance
+    float d2 = 10.0; // second nearest
+    for (int ox = -1; ox <= 1; ox++) {
+      for (int oy = -1; oy <= 1; oy++) {
+        vec2 neighbor = baseCell + vec2(float(ox), float(oy));
+        // Pseudo-random jitter per cell for organic shapes
+        vec2 jitter = fract(sin(vec2(
+          dot(neighbor, vec2(127.1, 311.7)),
+          dot(neighbor, vec2(269.5, 183.3))
+        )) * 43758.5453) * 0.7;
+        vec2 cellPt = neighbor + 0.15 + jitter;
+        float d = length(scaledUV - cellPt);
+        if (d < d1) { d2 = d1; d1 = d; }
+        else if (d < d2) { d2 = d; }
+      }
+    }
+    // Edge factor from difference between nearest two cells
+    float voroEdge = smoothstep(0.0, 0.08, d2 - d1);
     // Dark crack lines between shards
-    color *= mix(0.3, 1.0, edgeLine);
+    color *= mix(0.3, 1.0, voroEdge);
     // Bright edge glow
-    color += vec3(0.8, 0.6, 0.3) * (1.0 - edgeLine) * u_shatterAmount * 0.5;
+    color += vec3(0.8, 0.6, 0.3) * (1.0 - voroEdge) * u_shatterAmount * 0.5;
+  }
+
+  // ── Beat Pulse Brightness (mode 2) ──────────────────
+  if (u_beatFxMode == 2 && u_beatPulseAmount > 0.002) {
+    color += color * u_beatPulseAmount * 0.15;
   }
 
   // ── Flash Overlay ─────────────────────────────────────

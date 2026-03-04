@@ -1,6 +1,6 @@
 import { VISUAL_THEMES } from '@midi-fractal/shared';
 import type { VisualizationType } from '../types';
-import type { MoodPreset } from '../fractal/mapper';
+import type { MoodPreset, BeatFxMode } from '../fractal/mapper';
 import { PaletteEditor } from './palette-editor';
 import type { PaletteStop } from './palette-editor';
 import { attachSliderFill } from './slider-fill';
@@ -19,23 +19,25 @@ export interface VibePreset {
   mood: MoodPreset;
   reactivity: number;
   particleIntensity: number;
+  beatFxMode?: BeatFxMode;
 }
 
 type PaletteChangeCallback = (stops: PaletteStop[]) => void;
 type SymmetryCallback = (mode: number, amount: number) => void;
 type VibeCallback = (vibe: VibePreset) => void;
+type BeatFxCallback = (mode: BeatFxMode) => void;
 
 export const VIBE_PRESETS: VibePreset[] = [
-  { id: 'club-night', label: 'Club Night', emoji: '\u{1F3B6}', theme: 'neon-electric', mode: 'flow-field', mood: 'intense', reactivity: 1.0, particleIntensity: 1.5 },
-  { id: 'deep-space', label: 'Deep Space', emoji: '\u{1F30C}', theme: 'cosmic', mode: 'julia', mood: 'cinematic', reactivity: 0.7, particleIntensity: 0.8 },
-  { id: 'campfire', label: 'Campfire', emoji: '\u{1F525}', theme: 'fire-forge', mode: 'domain-warp', mood: 'dreamy', reactivity: 0.5, particleIntensity: 1.0 },
-  { id: 'rainy-day', label: 'Rainy Day', emoji: '\u{1F327}\u{FE0F}', theme: 'ocean-deep', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.4, particleIntensity: 0.6 },
-  { id: 'sunrise', label: 'Sunrise', emoji: '\u{1F305}', theme: 'sunrise', mode: 'kaleidoscope', mood: 'clean', reactivity: 0.6, particleIntensity: 1.0 },
-  { id: 'fever-dream', label: 'Fever Dream', emoji: '\u{1F300}', theme: 'vapor-wave', mode: 'voronoi', mood: 'intense', reactivity: 1.0, particleIntensity: 1.8 },
-  { id: 'sacred', label: 'Sacred', emoji: '\u{1F549}\u{FE0F}', theme: 'aurora', mode: 'kaleidoscope', mood: 'cinematic', reactivity: 0.5, particleIntensity: 0.7 },
-  { id: 'neon-city', label: 'Neon City', emoji: '\u{1F307}', theme: 'hip-hop-gold', mode: 'flow-field', mood: 'reactive', reactivity: 0.9, particleIntensity: 1.3 },
-  { id: 'enchanted', label: 'Enchanted', emoji: '\u{2728}', theme: 'forest-night', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.6, particleIntensity: 1.0 },
-  { id: 'zen', label: 'Zen', emoji: '\u{1F9D8}', theme: 'earth-ambient', mode: 'domain-warp', mood: 'clean', reactivity: 0.3, particleIntensity: 0.4 },
+  { id: 'club-night', label: 'Club Night', emoji: '\u{1F3B6}', theme: 'neon-electric', mode: 'flow-field', mood: 'intense', reactivity: 1.0, particleIntensity: 1.5, beatFxMode: 'shatter' },
+  { id: 'deep-space', label: 'Deep Space', emoji: '\u{1F30C}', theme: 'cosmic', mode: 'julia', mood: 'cinematic', reactivity: 0.7, particleIntensity: 0.8, beatFxMode: 'pulse' },
+  { id: 'campfire', label: 'Campfire', emoji: '\u{1F525}', theme: 'fire-forge', mode: 'domain-warp', mood: 'dreamy', reactivity: 0.5, particleIntensity: 1.0, beatFxMode: 'none' },
+  { id: 'rainy-day', label: 'Rainy Day', emoji: '\u{1F327}\u{FE0F}', theme: 'ocean-deep', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.4, particleIntensity: 0.6, beatFxMode: 'none' },
+  { id: 'sunrise', label: 'Sunrise', emoji: '\u{1F305}', theme: 'sunrise', mode: 'kaleidoscope', mood: 'clean', reactivity: 0.6, particleIntensity: 1.0, beatFxMode: 'none' },
+  { id: 'fever-dream', label: 'Fever Dream', emoji: '\u{1F300}', theme: 'vapor-wave', mode: 'voronoi', mood: 'intense', reactivity: 1.0, particleIntensity: 1.8, beatFxMode: 'shatter' },
+  { id: 'sacred', label: 'Sacred', emoji: '\u{1F549}\u{FE0F}', theme: 'aurora', mode: 'kaleidoscope', mood: 'cinematic', reactivity: 0.5, particleIntensity: 0.7, beatFxMode: 'pulse' },
+  { id: 'neon-city', label: 'Neon City', emoji: '\u{1F307}', theme: 'hip-hop-gold', mode: 'flow-field', mood: 'reactive', reactivity: 0.9, particleIntensity: 1.3, beatFxMode: 'pulse' },
+  { id: 'enchanted', label: 'Enchanted', emoji: '\u{2728}', theme: 'forest-night', mode: 'reaction-diffusion', mood: 'dreamy', reactivity: 0.6, particleIntensity: 1.0, beatFxMode: 'ripple' },
+  { id: 'zen', label: 'Zen', emoji: '\u{1F9D8}', theme: 'earth-ambient', mode: 'domain-warp', mood: 'clean', reactivity: 0.3, particleIntensity: 0.4, beatFxMode: 'none' },
 ];
 
 const MODES: { id: VisualizationType; label: string; description: string }[] = [
@@ -79,17 +81,20 @@ export class VisualPanel {
   private vibeCallback: VibeCallback | null = null;
   private paletteCallback: PaletteChangeCallback | null = null;
   private symmetryCallback: SymmetryCallback | null = null;
+  private beatFxCallback: BeatFxCallback | null = null;
   private paletteEditor!: PaletteEditor;
 
   private activeThemeId = 'auto';
   private activeModeId: VisualizationType = 'julia';
   private activeMoodId: MoodPreset = 'reactive';
   private activeVibeId: string | null = null;
+  private activeBeatFxId: BeatFxMode = 'pulse';
 
   private themeSwatches: Map<string, HTMLButtonElement> = new Map();
   private modeBtns: Map<VisualizationType, HTMLButtonElement> = new Map();
   private moodBtns: Map<MoodPreset, HTMLButtonElement> = new Map();
   private vibeBtns: Map<string, HTMLButtonElement> = new Map();
+  private beatFxBtns: Map<BeatFxMode, HTMLButtonElement> = new Map();
   private reactivitySlider!: HTMLInputElement;
   private reactivityReadout!: HTMLSpanElement;
 
@@ -137,6 +142,7 @@ export class VisualPanel {
     content.appendChild(this.buildPaletteSection());
     content.appendChild(this.buildModeSection());
     content.appendChild(this.buildMoodSection());
+    content.appendChild(this.buildBeatFxSection());
     content.appendChild(this.buildSymmetrySection());
     content.appendChild(this.buildReactivitySection());
 
@@ -182,6 +188,7 @@ export class VisualPanel {
         this.setActiveTheme(vibe.theme);
         this.setActiveMode(vibe.mode);
         this.setActiveMood(vibe.mood);
+        this.setActiveBeatFx(vibe.beatFxMode ?? 'pulse');
         this.reactivitySlider.value = String(Math.round(vibe.reactivity * 100));
         this.reactivityReadout.textContent = `${Math.round(vibe.reactivity * 100)}%`;
         this.vibeCallback?.(vibe);
@@ -325,6 +332,11 @@ export class VisualPanel {
         this.setActiveVibe(null);
         this.setActiveMood(mood.id);
         this.moodCallback?.(mood.id);
+        // Mood presets have default beat FX — sync the UI
+        const moodBeatFx: Record<MoodPreset, BeatFxMode> = {
+          clean: 'none', cinematic: 'pulse', dreamy: 'none', intense: 'shatter', reactive: 'pulse',
+        };
+        this.setActiveBeatFx(moodBeatFx[mood.id]);
       });
       row.appendChild(btn);
       this.moodBtns.set(mood.id, btn);
@@ -332,6 +344,47 @@ export class VisualPanel {
 
     section.appendChild(row);
     return section;
+  }
+
+  private buildBeatFxSection(): HTMLDivElement {
+    const BEAT_FX_MODES: { id: BeatFxMode; label: string; description: string }[] = [
+      { id: 'none', label: 'None', description: 'No beat visual effects' },
+      { id: 'pulse', label: 'Pulse', description: 'Subtle brightness flash on beats' },
+      { id: 'ripple', label: 'Ripple', description: 'Concentric wave on beats' },
+      { id: 'shatter', label: 'Shatter', description: 'Voronoi shard fragmentation on beats' },
+    ];
+
+    const section = document.createElement('div');
+    section.className = 'visual-section';
+    section.appendChild(this.buildSectionTitle('Beat FX'));
+
+    const row = document.createElement('div');
+    row.className = 'visual-pill-row';
+
+    for (const fx of BEAT_FX_MODES) {
+      const btn = document.createElement('button');
+      btn.className = 'visual-pill' + (fx.id === this.activeBeatFxId ? ' visual-pill--active' : '');
+      btn.textContent = fx.label;
+      btn.title = fx.description;
+      btn.addEventListener('click', () => {
+        this.setActiveVibe(null);
+        this.setActiveBeatFx(fx.id);
+        this.beatFxCallback?.(fx.id);
+      });
+      row.appendChild(btn);
+      this.beatFxBtns.set(fx.id, btn);
+    }
+
+    section.appendChild(row);
+    return section;
+  }
+
+  private setActiveBeatFx(mode: BeatFxMode): void {
+    const oldBtn = this.beatFxBtns.get(this.activeBeatFxId);
+    if (oldBtn) oldBtn.classList.remove('visual-pill--active');
+    this.activeBeatFxId = mode;
+    const newBtn = this.beatFxBtns.get(mode);
+    if (newBtn) newBtn.classList.add('visual-pill--active');
   }
 
   private buildSymmetrySection(): HTMLDivElement {
@@ -480,6 +533,7 @@ export class VisualPanel {
     this.modeBtns.clear();
     this.moodBtns.clear();
     this.vibeBtns.clear();
+    this.beatFxBtns.clear();
     this.themeCallback = null;
     this.modeCallback = null;
     this.moodCallback = null;
@@ -487,6 +541,7 @@ export class VisualPanel {
     this.vibeCallback = null;
     this.paletteCallback = null;
     this.symmetryCallback = null;
+    this.beatFxCallback = null;
     const style = document.getElementById('midi-fractal-visual-panel-style');
     if (style) style.remove();
   }
@@ -517,6 +572,10 @@ export class VisualPanel {
 
   onSymmetryChange(cb: SymmetryCallback): void {
     this.symmetryCallback = cb;
+  }
+
+  onBeatFxChange(cb: BeatFxCallback): void {
+    this.beatFxCallback = cb;
   }
 
   /** Sync theme selection from server / external source */

@@ -161,6 +161,10 @@ export function wireVisuals(ctx: AppContext): () => void {
     mapper.setSymmetryMode(mode, amount);
     if (!playback.playing) ctx.renderIdleFrame();
   });
+  visualPanel.onBeatFxChange((mode) => {
+    mapper.setBeatFxMode(mode);
+    if (!playback.playing) ctx.renderIdleFrame();
+  });
   visualPanel.onPaletteChange((stops) => {
     mapper.setCustomPalette(stops);
     if (!playback.playing) ctx.renderIdleFrame();
@@ -174,6 +178,7 @@ export function wireVisuals(ctx: AppContext): () => void {
     controls.updateMode(vibe.mode);
     state.send({ type: 'set_visualization_mode', mode: vibe.mode });
     mapper.setMoodPreset(vibe.mood);
+    mapper.setBeatFxMode(vibe.beatFxMode ?? 'pulse');
     mapper.setAudioReactivityScale(vibe.reactivity);
     particleSystem.setIntensity(vibe.particleIntensity);
     if (!playback.playing) ctx.renderIdleFrame();

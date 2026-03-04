@@ -7,22 +7,25 @@ import { TransitionEngine } from './transition-engine';
 
 export type MoodPreset = 'clean' | 'cinematic' | 'dreamy' | 'intense' | 'reactive';
 
+export type BeatFxMode = 'none' | 'shatter' | 'pulse' | 'ripple';
+
 export type PostProcessOverrides = Partial<{
   bloomIntensity: number;
   vignetteStrength: number;
   chromaticAmount: number;
   trailAmount: number;
   anamorphicStreak: number;
+  beatFxMode: BeatFxMode;
 }>;
 
 const MOOD_PRESETS: Record<MoodPreset, Partial<{
   bloomIntensity: number; vignetteStrength: number; chromaticAmount: number;
-  trailAmount: number; anamorphicStreak: number;
+  trailAmount: number; anamorphicStreak: number; beatFxMode: BeatFxMode;
 }> | null> = {
-  clean:     { bloomIntensity: 0.05, vignetteStrength: 0.3, chromaticAmount: 0, trailAmount: 0, anamorphicStreak: 0 },
-  cinematic: { bloomIntensity: 0.25, vignetteStrength: 0.55, chromaticAmount: 0.003, trailAmount: 0.2, anamorphicStreak: 0.15 },
-  dreamy:    { bloomIntensity: 0.45, vignetteStrength: 0.35, chromaticAmount: 0.001, trailAmount: 0.6, anamorphicStreak: 0 },
-  intense:   { bloomIntensity: 0.55, vignetteStrength: 0.2, chromaticAmount: 0.006, trailAmount: 0, anamorphicStreak: 0.35 },
+  clean:     { bloomIntensity: 0.05, vignetteStrength: 0.3, chromaticAmount: 0, trailAmount: 0, anamorphicStreak: 0, beatFxMode: 'none' },
+  cinematic: { bloomIntensity: 0.25, vignetteStrength: 0.55, chromaticAmount: 0.003, trailAmount: 0.2, anamorphicStreak: 0.15, beatFxMode: 'pulse' },
+  dreamy:    { bloomIntensity: 0.45, vignetteStrength: 0.35, chromaticAmount: 0.001, trailAmount: 0.6, anamorphicStreak: 0, beatFxMode: 'none' },
+  intense:   { bloomIntensity: 0.55, vignetteStrength: 0.2, chromaticAmount: 0.006, trailAmount: 0, anamorphicStreak: 0.35, beatFxMode: 'shatter' },
   reactive:  null, // use energy-driven auto computation
 };
 
@@ -147,6 +150,10 @@ export class FractalMapper {
   // Beat shatter state (A2: Beat Shatter)
   private shatterAmount = 0;
 
+  // Beat FX mode: controls which visual effect fires on beats
+  private beatFxMode: BeatFxMode = 'pulse';
+  private beatPulseAmount = 0;
+
   // Palette convergence flag (skip 24 lerp ops when palette matches target)
   private paletteConverged = false;
 
@@ -210,7 +217,12 @@ export class FractalMapper {
     gravityPoint: [number, number];
     gravityStrength: number;
     shatterAmount: number;
+    beatPulseAmount: number;
+    beatFxModeInt: number;
   } {
+    const BEAT_FX_MODE_MAP: Record<BeatFxMode, number> = {
+      'none': 0, 'shatter': 1, 'pulse': 2, 'ripple': 3,
+    };
     return {
       ...this.postParams,
       symmetryMode: this.symmetryMode,
@@ -218,6 +230,8 @@ export class FractalMapper {
       gravityPoint: this.gravityPoint,
       gravityStrength: this.gravityStrength,
       shatterAmount: this.shatterAmount,
+      beatPulseAmount: this.beatPulseAmount,
+      beatFxModeInt: BEAT_FX_MODE_MAP[this.beatFxMode],
     };
   }
 
@@ -248,7 +262,19 @@ export class FractalMapper {
   }
 
   setMoodPreset(preset: MoodPreset): void {
-    this.postOverrides = MOOD_PRESETS[preset] ?? {};
+    const moodDefaults = MOOD_PRESETS[preset];
+    this.postOverrides = moodDefaults ?? {};
+    if (moodDefaults?.beatFxMode !== undefined) {
+      this.beatFxMode = moodDefaults.beatFxMode;
+    }
+  }
+
+  setBeatFxMode(mode: BeatFxMode): void {
+    this.beatFxMode = mode;
+  }
+
+  getBeatFxMode(): BeatFxMode {
+    return this.beatFxMode;
   }
 
   setPostProcessOverride(param: keyof PostProcessOverrides, value: number | null): void {
@@ -544,8 +570,15 @@ export class FractalMapper {
     // Beat detection → sharp zoom kick (decays exponentially)
     if (analysis.isBeat) {
       this.beatKick = Math.max(this.beatKick, 0.20 * analysis.beatStrength * s);
-      // Beat shatter: strong beats = large shards, weak = fine crackling
-      this.shatterAmount = Math.max(this.shatterAmount, analysis.beatStrength * 0.8 * s);
+
+      // Beat FX mode gating
+      if (this.beatFxMode === 'shatter') {
+        this.shatterAmount = Math.max(this.shatterAmount, analysis.beatStrength * 0.8 * s);
+      } else if (this.beatFxMode === 'pulse') {
+        this.beatPulseAmount = Math.max(this.beatPulseAmount, analysis.beatStrength * s);
+      } else if (this.beatFxMode === 'ripple') {
+        this.transitionEngine.trigger('ripple', 0.6);
+      }
     }
   }
 
@@ -563,6 +596,7 @@ export class FractalMapper {
     this.gravityStrength = 0;
     this.gravityTarget = 0;
     this.shatterAmount = 0;
+    this.beatPulseAmount = 0;
     this.frozen = false;
     this.frozenParams = null;
     this.juliaCOverride = null;
@@ -577,9 +611,10 @@ export class FractalMapper {
     if (this.frozen && this.frozenParams) {
       // Still update time for subtle shimmer even when frozen
       this.frozenParams.time += dt;
-      // Still decay gravity/shatter while frozen
+      // Still decay gravity/shatter/pulse while frozen
       this.gravityStrength = lerp(this.gravityStrength, this.gravityTarget, 0.05);
       this.shatterAmount *= 0.88;
+      this.beatPulseAmount *= 0.90;
       // Still tick transitions
       this.transitionEngine.tick(dt);
       return this.frozenParams;
@@ -853,6 +888,8 @@ export class FractalMapper {
 
     // ── A2: Beat shatter exponential decay ────────────
     this.shatterAmount *= 0.88;
+    // Beat pulse decay (slightly slower than shatter for visible glow)
+    this.beatPulseAmount *= 0.90;
 
     this.currentParams.time += dt;
 

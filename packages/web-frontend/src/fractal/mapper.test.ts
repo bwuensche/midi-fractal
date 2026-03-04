@@ -990,7 +990,8 @@ describe('FractalMapper', () => {
   // ══════════════════════════════════════════════════════════
 
   describe('Audio analysis details', () => {
-    it('beat detection triggers beatKick and shatter', () => {
+    it('beat detection triggers beatKick and shatter when beatFxMode is shatter', () => {
+      mapper.setBeatFxMode('shatter');
       mapper.applyAudioAnalysis(makeAudioAnalysis({
         isBeat: true,
         beatStrength: 1.0,
@@ -1000,7 +1001,19 @@ describe('FractalMapper', () => {
       expect(pp.shatterAmount).toBeGreaterThan(0);
     });
 
+    it('beat detection triggers pulse when beatFxMode is pulse (default)', () => {
+      mapper.applyAudioAnalysis(makeAudioAnalysis({
+        isBeat: true,
+        beatStrength: 1.0,
+      }));
+      mapper.tick(0.016);
+      const pp = mapper.getPostParams();
+      expect(pp.beatPulseAmount).toBeGreaterThan(0);
+      expect(pp.shatterAmount).toBe(0); // shatter should NOT fire in pulse mode
+    });
+
     it('beatKick decays exponentially over ticks', () => {
+      mapper.setBeatFxMode('shatter');
       mapper.applyAudioAnalysis(makeAudioAnalysis({
         isBeat: true,
         beatStrength: 1.0,

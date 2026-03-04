@@ -55,6 +55,9 @@ export interface FractalParams {
   gravityStrength?: number;        // 0-1 displacement strength
   // Beat shatter (A2)
   shatterAmount?: number;          // 0-1, decaying on beats
+  // Beat FX mode
+  beatPulseAmount?: number;        // 0-1, decaying brightness pulse
+  beatFxModeInt?: number;          // 0=none, 1=shatter, 2=pulse, 3=ripple
   // Layer compositing params (optional - only used when dual-layer active)
   layerSetup?: {
     layer0Mode: VisualizationType;
@@ -515,6 +518,7 @@ export class FractalRenderer {
         'u_symmetryMode', 'u_symmetryAmount',
         'u_gravityPoint', 'u_gravityStrength',
         'u_shatterAmount',
+        'u_beatPulseAmount', 'u_beatFxMode',
       ];
       for (const name of postUniformNames) {
         uniforms[name] = gl.getUniformLocation(program, name);
@@ -633,6 +637,8 @@ export class FractalRenderer {
       this.params.gravityPoint?.[1] ?? 0.5);
     gl.uniform1f(u['u_gravityStrength']!, this.params.gravityStrength ?? 0.0);
     gl.uniform1f(u['u_shatterAmount']!, this.params.shatterAmount ?? 0.0);
+    gl.uniform1f(u['u_beatPulseAmount']!, this.params.beatPulseAmount ?? 0.0);
+    gl.uniform1i(u['u_beatFxMode']!, this.params.beatFxModeInt ?? 2);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.disableVertexAttribArray(this.postProgram.posLoc);
@@ -659,6 +665,8 @@ export class FractalRenderer {
     gravityPoint?: [number, number];
     gravityStrength?: number;
     shatterAmount?: number;
+    beatPulseAmount?: number;
+    beatFxModeInt?: number;
   }) {
     if (params.bloomIntensity !== undefined) this.params.bloomIntensity = params.bloomIntensity;
     if (params.vignetteStrength !== undefined) this.params.vignetteStrength = params.vignetteStrength;
@@ -674,6 +682,8 @@ export class FractalRenderer {
     if (params.gravityPoint !== undefined) this.params.gravityPoint = params.gravityPoint;
     if (params.gravityStrength !== undefined) this.params.gravityStrength = params.gravityStrength;
     if (params.shatterAmount !== undefined) this.params.shatterAmount = params.shatterAmount;
+    if (params.beatPulseAmount !== undefined) this.params.beatPulseAmount = params.beatPulseAmount;
+    if (params.beatFxModeInt !== undefined) this.params.beatFxModeInt = params.beatFxModeInt;
   }
 
   // ── Multi-pass Kawase Bloom Infrastructure ─────────────────
