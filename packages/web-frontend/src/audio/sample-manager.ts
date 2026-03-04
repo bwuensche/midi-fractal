@@ -70,10 +70,10 @@ export class SampleManager {
   }
 
   /**
-   * Create a fresh Sampler instance from the cached sample buffers.
-   * The returned Sampler shares the same AudioBuffers (no re-download)
-   * but has its own voice allocation, so multiple tracks using the same
-   * instrument type don't interfere.
+   * Create a fresh Sampler instance that copies the decoded AudioBuffers
+   * from the cached sampler. The returned Sampler is immediately playable
+   * (no async loading) but has its own voice allocation, so multiple tracks
+   * using the same instrument type don't interfere.
    */
   createFreshSampler(type: InstrumentType): Tone.Sampler | null {
     if (!this._enabled) return null;
@@ -82,15 +82,25 @@ export class SampleManager {
     const cached = this.cache.get(type);
     if (!cached) return null;
 
-    // Build a new Sampler that references the same buffer URLs.
-    // Tone.Sampler will re-use cached AudioBuffers from the browser cache.
-    const sampler = new Tone.Sampler({
-      urls: def.notes,
-      baseUrl: def.baseUrl,
-      volume: def.volume ?? 0,
-      // Since buffers are already in browser cache, this resolves near-instantly
-    });
+    // Access the internal ToneAudioBuffers to copy decoded buffers.
+    // We use (cached as any)._buffers because _buffers is private in TS
+    // but we need the already-decoded AudioBuffers for instant playability.
+    const internalBuffers = (cached as any)._buffers as { has(n: string): boolean; get(n: string): Tone.ToneAudioBuffer } | undefined;
+    if (!internalBuffers) {
+      // Fallback: re-create from URLs (will need async load)
+      return new Tone.Sampler({ urls: def.notes, baseUrl: def.baseUrl, volume: def.volume ?? 0 });
+    }
 
+    // Build a SamplesMap with already-decoded ToneAudioBuffer objects
+    const bufferMap: Record<string, Tone.ToneAudioBuffer> = {};
+    for (const noteName of Object.keys(def.notes)) {
+      if (internalBuffers.has(noteName)) {
+        bufferMap[noteName] = internalBuffers.get(noteName);
+      }
+    }
+
+    const sampler = new Tone.Sampler(bufferMap);
+    sampler.volume.value = def.volume ?? 0;
     return sampler;
   }
 

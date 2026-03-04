@@ -160,8 +160,13 @@ describe('createFreshSampler', () => {
     expect(fn).toBeTruthy();
   });
 
-  it('creates a new Tone.Sampler instance', () => {
-    const fn = source.match(/createFreshSampler[\s\S]*?new Tone\.Sampler/)?.[0] ?? '';
+  it('creates a new Tone.Sampler from copied buffers', () => {
+    const fn = source.match(/createFreshSampler[\s\S]*?new Tone\.Sampler\(bufferMap\)/)?.[0] ?? '';
+    expect(fn).toBeTruthy();
+  });
+
+  it('copies decoded buffers from cached sampler (not re-fetching URLs)', () => {
+    const fn = source.match(/createFreshSampler[\s\S]*?internalBuffers\.get/)?.[0] ?? '';
     expect(fn).toBeTruthy();
   });
 });
