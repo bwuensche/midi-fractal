@@ -208,11 +208,17 @@ function main() {
   ];
 
   // Invoke cleanup functions on page unload
-  window.addEventListener('beforeunload', () => {
+  const handleBeforeUnload = () => {
     for (const fn of ctx.cleanupFns) fn();
     particleSystem.destroy();
     analyzer.dispose();
-  });
+    player.destroy();
+    state.destroy();
+    router.destroy();
+    theremin.destroy();
+    momentCapture.destroy();
+  };
+  window.addEventListener('beforeunload', handleBeforeUnload);
 
   // Initial still frame
   renderIdleFrame();

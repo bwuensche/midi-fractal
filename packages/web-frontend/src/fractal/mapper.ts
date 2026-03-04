@@ -1,4 +1,4 @@
-import type { Composition, Note, VisualizationType, VisualTransitionType, Section, EnergyPoint, CameraPath } from '../types';
+import type { Composition, VisualizationType, VisualTransitionType, Section, EnergyPoint, CameraPath } from '../types';
 import type { FractalParams } from './renderer';
 import type { FractalInfluenceResult } from '../ui/agent-layer';
 import type { AudioAnalysis } from '../audio/analyzer';
@@ -411,10 +411,33 @@ export class FractalMapper {
     }
   }
 
-  updateFromComposition(composition: Composition) {
-    const allNotes = this.getActiveNotes(composition);
+  // Reusable pitch-class counter to avoid per-call allocation
+  private pitchClassBuf = new Uint8Array(12);
 
-    if (allNotes.length === 0) {
+  updateFromComposition(composition: Composition) {
+    // Single-pass aggregation over all unmuted notes — avoids intermediate arrays,
+    // spread operators, map/Set allocations that cause GC pressure every update.
+    let noteCount = 0;
+    let pitchSum = 0;
+    let velocitySum = 0;
+    let minPitch = 127;
+    let maxPitch = 0;
+    const pcBuf = this.pitchClassBuf;
+    pcBuf.fill(0);
+
+    for (const track of composition.tracks) {
+      if (track.muted) continue;
+      for (const note of track.notes) {
+        noteCount++;
+        pitchSum += note.pitch;
+        velocitySum += note.velocity;
+        if (note.pitch < minPitch) minPitch = note.pitch;
+        if (note.pitch > maxPitch) maxPitch = note.pitch;
+        pcBuf[note.pitch % 12] = 1;
+      }
+    }
+
+    if (noteCount === 0) {
       // Default state when no notes
       this.targetParams.center = [0.0, 0.0];
       this.targetParams.zoom = 0.35;
@@ -422,24 +445,23 @@ export class FractalMapper {
       this.targetParams.colorCycles = 1.5;
     } else {
       // Average pitch -> Center Y
-      const avgPitch = allNotes.reduce((sum, n) => sum + n.pitch, 0) / allNotes.length;
+      const avgPitch = pitchSum / noteCount;
       const centerY = ((avgPitch - 64) / 64) * 1.5;
 
       // Pitch spread -> Center X
-      const pitches = allNotes.map((n) => n.pitch);
-      const spread = Math.max(...pitches) - Math.min(...pitches);
+      const spread = maxPitch - minPitch;
       const centerX = -0.5 + (spread / 127) * 0.5;
 
       // Pitch class diversity -> Color cycles
-      const pitchClasses = new Set(allNotes.map((n) => n.pitch % 12));
-      const colorCycles = 0.5 + pitchClasses.size * 0.15;
+      let pitchClassCount = 0;
+      for (let i = 0; i < 12; i++) { if (pcBuf[i]) pitchClassCount++; }
+      const colorCycles = 0.5 + pitchClassCount * 0.15;
 
       // Average velocity -> Max iterations
-      const avgVelocity = allNotes.reduce((sum, n) => sum + n.velocity, 0) / allNotes.length;
+      const avgVelocity = velocitySum / noteCount;
       const maxIterations = Math.round(80 + (avgVelocity / 127) * 220);
 
       // Note density -> Zoom level
-      const noteCount = allNotes.length;
       const zoom = 0.45 / (1 + noteCount * 0.01);
 
       this.targetParams.center = [centerX, centerY];
@@ -837,12 +859,4 @@ export class FractalMapper {
     return this.currentParams;
   }
 
-  private getActiveNotes(composition: Composition): Note[] {
-    const notes: Note[] = [];
-    for (const track of composition.tracks) {
-      if (track.muted) continue;
-      notes.push(...track.notes);
-    }
-    return notes;
-  }
 }

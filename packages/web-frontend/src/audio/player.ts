@@ -86,6 +86,9 @@ export class AudioPlayer {
       }
     }
 
+    // Clear stale track data from previous compositions
+    this.expressionEngine.clear();
+
     for (const track of composition.tracks) {
       if (track.muted) continue;
       const instrument = this.instruments.get(track.id);

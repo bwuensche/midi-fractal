@@ -48,6 +48,7 @@ void main() {
 const PARTICLE_TEX_WIDTH = 128;
 const PARTICLE_TEX_HEIGHT = 128;
 const PARTICLE_COUNT = PARTICLE_TEX_WIDTH * PARTICLE_TEX_HEIGHT; // 16384
+const MAX_SPAWN_QUEUE = PARTICLE_COUNT;
 
 interface ProgramUniforms {
   program: WebGLProgram;
@@ -283,6 +284,10 @@ export class ParticleSystem {
       }
     } else {
       this.spawnQueue.push(...commands);
+    }
+    // Cap queue to prevent unbounded growth in dense passages
+    if (this.spawnQueue.length > MAX_SPAWN_QUEUE) {
+      this.spawnQueue = this.spawnQueue.slice(-MAX_SPAWN_QUEUE);
     }
   }
 

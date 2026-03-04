@@ -28,6 +28,15 @@ export class ExpressionEngine {
   private trackPhrases = new Map<string, Phrase[]>();
 
   /**
+   * Clear all cached track data. Call this between composition reloads
+   * to prevent stale track IDs from accumulating.
+   */
+  clear(): void {
+    this.trackNotes.clear();
+    this.trackPhrases.clear();
+  }
+
+  /**
    * Set all notes for a track. Must be called before processNote()
    * so the engine can detect phrases for velocity shaping.
    */

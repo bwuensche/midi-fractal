@@ -135,3 +135,120 @@ describe('WebSocketBridge EventEmitter listener cleanup', () => {
     expect(body).toContain('this.state.off(');
   });
 });
+
+// ── Main: complete cleanup on page unload ─────────────────────────────
+
+describe('Main beforeunload cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'main.ts'), 'utf-8'
+  );
+
+  it('uses a named beforeunload handler', () => {
+    expect(src).toContain('const handleBeforeUnload');
+    expect(src).toContain("window.addEventListener('beforeunload', handleBeforeUnload)");
+  });
+
+  it('calls player.destroy() on unload', () => {
+    expect(src).toContain('player.destroy()');
+  });
+
+  it('calls state.destroy() on unload', () => {
+    expect(src).toContain('state.destroy()');
+  });
+
+  it('calls router.destroy() on unload', () => {
+    expect(src).toContain('router.destroy()');
+  });
+
+  it('calls theremin.destroy() on unload', () => {
+    expect(src).toContain('theremin.destroy()');
+  });
+
+  it('calls momentCapture.destroy() on unload', () => {
+    expect(src).toContain('momentCapture.destroy()');
+  });
+});
+
+// ── ExpressionEngine: clear() method ──────────────────────────────────
+
+describe('ExpressionEngine stale data cleanup', () => {
+  const engineSrc = readFileSync(
+    resolve(__dirname, 'audio/expression-engine.ts'), 'utf-8'
+  );
+  const playerSrc = readFileSync(
+    resolve(__dirname, 'audio/player.ts'), 'utf-8'
+  );
+
+  it('has a clear() method that clears both Maps', () => {
+    expect(engineSrc).toContain('clear(): void');
+    expect(engineSrc).toContain('this.trackNotes.clear()');
+    expect(engineSrc).toContain('this.trackPhrases.clear()');
+  });
+
+  it('player calls expressionEngine.clear() in scheduleComposition', () => {
+    expect(playerSrc).toContain('this.expressionEngine.clear()');
+  });
+});
+
+// ── ParticleSystem: spawn queue cap ───────────────────────────────────
+
+describe('ParticleSystem spawn queue cap', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'particles/particle-system.ts'), 'utf-8'
+  );
+
+  it('defines MAX_SPAWN_QUEUE constant', () => {
+    expect(src).toContain('const MAX_SPAWN_QUEUE');
+  });
+
+  it('caps spawnQueue in spawn() method', () => {
+    expect(src).toContain('MAX_SPAWN_QUEUE');
+    expect(src).toMatch(/spawnQueue\.length\s*>\s*MAX_SPAWN_QUEUE/);
+  });
+});
+
+// ── NoteEmitter: pending spawns cap ───────────────────────────────────
+
+describe('NoteEmitter pending spawns cap', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'particles/note-emitter.ts'), 'utf-8'
+  );
+
+  it('defines MAX_PENDING_SPAWNS constant', () => {
+    expect(src).toContain('const MAX_PENDING_SPAWNS');
+  });
+
+  it('caps pendingSpawns in emitNote()', () => {
+    // Find the emitNote method body and verify it contains the cap
+    const emitNoteMatch = src.match(/emitNote\(note: Note\)\s*\{([\s\S]*?)\n  \}/);
+    expect(emitNoteMatch).toBeTruthy();
+    expect(emitNoteMatch![1]).toContain('MAX_PENDING_SPAWNS');
+  });
+
+  it('caps pendingSpawns in emitExternalNote()', () => {
+    const emitExtMatch = src.match(/emitExternalNote\([\s\S]*?\)\s*(?::\s*void\s*)?\{([\s\S]*?)\n  \}/);
+    expect(emitExtMatch).toBeTruthy();
+    expect(emitExtMatch![1]).toContain('MAX_PENDING_SPAWNS');
+  });
+});
+
+// ── Mapper: no intermediate allocations in updateFromComposition ──────
+
+describe('Mapper hot-path allocation avoidance', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'fractal/mapper.ts'), 'utf-8'
+  );
+
+  it('does not have a getActiveNotes method', () => {
+    expect(src).not.toContain('getActiveNotes');
+  });
+
+  it('does not create intermediate pitch arrays in updateFromComposition', () => {
+    const updateMatch = src.match(/updateFromComposition[\s\S]*?\n  \}/);
+    expect(updateMatch).toBeTruthy();
+    const body = updateMatch![0];
+    // Should not use .map(n => n.pitch) or new Set(
+    expect(body).not.toMatch(/\.map\(\s*\(?n\)?\s*=>\s*n\.pitch/);
+    expect(body).not.toContain('new Set(');
+  });
+});

@@ -503,20 +503,20 @@ describe('Bug #20: Promise chains have .catch() handlers', () => {
 // ── Bug #21: particleSystem.destroy() on unload ─────────────────
 
 describe('Bug #21: particleSystem.destroy() called on unload', () => {
+  // The beforeunload handler is extracted to a named const (handleBeforeUnload).
+  // Match the named handler body instead of the inline arrow.
+  const handlerMatch = mainSrc.match(
+    /const handleBeforeUnload\s*=\s*\(\)\s*=>\s*\{([\s\S]*?)\};/
+  );
+
   it('beforeunload handler calls particleSystem.destroy()', () => {
-    const beforeUnload = mainSrc.match(
-      /beforeunload.*?\{([\s\S]*?)\}/
-    );
-    expect(beforeUnload).toBeTruthy();
-    expect(beforeUnload![1]).toContain('particleSystem.destroy()');
+    expect(handlerMatch).toBeTruthy();
+    expect(handlerMatch![1]).toContain('particleSystem.destroy()');
   });
 
   it('beforeunload handler calls analyzer.dispose()', () => {
-    const beforeUnload = mainSrc.match(
-      /beforeunload.*?\{([\s\S]*?)\}/
-    );
-    expect(beforeUnload).toBeTruthy();
-    expect(beforeUnload![1]).toContain('analyzer.dispose()');
+    expect(handlerMatch).toBeTruthy();
+    expect(handlerMatch![1]).toContain('analyzer.dispose()');
   });
 });
 

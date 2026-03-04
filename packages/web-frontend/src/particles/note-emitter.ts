@@ -24,6 +24,8 @@ const INSTRUMENT_LIST: InstrumentType[] = [
   'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
+const MAX_PENDING_SPAWNS = 4096;
+
 export class NoteEmitter {
   private pendingSpawns: SpawnCommand[] = [];
   private trackInstruments: Map<string, InstrumentType> = new Map();
@@ -67,6 +69,10 @@ export class NoteEmitter {
         ],
       });
     }
+    // Cap queue to prevent unbounded growth
+    if (this.pendingSpawns.length > MAX_PENDING_SPAWNS) {
+      this.pendingSpawns = this.pendingSpawns.slice(-MAX_PENDING_SPAWNS);
+    }
   }
 
   /** Emit a note with an explicit instrument type (for external sources like Theremin, BeatStomp) */
@@ -96,6 +102,10 @@ export class NoteEmitter {
           Math.max(0, Math.min(1, style.color[2] + (Math.random() - 0.5) * style.colorVariance)),
         ],
       });
+    }
+    // Cap queue to prevent unbounded growth
+    if (this.pendingSpawns.length > MAX_PENDING_SPAWNS) {
+      this.pendingSpawns = this.pendingSpawns.slice(-MAX_PENDING_SPAWNS);
     }
   }
 
