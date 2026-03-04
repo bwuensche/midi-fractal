@@ -25,6 +25,7 @@ import {
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { MAX_BEAT, MAX_DURATION, MAX_STRING, MAX_ARRAY } from './validation-constants.js';
+import { instrumentTypeEnum, visualModeEnum } from './shared-schemas.js';
 
 const chordSchema = z.union([
   z.string().describe('Roman numeral (I, ii, IV, V, vi, etc.)'),
@@ -35,24 +36,6 @@ const chordSchema = z.union([
       'major7', 'minor7', 'dominant7', 'sus2', 'sus4',
     ]).describe('Chord quality'),
   }),
-]);
-
-const instrumentTypeEnum = z.enum([
-  'piano', 'strings', 'bass', 'synth', 'drums',
-  'organ', 'bells', 'pluck', 'pad', 'lead',
-  'brass', 'woodwind', 'marimba', 'harp',
-  'guitar', 'sitar', 'kalimba',
-  'cello', 'flute', 'choir', 'subbass', 'wobble',
-  'timpani', 'tabla', 'vibraphone', 'clavinet',
-  'harpsichord', 'steelpan', 'noise', 'accordion',
-  'glockenspiel', 'rain', 'wind', 'ocean',
-  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
-]);
-
-const visualModeEnum = z.enum([
-  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
-  'flow-field', 'kaleidoscope', 'reaction-diffusion',
-  'constellation', 'eq-landscape',
 ]);
 
 const interpolationEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);

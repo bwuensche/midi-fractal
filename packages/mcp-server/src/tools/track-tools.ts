@@ -4,6 +4,7 @@ import type { InstrumentType, GrooveTemplate, TrackExpression } from '@midi-frac
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { MAX_STRING } from './validation-constants.js';
+import { instrumentTypeEnum } from './shared-schemas.js';
 
 export function registerTrackTools(
   server: McpServer,
@@ -15,7 +16,7 @@ export function registerTrackTools(
     'Create a new instrument track in the composition',
     {
       name: z.string().max(MAX_STRING).describe('Name for the track'),
-      instrument: z.enum(['piano', 'strings', 'bass', 'synth', 'drums', 'organ', 'bells', 'pluck', 'pad', 'lead', 'brass', 'woodwind', 'marimba', 'harp', 'guitar', 'sitar', 'kalimba', 'cello', 'flute', 'choir', 'subbass', 'wobble', 'timpani', 'tabla', 'vibraphone', 'clavinet', 'harpsichord', 'steelpan', 'noise', 'accordion', 'glockenspiel', 'rain', 'wind', 'ocean', 'musicbox', 'rhodes', 'supersaw', 'didgeridoo']).describe('Instrument type'),
+      instrument: instrumentTypeEnum.describe('Instrument type'),
     },
     async (args: { name: string; instrument: InstrumentType }) => {
       const track = state.createTrack(args.name, args.instrument);

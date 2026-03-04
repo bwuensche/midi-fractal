@@ -42,6 +42,12 @@ export function midiToNote(pitch: number): { name: string; octave: number } {
   return { name: NOTE_NAMES[pc], octave };
 }
 
+/** Convert MIDI pitch to display string like "C4", "F#3". */
+export function midiToNoteName(pitch: number): string {
+  const octave = Math.floor(pitch / 12) - 1;
+  return `${NOTE_NAMES[pitch % 12]}${octave}`;
+}
+
 // ── Validation ──────────────────────────────────────────────
 
 export function isValidMidiPitch(pitch: number): boolean {

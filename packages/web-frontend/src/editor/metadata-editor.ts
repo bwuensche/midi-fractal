@@ -1,6 +1,7 @@
 import type { Composition, ClientMessage } from '../types';
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+// Display-friendly names (uses 'Bb' instead of 'A#' for musician familiarity)
+const NOTE_NAMES_DISPLAY = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 
 export class MetadataEditor {
   private container: HTMLElement;
@@ -80,7 +81,7 @@ export class MetadataEditor {
 
     this.rootSelect = document.createElement('select');
     this.rootSelect.className = 'editor-select';
-    for (const n of NOTE_NAMES) {
+    for (const n of NOTE_NAMES_DISPLAY) {
       const opt = document.createElement('option');
       opt.value = n;
       opt.textContent = n;

@@ -1,5 +1,6 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
+import { midiToNoteName } from '@midi-fractal/shared';
 import { createInstruments, createInstrument, isDrumKit, isPluckSynth, type Instrument } from './instruments';
 import { EffectsManager, type ReverbPreset } from './effects';
 import { AutomationEngine } from './automation-engine';
@@ -7,14 +8,6 @@ import { ExpressionEngine, type ProcessedNote } from './expression-engine';
 
 export type BeatCallback = (beat: number) => void;
 export type NoteCallback = (note: Note) => void;
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-function midiToNoteName(pitch: number): string {
-  const octave = Math.floor(pitch / 12) - 1;
-  const note = NOTE_NAMES[pitch % 12];
-  return `${note}${octave}`;
-}
 
 /** Safely parse Tone.Transport position string "bars:beats:sixteenths" to a beat number */
 function parsePositionToBeat(pos: string | number, beatsPerBar: number = 4): number {

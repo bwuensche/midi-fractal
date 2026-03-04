@@ -1057,14 +1057,3 @@ export const AVATAR_PRESETS: Map<string, AvatarPreset> = new Map(
   ALL_PRESETS.map(p => [p.id, p]),
 );
 
-export function getPresetsByCategory(category: AvatarPreset['category']): AvatarPreset[] {
-  return ALL_PRESETS.filter(p => p.category === category);
-}
-
-export function getPresetsForInstrument(instrument: InstrumentType): AvatarPreset[] {
-  return ALL_PRESETS.filter(p => p.suggestedInstruments.includes(instrument));
-}
-
-export function getDefaultPresetForInstrument(instrument: InstrumentType): AvatarPreset | undefined {
-  return ALL_PRESETS.find(p => p.suggestedInstruments[0] === instrument);
-}

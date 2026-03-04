@@ -4,6 +4,7 @@ import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { AVATAR_PRESETS, VISUAL_THEMES } from '@midi-fractal/shared';
 import type { VisualizationType } from '@midi-fractal/shared';
+import { visualModeEnum } from './shared-schemas.js';
 
 export function registerVisualTools(
   server: McpServer,
@@ -180,8 +181,7 @@ export function registerVisualTools(
     'set_visualization_mode',
     'Set the visualization rendering mode. Each mode creates a distinct visual aesthetic that responds to music.',
     {
-      mode: z.enum(['julia', 'mandelbrot', 'domain-warp', 'voronoi', 'flow-field', 'kaleidoscope', 'reaction-diffusion', 'constellation', 'eq-landscape'])
-        .describe('Visualization mode'),
+      mode: visualModeEnum.describe('Visualization mode'),
     },
     async (args: { mode: string }) => {
       state.setVisualizationMode(args.mode as VisualizationType);

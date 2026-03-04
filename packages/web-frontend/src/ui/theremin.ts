@@ -1,20 +1,9 @@
 import * as Tone from 'tone';
 import type { InstrumentType, Note } from '../types';
+import { midiToNoteName } from '@midi-fractal/shared';
 import { isDrumKit, isPluckSynth, type Instrument } from '../audio/instruments';
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-function midiToNoteName(pitch: number): string {
-  const octave = Math.floor(pitch / 12) - 1;
-  const note = NOTE_NAMES[pitch % 12];
-  return `${note}${octave}`;
-}
-
-function midiToDisplayName(pitch: number): string {
-  const octave = Math.floor(pitch / 12) - 1;
-  const note = NOTE_NAMES[pitch % 12];
-  return `${note}${octave}`;
-}
+const midiToDisplayName = midiToNoteName;
 
 type NoteEmitCallback = (note: Note) => void;
 
@@ -241,8 +230,6 @@ export class Theremin {
     // spanning from octave 2 to octave 7 for a wide range
     const baseOctavePitches = this.scalePitches;
     const baseMidi = baseOctavePitches[0];
-    // Determine the base octave from the lowest pitch
-    const baseOctave = Math.floor(baseMidi / 12);
 
     // Calculate intervals relative to the first pitch
     const intervals = baseOctavePitches.map(p => p - baseMidi);

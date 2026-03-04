@@ -75,7 +75,7 @@ export class FractalRenderer {
   private canvas: HTMLCanvasElement;
   private programs: Map<string, ProgramInfo> = new Map();
   private activeMode: VisualizationType = 'julia';
-  private animationId: number | null = null;
+
   private params: FractalParams = {
     center: [0.0, 0.0],
     zoom: 0.35,
@@ -1286,20 +1286,6 @@ export class FractalRenderer {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
-  startLoop() {
-    const loop = () => {
-      this.render();
-      this.animationId = requestAnimationFrame(loop);
-    };
-    loop();
-  }
-
-  stopLoop() {
-    if (this.animationId !== null) {
-      cancelAnimationFrame(this.animationId);
-      this.animationId = null;
-    }
-  }
 
   /** Capture the current canvas frame as a PNG Blob */
   captureFrame(): Promise<Blob> {
@@ -1312,7 +1298,6 @@ export class FractalRenderer {
   }
 
   destroy() {
-    this.stopLoop();
     this.cleanupReactionDiffusion();
     this.cleanupBloom();
     this.cleanupFeedback();

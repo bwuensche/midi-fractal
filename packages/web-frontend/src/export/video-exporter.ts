@@ -17,7 +17,6 @@ import {
   renderOfflineAudio,
   preAnalyzeAudio,
   getCompositionDuration,
-  getCompositionLastBeat,
   type FrameAudioData,
 } from './offline-audio';
 import {
@@ -65,7 +64,6 @@ export class VideoExporter {
     const { width, height, fps, format, quality } = options;
     const duration = getCompositionDuration(composition);
     const totalFrames = Math.ceil(duration * fps);
-    const lastBeat = getCompositionLastBeat(composition);
     const tempo = composition.metadata.tempo;
     const beatsPerSecond = tempo / 60;
 

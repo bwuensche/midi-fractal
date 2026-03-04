@@ -24,8 +24,6 @@ import type {
   CompositionBlueprint,
   HarmonicEvent,
   ArrangementDirective,
-  EnergyPoint,
-  VisualDirective,
   Motif,
   CameraPath,
   LayerSetup,

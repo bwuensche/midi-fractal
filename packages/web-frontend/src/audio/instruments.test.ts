@@ -150,10 +150,6 @@ describe('Type guard functions (source analysis)', () => {
     expect(instrumentsSource).toContain('export function isPluckSynth');
   });
 
-  it('exports isMonoSynth guard', () => {
-    expect(instrumentsSource).toContain('export function isMonoSynth');
-  });
-
   it('isDrumKit checks for noise, membrane, and metal properties', () => {
     // Verify the duck-typing check — find the function body after export function isDrumKit
     const guardSection = instrumentsSource.match(/export function isDrumKit[\s\S]*?\n\}/)?.[0] ?? '';
@@ -167,10 +163,6 @@ describe('Type guard functions (source analysis)', () => {
     expect(guardSection).toContain('instanceof Tone.PluckSynth');
   });
 
-  it('isMonoSynth uses instanceof Tone.MonoSynth', () => {
-    const guardSection = instrumentsSource.match(/isMonoSynth[^}]+}/s)?.[0] ?? '';
-    expect(guardSection).toContain('instanceof Tone.MonoSynth');
-  });
 });
 
 // ── Factory function structure ──────────────────────────────

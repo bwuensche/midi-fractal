@@ -360,6 +360,3 @@ export function isPluckSynth(inst: Instrument): inst is Tone.PluckSynth {
   return inst instanceof Tone.PluckSynth;
 }
 
-export function isMonoSynth(inst: Instrument): inst is Tone.MonoSynth {
-  return inst instanceof Tone.MonoSynth;
-}

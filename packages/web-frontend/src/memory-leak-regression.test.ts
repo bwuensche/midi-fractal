@@ -218,17 +218,20 @@ describe('NoteEmitter pending spawns cap', () => {
     expect(src).toContain('const MAX_PENDING_SPAWNS');
   });
 
-  it('caps pendingSpawns in emitNote()', () => {
-    // Find the emitNote method body and verify it contains the cap
-    const emitNoteMatch = src.match(/emitNote\(note: Note\)\s*\{([\s\S]*?)\n  \}/);
-    expect(emitNoteMatch).toBeTruthy();
-    expect(emitNoteMatch![1]).toContain('MAX_PENDING_SPAWNS');
+  it('caps pendingSpawns in spawn helper', () => {
+    // Both emitNote and emitExternalNote delegate to spawnForInstrument
+    expect(src).toContain('spawnForInstrument');
+    // The private spawnForInstrument method contains the MAX_PENDING_SPAWNS cap
+    const spawnDefIdx = src.indexOf('private spawnForInstrument');
+    expect(spawnDefIdx).toBeGreaterThan(-1);
+    const afterSpawnDef = src.slice(spawnDefIdx);
+    expect(afterSpawnDef).toContain('MAX_PENDING_SPAWNS');
   });
 
-  it('caps pendingSpawns in emitExternalNote()', () => {
+  it('emitExternalNote delegates to spawnForInstrument', () => {
     const emitExtMatch = src.match(/emitExternalNote\([\s\S]*?\)\s*(?::\s*void\s*)?\{([\s\S]*?)\n  \}/);
     expect(emitExtMatch).toBeTruthy();
-    expect(emitExtMatch![1]).toContain('MAX_PENDING_SPAWNS');
+    expect(emitExtMatch![1]).toContain('spawnForInstrument');
   });
 });
 

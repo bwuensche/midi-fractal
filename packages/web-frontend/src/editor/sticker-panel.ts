@@ -2,9 +2,8 @@ import * as Tone from 'tone';
 import { STICKER_LIBRARY, getStickerCategories, getStickersByCategory } from '../data/sticker-library';
 import type { SoundSticker, StickerNote } from '../data/sticker-library';
 import type { ClientMessage, KeySignature } from '../types';
+import { NOTE_NAMES } from '@midi-fractal/shared';
 import { createHelpIcon } from './editor-styles';
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 function rootToMidi(root: string, octave: number): number {
   const idx = NOTE_NAMES.indexOf(root.replace('b', ''));

@@ -1,4 +1,4 @@
-import type { AgentVisuals, AgentAvatar, FractalInfluence, Composition, Note } from '../types';
+import type { AgentVisuals, AgentAvatar, Composition } from '../types';
 import type { AudioAnalysis } from '../audio/analyzer';
 
 export interface FractalInfluenceResult {

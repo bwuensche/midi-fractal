@@ -10,27 +10,13 @@ import {
   MIN_TEMPO,
 } from './tools/validation-constants.js';
 import type { ClientMessage } from '@midi-fractal/shared';
+import { instrumentTypeEnum, visualModeEnum } from './tools/shared-schemas.js';
 
 // ── Enum Schemas ─────────────────────────────────────────────
 
-const InstrumentTypeSchema = z.enum([
-  'piano', 'strings', 'bass', 'synth', 'drums',
-  'organ', 'bells', 'pluck', 'pad', 'lead',
-  'brass', 'woodwind', 'marimba', 'harp',
-  'guitar', 'sitar', 'kalimba',
-  'cello', 'flute', 'choir', 'subbass', 'wobble',
-  'timpani', 'tabla', 'vibraphone', 'clavinet',
-  'harpsichord', 'steelpan', 'noise', 'accordion',
-  'glockenspiel', 'rain', 'wind', 'ocean',
-  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
-]);
+const InstrumentTypeSchema = instrumentTypeEnum;
 
-const VisualizationModeSchema = z.enum([
-  'julia', 'mandelbrot',
-  'domain-warp', 'voronoi', 'flow-field',
-  'kaleidoscope', 'reaction-diffusion',
-  'constellation', 'eq-landscape',
-]);
+const VisualizationModeSchema = visualModeEnum;
 
 const SectionTypeSchema = z.enum([
   'intro', 'verse', 'chorus', 'bridge',

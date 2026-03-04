@@ -1,4 +1,5 @@
 import type { Note, Track, ClientMessage, Section, SectionType, Composition, Articulation } from '../types';
+import { NOTE_NAMES } from '@midi-fractal/shared';
 import { INSTRUMENT_COLORS } from './track-editor';
 
 const PITCH_MIN = 24;   // C1
@@ -9,7 +10,6 @@ const BEAT_WIDTH = 40;
 const PIANO_KEY_WIDTH = 36;
 const RULER_HEIGHT = 20;
 const VELOCITY_LANE_H = 60;
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const MAX_UNDO = 100;
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#

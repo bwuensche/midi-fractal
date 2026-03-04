@@ -163,7 +163,6 @@ export function generateRemix(composition: Composition, seed?: number): Composit
   const shiftDirection = rand() < 0.5 ? 1 : -1;
   const shiftAmount = 3 + Math.floor(rand() * 5); // 3, 4, 5, 6, or 7
   const newRootPc = ((originalRootPc + shiftDirection * shiftAmount) % 12 + 12) % 12;
-  const originalRoot = remix.metadata.key.root;
   remix.metadata.key.root = pitchClassToRootName(newRootPc);
 
   // Compute the actual semitone transposition applied to the key

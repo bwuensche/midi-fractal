@@ -5,14 +5,9 @@ import { generateCameraPath } from '@midi-fractal/shared';
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { MAX_BEAT, MAX_ARRAY } from './validation-constants.js';
+import { visualModeEnum } from './shared-schemas.js';
 
 const interpolationEnum = z.enum(['linear', 'exponential', 'step', 'smooth']);
-
-const visualModeEnum = z.enum([
-  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
-  'flow-field', 'kaleidoscope', 'reaction-diffusion',
-  'constellation', 'eq-landscape',
-]);
 
 const blendModeEnum = z.enum([
   'additive', 'multiply', 'screen', 'overlay', 'soft-light',

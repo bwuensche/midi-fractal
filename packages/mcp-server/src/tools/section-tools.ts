@@ -4,16 +4,11 @@ import type { SectionType, VisualizationType, VisualTransitionType } from '@midi
 import type { CompositionState } from '../state.js';
 import type { WebSocketBridge } from '../ws-bridge.js';
 import { MAX_BEAT, MAX_STRING } from './validation-constants.js';
+import { visualModeEnum } from './shared-schemas.js';
 
 const sectionTypeEnum = z.enum([
   'intro', 'verse', 'chorus', 'bridge',
   'outro', 'drop', 'breakdown', 'buildup', 'solo',
-]);
-
-const visualModeEnum = z.enum([
-  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
-  'flow-field', 'kaleidoscope', 'reaction-diffusion',
-  'constellation', 'eq-landscape',
 ]);
 
 const transitionTypeEnum = z.enum([

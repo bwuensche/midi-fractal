@@ -2,15 +2,6 @@
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
-// Flat equivalents for display
-export const FLAT_NOTE_NAMES: Record<string, string> = {
-  'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb',
-};
-
-export const SHARP_TO_FLAT: Record<string, string> = {
-  'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb',
-};
-
 export const FLAT_TO_SHARP: Record<string, string> = {
   'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#',
 };
@@ -19,8 +10,6 @@ export const FLAT_TO_SHARP: Record<string, string> = {
 
 export const MIDI_MIN = 0;
 export const MIDI_MAX = 127;
-export const MIDDLE_C = 60;
-
 // ── GM Drum Map (Channel 10) ────────────────────────────────
 
 export const GM_DRUMS = {
@@ -49,13 +38,32 @@ export const GM_DRUMS = {
 
 export const TEMPO_MIN = 20;
 export const TEMPO_MAX = 300;
-export const DEFAULT_TEMPO = 120;
-
-// ── Circle of Fifths (for color mapping) ────────────────────
-
-export const CIRCLE_OF_FIFTHS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const;
 
 // ── Default Composition ─────────────────────────────────────
 
 export const DEFAULT_VELOCITY = 80;
 export const DEFAULT_OCTAVE = 4;
+
+// ── Instrument Types (canonical ordered list) ────────────────
+
+import type { InstrumentType, VisualizationType } from './types.js';
+
+export const INSTRUMENT_TYPES: readonly InstrumentType[] = [
+  'piano', 'strings', 'bass', 'synth', 'drums',
+  'organ', 'bells', 'pluck', 'pad', 'lead',
+  'brass', 'woodwind', 'marimba', 'harp',
+  'guitar', 'sitar', 'kalimba',
+  'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
+] as const;
+
+// ── Visualization Modes (canonical ordered list) ─────────────
+
+export const VISUALIZATION_TYPES: readonly VisualizationType[] = [
+  'julia', 'mandelbrot', 'domain-warp', 'voronoi',
+  'flow-field', 'kaleidoscope', 'reaction-diffusion',
+  'constellation', 'eq-landscape',
+] as const;

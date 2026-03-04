@@ -91,7 +91,6 @@ export class AutomationEditor {
     ];
 
     const btnBaseStyle = 'background: rgba(196,164,65,0.08); border: 1px solid rgba(196,164,65,0.15); color: rgba(196,164,65,0.6); border-radius: 4px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-family: sans-serif;';
-    const btnHoverStyle = 'background: rgba(196,164,65,0.2); color: rgba(196,164,65,0.9);';
 
     for (const preset of presetDefs) {
       const btn = document.createElement('button');

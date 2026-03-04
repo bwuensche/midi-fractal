@@ -7,6 +7,7 @@ import type {
   KeySignature, HarmonicEvent, InstrumentType, MelodyContour, RhythmDensity,
   BassStyle, DrumGenre, TextureType, GrooveTemplate,
 } from '@midi-fractal/shared';
+import { INSTRUMENT_TYPES } from '@midi-fractal/shared';
 import type { Composition } from '../types';
 import { INSTRUMENT_METADATA } from '../data/instrument-metadata';
 import type { InstrumentMeta } from '../data/instrument-metadata';
@@ -30,17 +31,7 @@ type ExplorerMode = 'add' | 'change';
 
 // ── Constants ──────────────────────────────────────────────
 
-const ALL_INSTRUMENTS: InstrumentType[] = [
-  'piano', 'strings', 'bass', 'synth', 'drums',
-  'organ', 'bells', 'pluck', 'pad', 'lead',
-  'brass', 'woodwind', 'marimba', 'harp',
-  'guitar', 'sitar', 'kalimba',
-  'cello', 'flute', 'choir', 'subbass', 'wobble',
-  'timpani', 'tabla', 'vibraphone', 'clavinet',
-  'harpsichord', 'steelpan', 'noise', 'accordion',
-  'glockenspiel', 'rain', 'wind', 'ocean',
-  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
-];
+const ALL_INSTRUMENTS = INSTRUMENT_TYPES;
 
 type Category = InstrumentMeta['category'];
 

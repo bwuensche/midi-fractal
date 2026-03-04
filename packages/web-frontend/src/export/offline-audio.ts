@@ -5,17 +5,10 @@
  */
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
+import { midiToNoteName } from '@midi-fractal/shared';
 import { createInstruments, isDrumKit, isPluckSynth, type Instrument } from '../audio/instruments';
 import { EffectsManager } from '../audio/effects';
 import { ExpressionEngine } from '../audio/expression-engine';
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-function midiToNoteName(pitch: number): string {
-  const octave = Math.floor(pitch / 12) - 1;
-  const note = NOTE_NAMES[pitch % 12];
-  return `${note}${octave}`;
-}
 
 /** Pre-computed analysis data per frame for the offline renderer. */
 export interface FrameAudioData {
@@ -246,7 +239,6 @@ export function preAnalyzeAudio(
 
     for (let i = start + 1; i < end; i++) {
       const diff = monoData[i] - monoData[i - 1];
-      const absDiff = Math.abs(diff);
 
       if ((monoData[i] >= 0) !== (monoData[i - 1] >= 0)) {
         zeroCrossings++;
