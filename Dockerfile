@@ -13,6 +13,7 @@ COPY packages/web-frontend/package.json packages/web-frontend/
 RUN npm ci
 
 # Copy source
+COPY tsconfig.base.json ./
 COPY packages/shared/ packages/shared/
 COPY packages/mcp-server/ packages/mcp-server/
 COPY packages/api-server/ packages/api-server/
