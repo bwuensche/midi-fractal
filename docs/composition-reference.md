@@ -16,7 +16,25 @@ Reference for AI agents composing music via MCP tools. For visual system details
 | **Plucked** | `pluck`, `bells` |
 | **Nature** | `rain`, `wind`, `ocean`, `noise` |
 
-**Synth shapes**: `Tone.PolySynth` (most), `DrumKit` (drums — noise/membrane/metal with pitch routing), `Tone.PluckSynth` (pluck/harp/guitar/harpsichord), `MonoSynth` (bass/lead/cello/subbass/wobble/noise/rain/wind/ocean). Use `isDrumKit()` and `isPluckSynth()` guards. PluckSynth uses `triggerAttack` only (no release).
+**Synth shapes**: `Tone.PolySynth` (most), `DrumKit` (drums — noise/membrane/metal with pitch routing), `Tone.PluckSynth` (pluck/harp/guitar/harpsichord), `MonoSynth` (bass/lead/cello/subbass/wobble/noise/rain/wind/ocean), `Tone.Sampler` (HD sample-based instruments). Use `isDrumKit()`, `isPluckSynth()`, and `isSampler()` guards. PluckSynth uses `triggerAttack` only (no release).
+
+### HD Sample-Based Instruments
+
+Seven instruments have real audio samples that load in the background from CDN. When samples are loaded, they replace the synthesized version for dramatically better sound quality. If samples fail to load or are disabled, the synth fallback plays seamlessly.
+
+| Instrument | Sample Source | Quality Impact |
+|-----------|--------------|----------------|
+| `piano` | Salamander Grand Piano | FM synthesis → real grand piano |
+| `strings` | Casio samples | DuoSynth → real string ensemble |
+| `guitar` | Acoustic guitar | PluckSynth → real acoustic body |
+| `rhodes` | Casio samples | FM approximation → real tine strike |
+| `flute` | Berklee samples | Missing breath transients restored |
+| `cello` | Berklee samples | Sawtooth → real bow resonance |
+| `drums` | Self-hosted WAV one-shots | NoiseSynth/MembraneSynth → real kick/snare/hat |
+
+**Intentionally kept as synthesis** (electronic character): `synth`, `lead`, `pad`, `supersaw`, `wobble`, `subbass`, `bass`, `organ`, `bells`, `noise`, `rain`, `wind`, `ocean`.
+
+**Disabling samples**: Add `?samples=0` to the URL or set `midi-fractal-use-samples` to `false` in localStorage.
 
 Each instrument has a distinct effect chain and particle style. Instrument selection drives auto-theme detection.
 

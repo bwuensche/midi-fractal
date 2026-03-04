@@ -55,6 +55,7 @@ Vite-built SPA with four main subsystems:
 
 - **Types**: `shared/src/types.ts` + `web-frontend/src/types.ts` (must be kept in sync)
 - **Instruments**: `web-frontend/src/audio/instruments.ts` (38 types)
+- **Samples**: `web-frontend/src/audio/sample-manager.ts` (lazy-load HD samples) + `sample-definitions.ts` (CDN URLs)
 - **Effects**: `web-frontend/src/audio/effects.ts` (per-instrument effect chains)
 - **Player**: `web-frontend/src/audio/player.ts` (scheduling + note event callbacks)
 - **Expression**: `web-frontend/src/audio/expression-engine.ts` (groove, articulation, phrase shaping)
@@ -85,7 +86,7 @@ Vite-built SPA with four main subsystems:
 
 `piano`, `strings`, `bass`, `synth`, `drums`, `organ`, `bells`, `pluck`, `pad`, `lead`, `brass`, `woodwind`, `marimba`, `harp`, `guitar`, `sitar`, `kalimba`, `cello`, `flute`, `choir`, `subbass`, `wobble`, `timpani`, `tabla`, `vibraphone`, `clavinet`, `harpsichord`, `steelpan`, `noise`, `accordion`, `glockenspiel`, `rain`, `wind`, `ocean`, `musicbox`, `rhodes`, `supersaw`, `didgeridoo`
 
-**Three instrument shapes**: `Tone.PolySynth | DrumKit | Tone.PluckSynth`. Use `isDrumKit()` and `isPluckSynth()` guards. DrumKit = noise/membrane/metal with pitch routing. PluckSynth (pluck/harp/guitar/harpsichord) uses `triggerAttack` only.
+**Five instrument shapes**: `Tone.PolySynth | DrumKit | Tone.PluckSynth | Tone.MonoSynth | Tone.Sampler`. Use `isDrumKit()`, `isPluckSynth()`, and `isSampler()` guards. DrumKit = noise/membrane/metal with pitch routing. PluckSynth (pluck/harp/guitar/harpsichord) uses `triggerAttack` only. Sampler = HD sample-based instruments that lazy-load from CDN (piano, strings, guitar, rhodes, flute, cello, drums). SampleManager singleton manages loading/caching with synth fallback. Disable with `?samples=0`.
 
 See [docs/composition-reference.md](docs/composition-reference.md) for categorized list, MCP tool reference, and blueprint workflow.
 

@@ -199,10 +199,22 @@ Click the **music note** tab on the right edge to open the mixer. Each track sho
 | Control | Description |
 |---------|-------------|
 | Instrument icon | Color-coded instrument identifier |
-| Track name | The track's display name |
+| Track name | The track's display name (with **HD** badge when using real samples) |
 | **M** (Mute) | Silence this track |
 | **S** (Solo) | Solo this track — only soloed tracks play |
 | Volume slider | Adjust track volume (0.0–1.0) |
+
+### HD Sample Indicators
+
+When HD samples are available for an instrument (piano, strings, guitar, rhodes, flute, cello, drums), the mixer shows loading status:
+
+| State | Indicator |
+|-------|-----------|
+| **Loading** | Shimmer animation next to the instrument name |
+| **Loaded** | Gold **HD** badge next to the instrument name |
+| **All loaded** | Brief toast notification "HD samples loaded" |
+
+Samples load automatically in the background on first use. Subsequent plays use the higher-quality sampled instruments. To disable samples (e.g., for low bandwidth), add `?samples=0` to the URL.
 
 Mute and volume changes are sent to the server and persist.
 

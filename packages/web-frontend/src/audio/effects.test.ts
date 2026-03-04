@@ -234,3 +234,30 @@ describe('DEFAULT_PAN values', () => {
     expect(DEFAULT_PAN['flute']).toBeGreaterThan(0);
   });
 });
+
+// ── Sampler support in effects chain ─────────────────────────
+
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+const effectsSource = readFileSync(resolve(__dirname, 'effects.ts'), 'utf-8');
+
+describe('Sampler support in connectInstrument (source analysis)', () => {
+  it('imports isSampler from instruments', () => {
+    expect(effectsSource).toContain('isSampler');
+  });
+
+  it('handles Sampler in drums effect chain routing', () => {
+    // The drums case should have an isSampler branch for sampled drum kits
+    expect(effectsSource).toContain('isSampler(instrument)');
+    expect(effectsSource).toContain('Sampled drum kit');
+  });
+
+  it('connects sampled drums through HPF and compressor', () => {
+    // After the isSampler check, should route through drumHPF → drumComp → automationFilter
+    const samplerBranch = effectsSource.match(
+      /isSampler\(instrument\)[\s\S]*?instrument\.connect\(drumHPF\)[\s\S]*?drumHPF\.connect\(drumComp\)[\s\S]*?drumComp\.connect\(automationFilter\)/
+    );
+    expect(samplerBranch).toBeTruthy();
+  });
+});

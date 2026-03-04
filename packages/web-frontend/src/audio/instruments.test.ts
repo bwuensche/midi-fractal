@@ -137,6 +137,10 @@ describe('Instrument type union (source analysis)', () => {
   it('includes Tone.MonoSynth in the union', () => {
     expect(instrumentsSource).toMatch(/export type Instrument\s*=.*Tone\.MonoSynth/);
   });
+
+  it('includes Tone.Sampler in the union', () => {
+    expect(instrumentsSource).toMatch(/export type Instrument\s*=.*Tone\.Sampler/);
+  });
 });
 
 // ── Type guard exports ──────────────────────────────────────
@@ -163,6 +167,14 @@ describe('Type guard functions (source analysis)', () => {
     expect(guardSection).toContain('instanceof Tone.PluckSynth');
   });
 
+  it('exports isSampler guard', () => {
+    expect(instrumentsSource).toContain('export function isSampler');
+  });
+
+  it('isSampler uses instanceof Tone.Sampler', () => {
+    const guardSection = instrumentsSource.match(/isSampler[^}]+}/s)?.[0] ?? '';
+    expect(guardSection).toContain('instanceof Tone.Sampler');
+  });
 });
 
 // ── Factory function structure ──────────────────────────────
@@ -179,6 +191,17 @@ describe('createInstrument function (source analysis)', () => {
   it('createInstrument falls back to piano for unknown types', () => {
     expect(instrumentsSource).toContain('falling back to piano');
     expect(instrumentsSource).toContain('INSTRUMENT_FACTORIES.piano()');
+  });
+
+  it('createInstrument integrates SampleManager for sampled instruments', () => {
+    expect(instrumentsSource).toContain('SampleManager.instance');
+    expect(instrumentsSource).toContain('manager.isLoaded(type)');
+    expect(instrumentsSource).toContain('manager.createFreshSampler(type)');
+  });
+
+  it('createInstrument triggers background loading for sample-defined instruments', () => {
+    expect(instrumentsSource).toContain('manager.loadInBackground(type)');
+    expect(instrumentsSource).toContain('manager.hasSampleDefinition(type)');
   });
 
   it('createInstruments delegates to createInstrument', () => {

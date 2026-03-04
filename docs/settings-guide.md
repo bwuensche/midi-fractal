@@ -492,6 +492,7 @@ main.ts
 - **Try different reverb spaces** -- Cathedral reverb adds dramatic atmosphere to pad and choir tracks; Plate reverb keeps drums punchy
 - **Trust the auto-save** -- your work is continuously saved to the browser. If the tab crashes or the server disconnects, your changes are preserved
 - **OBS mode for streaming** -- append `?obs=1` to the URL or press Shift+O to hide all UI for a clean fractal overlay
+- **Disable HD samples** -- append `?samples=0` to the URL to use only synthesized instruments (useful for low bandwidth or OBS mode). You can also set `midi-fractal-use-samples` to `false` in localStorage
 - **Narrow screens** -- on phones, the controls wrap to two rows and low-priority buttons are hidden to keep essential transport controls accessible
 
 ---

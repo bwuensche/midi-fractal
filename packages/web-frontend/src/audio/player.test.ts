@@ -194,3 +194,38 @@ describe('AudioPlayer single-callback slots (structural)', () => {
     expect(destroyBody![1]).toContain('this.noteCallback = null');
   });
 });
+
+// ══════════════════════════════════════════════════════════════
+// Sample integration in player (HD instruments)
+// ══════════════════════════════════════════════════════════════
+
+describe('Sample integration in player (structural)', () => {
+  it('imports SampleManager', () => {
+    expect(playerSrc).toContain("import { SampleManager } from './sample-manager'");
+  });
+
+  it('imports isSampler guard', () => {
+    expect(playerSrc).toContain('isSampler');
+  });
+
+  it('calls preloadForComposition in scheduleComposition', () => {
+    expect(playerSrc).toContain('SampleManager.instance.preloadForComposition');
+  });
+
+  it('handles sampled drum kit before DrumKit in note scheduling', () => {
+    // Sampled drums routing must come before DrumKit routing
+    const samplerDrumPos = playerSrc.indexOf("type === 'drums' && isSampler(instrument)");
+    const drumKitPos = playerSrc.indexOf("type === 'drums' && isDrumKit(instrument)");
+    expect(samplerDrumPos).toBeGreaterThan(-1);
+    expect(drumKitPos).toBeGreaterThan(-1);
+    expect(samplerDrumPos).toBeLessThan(drumKitPos);
+  });
+
+  it('sampled drums use triggerAttackRelease with midiToNoteName', () => {
+    // The sampled drum branch should convert MIDI pitch to note name
+    const samplerSection = playerSrc.match(
+      /isSampler\(instrument\)[\s\S]*?triggerAttackRelease[\s\S]*?midiToNoteName/
+    );
+    expect(samplerSection).toBeTruthy();
+  });
+});
