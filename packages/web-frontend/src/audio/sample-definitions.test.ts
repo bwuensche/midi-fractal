@@ -8,7 +8,7 @@
  * - Tier classification (acoustic vs intentionally-electronic)
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync, statSync } from 'fs';
 import { resolve } from 'path';
 import type { InstrumentType } from '../types.js';
 
@@ -107,26 +107,23 @@ describe('Sample note mappings', () => {
 // ── Base URL validity ────────────────────────────────────────
 
 describe('Sample base URLs', () => {
-  it('piano uses Salamander samples from tonejs CDN', () => {
-    expect(source).toContain("baseUrl: 'https://tonejs.github.io/audio/salamander/'");
+  it('all instruments use local self-hosted samples', () => {
+    // Every baseUrl should be a local /samples/ path
+    const baseUrls = [...source.matchAll(/baseUrl:\s*'([^']+)'/g)].map(m => m[1]);
+    for (const url of baseUrls) {
+      expect(url).toMatch(/^\/samples\//);
+    }
   });
 
-  it('guitar uses guitar-acoustic from tonejs CDN', () => {
-    expect(source).toContain("baseUrl: 'https://tonejs.github.io/audio/guitar-acoustic/'");
-  });
+  it.each(['piano', 'strings', 'guitar', 'rhodes', 'flute', 'cello', 'drums'])(
+    '%s has a /samples/%s/ base URL',
+    (inst) => {
+      expect(source).toContain(`baseUrl: '/samples/${inst}/'`);
+    }
+  );
 
-  it('flute and cello use berklee samples from tonejs CDN', () => {
-    // Both flute and cello use berklee
-    const berkleyCount = (source.match(/audio\/berklee/g) || []).length;
-    expect(berkleyCount).toBe(2);
-  });
-
-  it('drums uses local self-hosted samples', () => {
-    expect(source).toContain("baseUrl: '/samples/drums/'");
-  });
-
-  it('all CDN URLs use HTTPS', () => {
-    const httpUrls = source.match(/http:\/\//g);
+  it('contains no external CDN URLs', () => {
+    const httpUrls = source.match(/https?:\/\//g);
     expect(httpUrls).toBeNull();
   });
 });
@@ -168,4 +165,34 @@ describe('Synthesis-only instruments', () => {
   it('documents the exclusion rationale in a comment', () => {
     expect(source).toContain('sound better as synthesis');
   });
+});
+
+// ── Sample files exist on disk ───────────────────────────────
+
+const PUBLIC_DIR = resolve(__dirname, '../../public');
+
+describe('Sample files exist on disk', () => {
+  const EXPECTED_FILES: Record<string, string[]> = {
+    piano: ['A0.mp3', 'C1.mp3', 'Ds1.mp3', 'Fs1.mp3', 'A1.mp3', 'C2.mp3', 'Ds2.mp3', 'Fs2.mp3',
+            'A2.mp3', 'C3.mp3', 'Ds3.mp3', 'Fs3.mp3', 'A3.mp3', 'C4.mp3', 'Ds4.mp3', 'Fs4.mp3',
+            'A4.mp3', 'C5.mp3', 'Ds5.mp3', 'Fs5.mp3', 'A5.mp3', 'C6.mp3', 'Ds6.mp3', 'Fs6.mp3',
+            'A6.mp3', 'C7.mp3', 'Ds7.mp3', 'Fs7.mp3', 'A7.mp3', 'C8.mp3'],
+    strings: ['G3.mp3', 'C4.mp3', 'E4.mp3', 'A4.mp3', 'C5.mp3', 'E5.mp3', 'A5.mp3', 'C6.mp3'],
+    guitar: ['E2.mp3', 'A2.mp3', 'D3.mp3', 'G3.mp3', 'B3.mp3', 'E4.mp3', 'A4.mp3', 'D5.mp3'],
+    rhodes: ['C3.mp3', 'E3.mp3', 'A3.mp3', 'C4.mp3', 'E4.mp3', 'A4.mp3', 'C5.mp3', 'D5.mp3'],
+    flute: ['C4.mp3', 'E4.mp3', 'A4.mp3', 'C5.mp3', 'E5.mp3', 'A5.mp3', 'C6.mp3', 'E6.mp3'],
+    cello: ['C2.mp3', 'E2.mp3', 'A2.mp3', 'C3.mp3', 'E3.mp3', 'A3.mp3', 'C4.mp3', 'E4.mp3'],
+    drums: ['kick.wav', 'snare.wav', 'hihat-closed.wav', 'hihat-open.wav', 'ride.wav', 'clap.wav'],
+  };
+
+  for (const [instrument, files] of Object.entries(EXPECTED_FILES)) {
+    describe(instrument, () => {
+      it.each(files)('%s exists and is non-empty', (file) => {
+        const filePath = resolve(PUBLIC_DIR, 'samples', instrument, file);
+        expect(existsSync(filePath)).toBe(true);
+        const stat = statSync(filePath);
+        expect(stat.size).toBeGreaterThan(500); // must be > 500 bytes (not a 404 HTML page)
+      });
+    });
+  }
 });

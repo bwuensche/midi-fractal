@@ -2,7 +2,7 @@ import type { InstrumentType } from '../types';
 
 /**
  * Sample definition for an instrument.
- * `baseUrl` is the CDN/local path prefix.
+ * `baseUrl` is the local path prefix (served from public/samples/).
  * `notes` maps note names to relative file paths.
  * `volume` is an optional dB offset applied to the sampler.
  */
@@ -14,14 +14,26 @@ export interface SampleDefinition {
 
 /**
  * Instruments that should use real samples when available.
- * Intentionally electronic instruments (synth, lead, pad, supersaw, wobble, subbass, bass, organ, bells, noise, rain, wind, ocean)
+ * All samples are self-hosted in public/samples/ for reliability.
+ *
+ * Sources:
+ * - Piano: Salamander Grand Piano (tonejs.github.io/audio/salamander/)
+ * - Guitar: nbrosowsky/tonejs-instruments guitar-acoustic
+ * - Strings: nbrosowsky/tonejs-instruments violin
+ * - Flute: nbrosowsky/tonejs-instruments flute
+ * - Cello: nbrosowsky/tonejs-instruments cello
+ * - Rhodes: nbrosowsky/tonejs-instruments harmonium
+ * - Drums: Synthesized WAV one-shots
+ *
+ * Intentionally electronic instruments (synth, lead, pad, supersaw, wobble,
+ * subbass, bass, organ, bells, noise, rain, wind, ocean)
  * are NOT included — they sound better as synthesis.
  */
 export const SAMPLE_DEFINITIONS: Partial<Record<InstrumentType, SampleDefinition>> = {
   // ── Tier 1: Biggest quality gap ──────────────────────────────
 
   piano: {
-    baseUrl: 'https://tonejs.github.io/audio/salamander/',
+    baseUrl: '/samples/piano/',
     notes: {
       'A0': 'A0.mp3',
       'C1': 'C1.mp3',
@@ -58,22 +70,22 @@ export const SAMPLE_DEFINITIONS: Partial<Record<InstrumentType, SampleDefinition
   },
 
   strings: {
-    baseUrl: 'https://tonejs.github.io/audio/casio/',
+    baseUrl: '/samples/strings/',
     notes: {
-      'C3': '1.mp3',
-      'D#3': '2.mp3',
-      'F#3': '3.mp3',
-      'A3': '4.mp3',
-      'C4': '5.mp3',
-      'D#4': '6.mp3',
-      'F#4': '7.mp3',
-      'A4': '8.mp3',
+      'G3': 'G3.mp3',
+      'C4': 'C4.mp3',
+      'E4': 'E4.mp3',
+      'A4': 'A4.mp3',
+      'C5': 'C5.mp3',
+      'E5': 'E5.mp3',
+      'A5': 'A5.mp3',
+      'C6': 'C6.mp3',
     },
     volume: -6,
   },
 
   guitar: {
-    baseUrl: 'https://tonejs.github.io/audio/guitar-acoustic/',
+    baseUrl: '/samples/guitar/',
     notes: {
       'E2': 'E2.mp3',
       'A2': 'A2.mp3',
@@ -90,46 +102,46 @@ export const SAMPLE_DEFINITIONS: Partial<Record<InstrumentType, SampleDefinition
   // ── Tier 2: High impact ──────────────────────────────────────
 
   rhodes: {
-    baseUrl: 'https://tonejs.github.io/audio/casio/',
+    baseUrl: '/samples/rhodes/',
     notes: {
-      'C3': '1.mp3',
-      'D#3': '2.mp3',
-      'F#3': '3.mp3',
-      'A3': '4.mp3',
-      'C4': '5.mp3',
-      'D#4': '6.mp3',
-      'F#4': '7.mp3',
-      'A4': '8.mp3',
+      'C3': 'C3.mp3',
+      'E3': 'E3.mp3',
+      'A3': 'A3.mp3',
+      'C4': 'C4.mp3',
+      'E4': 'E4.mp3',
+      'A4': 'A4.mp3',
+      'C5': 'C5.mp3',
+      'D5': 'D5.mp3',
     },
     volume: -6,
   },
 
   flute: {
-    baseUrl: 'https://tonejs.github.io/audio/berklee/',
+    baseUrl: '/samples/flute/',
     notes: {
-      'C4': 'flute-C4.mp3',
-      'D4': 'flute-D4.mp3',
-      'E4': 'flute-E4.mp3',
-      'F4': 'flute-F4.mp3',
-      'G4': 'flute-G4.mp3',
-      'A4': 'flute-A4.mp3',
-      'B4': 'flute-B4.mp3',
-      'C5': 'flute-C5.mp3',
+      'C4': 'C4.mp3',
+      'E4': 'E4.mp3',
+      'A4': 'A4.mp3',
+      'C5': 'C5.mp3',
+      'E5': 'E5.mp3',
+      'A5': 'A5.mp3',
+      'C6': 'C6.mp3',
+      'E6': 'E6.mp3',
     },
     volume: -6,
   },
 
   cello: {
-    baseUrl: 'https://tonejs.github.io/audio/berklee/',
+    baseUrl: '/samples/cello/',
     notes: {
-      'C2': 'cello-C2.mp3',
-      'E2': 'cello-E2.mp3',
-      'G#2': 'cello-Gs2.mp3',
-      'C3': 'cello-C3.mp3',
-      'E3': 'cello-E3.mp3',
-      'G#3': 'cello-Gs3.mp3',
-      'C4': 'cello-C4.mp3',
-      'E4': 'cello-E4.mp3',
+      'C2': 'C2.mp3',
+      'E2': 'E2.mp3',
+      'A2': 'A2.mp3',
+      'C3': 'C3.mp3',
+      'E3': 'E3.mp3',
+      'A3': 'A3.mp3',
+      'C4': 'C4.mp3',
+      'E4': 'E4.mp3',
     },
     volume: -6,
   },
