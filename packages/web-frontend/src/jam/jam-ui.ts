@@ -12,7 +12,10 @@ export class JamUI {
   private chatMessagesEl: HTMLDivElement | null = null;
   private chatInputEl: HTMLInputElement | null = null;
   private sessionIdDisplayEl: HTMLSpanElement | null = null;
+  private sessionIdCopyBtn: HTMLButtonElement | null = null;
+  private playbackIndicatorEl: HTMLDivElement | null = null;
   private leaveBtn: HTMLButtonElement | null = null;
+  private closeBtn: HTMLButtonElement | null = null;
 
   private isVisible = false;
 
@@ -22,6 +25,16 @@ export class JamUI {
     if (id) {
       navigator.clipboard.writeText(id).then(() => {
         toast.show('Copied to clipboard', 'success');
+        if (this.sessionIdCopyBtn) {
+          this.sessionIdCopyBtn.textContent = 'Copied!';
+          this.sessionIdCopyBtn.classList.add('jam-code-copy-btn--copied');
+          setTimeout(() => {
+            if (this.sessionIdCopyBtn) {
+              this.sessionIdCopyBtn.textContent = 'Copy';
+              this.sessionIdCopyBtn.classList.remove('jam-code-copy-btn--copied');
+            }
+          }, 2000);
+        }
       }).catch(() => {});
       this.sessionIdDisplayEl!.classList.add('jam-panel-session-id--copied');
       setTimeout(() => {
@@ -47,8 +60,22 @@ export class JamUI {
     }
   };
   private boundLeaveClick = () => {
-    this.session.leaveSession();
-    this.hide();
+    // Delayed leave with undo option
+    let cancelled = false;
+    const leaveTimeout = setTimeout(() => {
+      if (!cancelled) {
+        this.session.leaveSession();
+        this.hide();
+      }
+    }, 3000);
+    toast.show('Leaving session...', 'info', {
+      label: 'Undo',
+      onClick: () => {
+        cancelled = true;
+        clearTimeout(leaveTimeout);
+        toast.show('Leave cancelled', 'success');
+      },
+    });
   };
 
   constructor(container: HTMLElement, session: JamSession) {
@@ -61,11 +88,24 @@ export class JamUI {
     this.session.onStateChange((state) => this.handleStateChange(state));
     this.session.onChat((msg) => this.addChatMessage(msg));
     this.session.onError((msg) => this.showError(msg));
+
+    // Update playback indicator on transport events
+    this.session.onTransport((command) => {
+      if (this.playbackIndicatorEl) {
+        if (command === 'play') {
+          this.playbackIndicatorEl.textContent = 'Playing';
+          this.playbackIndicatorEl.classList.add('jam-playback--active');
+        } else {
+          this.playbackIndicatorEl.textContent = command === 'stop' ? 'Stopped' : 'Paused';
+          this.playbackIndicatorEl.classList.remove('jam-playback--active');
+        }
+      }
+    });
   }
 
   // ── Join Modal ──────────────────────────────────────────────
 
-  showJoinModal(): Promise<{ action: 'create' | 'join'; name: string; sessionId?: string } | null> {
+  showJoinModal(prefilledSessionId?: string): Promise<{ action: 'create' | 'join'; name: string; sessionId?: string } | null> {
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.className = 'jam-modal-overlay';
@@ -207,8 +247,19 @@ export class JamUI {
       overlay.appendChild(modal);
       this.container.appendChild(overlay);
 
-      // Focus the name input
-      setTimeout(() => startNameInput.focus(), 100);
+      // Auto-switch to Join tab if prefilled session ID
+      if (prefilledSessionId) {
+        activeTab = 'join';
+        joinTab.classList.add('jam-modal-tab--active');
+        startTab.classList.remove('jam-modal-tab--active');
+        content.innerHTML = '';
+        content.appendChild(joinForm);
+        sessionIdInput.value = prefilledSessionId.toUpperCase();
+        setTimeout(() => joinNameInput.focus(), 100);
+      } else {
+        // Focus the name input
+        setTimeout(() => startNameInput.focus(), 100);
+      }
     });
   }
 
@@ -285,7 +336,7 @@ export class JamUI {
     this.panelEl = document.createElement('div');
     this.panelEl.id = 'jam-panel';
 
-    // Header
+    // Header with close button
     const header = document.createElement('div');
     header.className = 'jam-panel-header';
 
@@ -293,14 +344,40 @@ export class JamUI {
     title.className = 'jam-panel-title';
     title.textContent = 'Jam Session';
 
-    this.sessionIdDisplayEl = document.createElement('span');
-    this.sessionIdDisplayEl.className = 'jam-panel-session-id';
-    this.sessionIdDisplayEl.title = 'Click to copy session code';
-    this.sessionIdDisplayEl.addEventListener('click', this.boundSessionIdClick);
+    this.closeBtn = document.createElement('button');
+    this.closeBtn.className = 'jam-panel-close';
+    this.closeBtn.innerHTML = '&times;';
+    this.closeBtn.title = 'Close panel';
+    this.closeBtn.addEventListener('click', () => this.hide());
 
     header.appendChild(title);
-    header.appendChild(this.sessionIdDisplayEl);
+    header.appendChild(this.closeBtn);
     this.panelEl.appendChild(header);
+
+    // Session code card (prominent, monospace, with dedicated copy button)
+    const codeCard = document.createElement('div');
+    codeCard.className = 'jam-code-card';
+
+    const codeLabel = document.createElement('div');
+    codeLabel.className = 'jam-code-label';
+    codeLabel.textContent = 'Session Code';
+    codeCard.appendChild(codeLabel);
+
+    const codeRow = document.createElement('div');
+    codeRow.className = 'jam-code-row';
+
+    this.sessionIdDisplayEl = document.createElement('span');
+    this.sessionIdDisplayEl.className = 'jam-panel-session-id';
+    codeRow.appendChild(this.sessionIdDisplayEl);
+
+    this.sessionIdCopyBtn = document.createElement('button');
+    this.sessionIdCopyBtn.className = 'jam-code-copy-btn';
+    this.sessionIdCopyBtn.textContent = 'Copy';
+    this.sessionIdCopyBtn.addEventListener('click', this.boundSessionIdClick);
+    codeRow.appendChild(this.sessionIdCopyBtn);
+
+    codeCard.appendChild(codeRow);
+    this.panelEl.appendChild(codeCard);
 
     // Invite link button
     const inviteBtn = document.createElement('button');
@@ -319,6 +396,12 @@ export class JamUI {
       });
     });
     this.panelEl.appendChild(inviteBtn);
+
+    // Playback sync indicator
+    this.playbackIndicatorEl = document.createElement('div');
+    this.playbackIndicatorEl.className = 'jam-playback-indicator';
+    this.playbackIndicatorEl.textContent = 'Paused';
+    this.panelEl.appendChild(this.playbackIndicatorEl);
 
     // Participants section
     const participantsHeader = document.createElement('div');
@@ -401,7 +484,6 @@ export class JamUI {
     this.participantsListEl.innerHTML = '';
 
     const myId = this.session.getParticipantId();
-    const isHost = this.session.getIsHost();
 
     for (const p of participants) {
       const row = document.createElement('div');
@@ -422,8 +504,9 @@ export class JamUI {
       row.appendChild(dot);
       row.appendChild(name);
 
-      // Show host badge
-      if (isHost && p.id === myId) {
+      // Show host badge — first participant is always the host
+      const isFirstParticipant = participants.indexOf(p) === 0;
+      if (isFirstParticipant) {
         const badge = document.createElement('span');
         badge.className = 'jam-participant-badge';
         badge.textContent = 'HOST';
@@ -478,6 +561,35 @@ export class JamUI {
     }
     this.isVisible = true;
     this.panelEl!.classList.add('jam-panel--open');
+
+    // Show connecting overlay until session is established
+    if (!this.session.isInSession()) {
+      this.showConnecting();
+    }
+  }
+
+  private showConnecting(): void {
+    if (!this.panelEl) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'jam-connecting-overlay';
+    overlay.id = 'jam-connecting';
+    const spinner = document.createElement('div');
+    spinner.className = 'jam-connecting-spinner';
+    overlay.appendChild(spinner);
+    const text = document.createElement('div');
+    text.className = 'jam-connecting-text';
+    text.textContent = 'Connecting...';
+    overlay.appendChild(text);
+    this.panelEl.appendChild(overlay);
+
+    // Remove overlay when session is established
+    const removeOnState = (s: any) => {
+      if (s.sessionId) {
+        const el = document.getElementById('jam-connecting');
+        if (el) el.remove();
+      }
+    };
+    this.session.onStateChange(removeOnState);
   }
 
   hide(): void {
@@ -515,10 +627,13 @@ export class JamUI {
       this.panelEl = null;
     }
     this.sessionIdDisplayEl = null;
+    this.sessionIdCopyBtn = null;
+    this.playbackIndicatorEl = null;
     this.chatInputEl = null;
     this.chatMessagesEl = null;
     this.participantsListEl = null;
     this.leaveBtn = null;
+    this.closeBtn = null;
     // Remove styles
     const style = document.getElementById('jam-styles');
     if (style) style.remove();
@@ -747,28 +862,6 @@ export class JamUI {
         color: rgba(212, 178, 78, 0.8);
       }
 
-      .jam-panel-session-id {
-        font-family: monospace;
-        font-size: 0.85rem;
-        letter-spacing: 0.15em;
-        color: rgba(212, 178, 78, 0.95);
-        background: rgba(212, 178, 78, 0.1);
-        padding: 4px 10px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: background 0.2s, color 0.2s;
-        user-select: all;
-      }
-
-      .jam-panel-session-id:hover {
-        background: rgba(212, 178, 78, 0.18);
-      }
-
-      .jam-panel-session-id--copied {
-        background: rgba(100, 200, 100, 0.15) !important;
-        color: rgba(100, 200, 100, 0.9) !important;
-      }
-
       /* ── Invite Button ───────────────────────────── */
 
       .jam-invite-btn {
@@ -986,6 +1079,176 @@ export class JamUI {
       }
       .jam-chat-messages::-webkit-scrollbar-thumb:hover {
         background: rgba(212, 178, 78, 0.45);
+      }
+
+      /* ── Close Button ─────────────────────────── */
+
+      .jam-panel-close {
+        width: 28px;
+        height: 28px;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        flex-shrink: 0;
+      }
+
+      .jam-panel-close:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(255, 255, 255, 0.85);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      /* ── Session Code Card ────────────────────── */
+
+      .jam-code-card {
+        margin: 10px 16px 4px;
+        padding: 12px 14px;
+        background: rgba(212, 178, 78, 0.04);
+        border: 1px solid rgba(212, 178, 78, 0.12);
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+
+      .jam-code-label {
+        font-size: 0.6rem;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: rgba(212, 178, 78, 0.5);
+        margin-bottom: 6px;
+      }
+
+      .jam-code-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .jam-panel-session-id {
+        font-family: monospace;
+        font-size: 1.3rem;
+        letter-spacing: 0.25em;
+        color: rgba(212, 178, 78, 0.95);
+        flex: 1;
+        user-select: all;
+        transition: color 0.2s;
+      }
+
+      .jam-panel-session-id--copied {
+        color: rgba(100, 200, 100, 0.9) !important;
+      }
+
+      .jam-code-copy-btn {
+        padding: 4px 12px;
+        background: rgba(212, 178, 78, 0.1);
+        border: 1px solid rgba(212, 178, 78, 0.25);
+        border-radius: 6px;
+        color: rgba(212, 178, 78, 0.8);
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+      }
+
+      .jam-code-copy-btn:hover {
+        background: rgba(212, 178, 78, 0.18);
+        border-color: rgba(212, 178, 78, 0.4);
+      }
+
+      .jam-code-copy-btn--copied {
+        background: rgba(100, 200, 100, 0.12) !important;
+        border-color: rgba(100, 200, 100, 0.3) !important;
+        color: rgba(100, 200, 100, 0.9) !important;
+      }
+
+      /* ── Playback Indicator ───────────────────── */
+
+      .jam-playback-indicator {
+        margin: 4px 16px;
+        padding: 6px 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.35);
+        text-align: center;
+        transition: all 0.3s;
+        flex-shrink: 0;
+      }
+
+      .jam-playback-indicator.jam-playback--active {
+        color: rgba(100, 200, 100, 0.85);
+        border-color: rgba(100, 200, 100, 0.15);
+        background: rgba(100, 200, 100, 0.04);
+      }
+
+      /* ── Loading / Connecting State ───────────── */
+
+      .jam-connecting-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(5, 8, 16, 0.85);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        z-index: 20;
+      }
+
+      .jam-connecting-spinner {
+        width: 24px;
+        height: 24px;
+        border: 2px solid rgba(212, 178, 78, 0.2);
+        border-top-color: rgba(212, 178, 78, 0.8);
+        border-radius: 50%;
+        animation: jam-spin 0.8s linear infinite;
+      }
+
+      @keyframes jam-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .jam-connecting-text {
+        font-size: 0.78rem;
+        color: rgba(212, 178, 78, 0.6);
+        letter-spacing: 0.08em;
+      }
+
+      /* ── Responsive: Mobile Overlay ───────────── */
+
+      @media (max-width: 600px) {
+        #jam-panel {
+          width: 100% !important;
+          border-left: none;
+          border-radius: 0;
+        }
+
+        .jam-modal {
+          width: 100%;
+          max-width: 100vw;
+          border-radius: 12px 12px 0 0;
+          margin: auto 0 0;
+        }
+
+        .jam-modal-overlay {
+          align-items: flex-end;
+        }
       }
     `;
     document.head.appendChild(style);

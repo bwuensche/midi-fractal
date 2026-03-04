@@ -175,6 +175,12 @@ export class StateManager {
     return this.composition;
   }
 
+  /** Replace the current composition and notify all listeners (used by jam session) */
+  setComposition(comp: Composition): void {
+    this.composition = comp;
+    this.safeForEach(this.stateListeners, comp);
+  }
+
   isConnected(): boolean {
     return this.ws?.readyState === WebSocket.OPEN;
   }

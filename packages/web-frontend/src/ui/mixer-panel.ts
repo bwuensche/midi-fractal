@@ -60,6 +60,7 @@ export class MixerPanel {
   private soundDesigner: SoundDesigner | null = null;
   private expandedTrackId: string | null = null;
   private effectsManager: EffectsManager | null = null;
+  private jamSession: { isTrackLockedByMe(trackId: string): boolean; getTrackLockerName(trackId: string): string | null; getTrackLockerColor(trackId: string): string | null; getParticipantId(): string | null } | null = null;
 
   constructor() {
     this.injectStyles();
@@ -204,7 +205,23 @@ export class MixerPanel {
         gap: 8px;
         padding: 10px 16px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-        transition: background 0.2s;
+        transition: background 0.2s, border-left 0.2s;
+      }
+      .mixer-track.mixer-track--locked {
+        border-left: 3px solid var(--mixer-lock-color, rgba(100, 100, 100, 0.5));
+        padding-left: 13px;
+      }
+      .mixer-track-lock-info {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.6rem;
+        color: rgba(255, 255, 255, 0.4);
+        letter-spacing: 0.05em;
+      }
+      .mixer-track-lock-icon {
+        font-size: 10px;
+        opacity: 0.6;
       }
       .mixer-track:hover {
         background: rgba(255, 255, 255, 0.02);
@@ -380,6 +397,17 @@ export class MixerPanel {
       row.className = 'mixer-track';
       row.dataset.trackId = track.id;
 
+      // Track lock visualization
+      const lockerName = this.jamSession?.getTrackLockerName(track.id) ?? null;
+      const lockerColor = this.jamSession?.getTrackLockerColor(track.id) ?? null;
+      const lockedByMe = this.jamSession?.isTrackLockedByMe(track.id) ?? false;
+      const lockedByOther = lockerName !== null && !lockedByMe;
+
+      if (lockerName) {
+        row.classList.add('mixer-track--locked');
+        row.style.setProperty('--mixer-lock-color', lockerColor || 'rgba(100,100,100,0.5)');
+      }
+
       // Icon
       const icon = document.createElement('div');
       icon.className = 'mixer-track-icon';
@@ -397,6 +425,20 @@ export class MixerPanel {
       inst.className = 'mixer-track-instrument';
       inst.textContent = track.instrument;
       info.appendChild(inst);
+
+      // Show lock info below instrument name
+      if (lockerName) {
+        const lockInfo = document.createElement('div');
+        lockInfo.className = 'mixer-track-lock-info';
+        const lockIcon = document.createElement('span');
+        lockIcon.className = 'mixer-track-lock-icon';
+        lockIcon.textContent = '\u{1F512}';
+        lockInfo.appendChild(lockIcon);
+        const lockLabel = document.createElement('span');
+        lockLabel.textContent = lockedByMe ? 'Locked by you' : `Locked by ${lockerName}`;
+        lockInfo.appendChild(lockLabel);
+        info.appendChild(lockInfo);
+      }
       row.appendChild(info);
 
       // Controls
@@ -409,6 +451,10 @@ export class MixerPanel {
       muteBtn.textContent = 'M';
       muteBtn.title = track.muted ? 'Unmute' : 'Mute';
       muteBtn.setAttribute('aria-label', `${track.muted ? 'Unmute' : 'Mute'} ${track.name}`);
+      if (lockedByOther) {
+        muteBtn.disabled = true;
+        muteBtn.title = `Locked by ${lockerName}`;
+      }
       muteBtn.addEventListener('click', () => {
         const newMuted = !track.muted;
         this.muteCallback?.(track.id, newMuted);
@@ -439,6 +485,10 @@ export class MixerPanel {
       vol.value = String(track.volume);
       vol.title = `Volume: ${Math.round(track.volume * 100)}%`;
       vol.setAttribute('aria-label', `Volume for ${track.name}`);
+      if (lockedByOther) {
+        vol.disabled = true;
+        vol.title = `Locked by ${lockerName}`;
+      }
       vol.addEventListener('input', () => {
         const newVol = parseFloat(vol.value);
         vol.title = `Volume: ${Math.round(newVol * 100)}%`;
@@ -514,5 +564,10 @@ export class MixerPanel {
 
   onGrooveChange(cb: GrooveCallback) {
     this.grooveCallback = cb;
+  }
+
+  /** Set the active jam session for track lock visualization */
+  setJamSession(session: MixerPanel['jamSession']): void {
+    this.jamSession = session;
   }
 }

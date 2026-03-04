@@ -6,6 +6,7 @@ export interface QueryParams {
   obs: boolean;
   bg: string | null;
   composition: string | null;
+  jam: string | null;
 }
 
 export class Router {
@@ -38,6 +39,7 @@ export class Router {
       obs: params.has('obs') || params.has('stream') || params.has('clean'),
       bg: params.get('bg'),
       composition: params.get('c'),
+      jam: params.get('jam'),
     };
   }
 

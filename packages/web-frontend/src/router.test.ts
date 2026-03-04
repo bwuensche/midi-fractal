@@ -176,13 +176,14 @@ describe('hash to route mapping', () => {
 // ── QueryParams Interface ────────────────────────────────────
 
 describe('QueryParams interface', () => {
-  it('has obs, bg, and composition fields', () => {
+  it('has obs, bg, composition, and jam fields', () => {
     setupWindowMock('', '');
     const router = new Router();
     const params = router.getQueryParams();
     expect(params).toHaveProperty('obs');
     expect(params).toHaveProperty('bg');
     expect(params).toHaveProperty('composition');
+    expect(params).toHaveProperty('jam');
   });
 
   it('obs is boolean', () => {
@@ -215,6 +216,18 @@ describe('QueryParams interface', () => {
     expect(router.getQueryParams().composition).toBe('my-song-id');
   });
 
+  it('jam defaults to null when not present', () => {
+    setupWindowMock('', '');
+    const router = new Router();
+    expect(router.getQueryParams().jam).toBeNull();
+  });
+
+  it('parses jam session code from ?jam=ABC123', () => {
+    setupWindowMock('', '?jam=ABC123');
+    const router = new Router();
+    expect(router.getQueryParams().jam).toBe('ABC123');
+  });
+
   it('parses multiple query params together', () => {
     setupWindowMock('#/gallery', '?obs=1&bg=black&c=song-123');
     const router = new Router();
@@ -222,6 +235,14 @@ describe('QueryParams interface', () => {
     expect(params.obs).toBe(true);
     expect(params.bg).toBe('black');
     expect(params.composition).toBe('song-123');
+  });
+
+  it('parses jam alongside other params', () => {
+    setupWindowMock('', '?jam=XYZ789&bg=green');
+    const router = new Router();
+    const params = router.getQueryParams();
+    expect(params.jam).toBe('XYZ789');
+    expect(params.bg).toBe('green');
   });
 });
 
@@ -346,6 +367,7 @@ describe('Router.parseQueryParams (static)', () => {
     expect(params).toHaveProperty('obs');
     expect(params).toHaveProperty('bg');
     expect(params).toHaveProperty('composition');
+    expect(params).toHaveProperty('jam');
   });
 
   it('obs is false when no relevant params', () => {

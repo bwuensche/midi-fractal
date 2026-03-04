@@ -175,6 +175,113 @@ export function wireControls(ctx: AppContext): () => void {
   };
   document.addEventListener('keyup', handleKeyup);
 
+  // ── Jam Session launcher (used by button + auto-join from URL) ──
+  let activeControls: ReturnType<typeof createControls> | null = null;
+  async function launchJamSession(prefilledSessionId?: string) {
+    try {
+      const { JamSession } = await import('../jam/jam-session');
+      const { JamUI } = await import('../jam/jam-ui');
+      const session = new JamSession();
+      session.connect('http://localhost:3001');
+      const jamContainer = document.createElement('div');
+      document.body.appendChild(jamContainer);
+      const jamUi = new JamUI(jamContainer, session);
+      const result = await jamUi.showJoinModal(prefilledSessionId);
+      if (!result) { jamContainer.remove(); session.disconnect(); return; }
+      if (result.action === 'create') {
+        const comp = state.getComposition();
+        if (comp) session.createSession(result.name, comp);
+      } else if (result.sessionId) {
+        session.joinSession(result.sessionId, result.name);
+      }
+      jamUi.buildPanel();
+      jamUi.show();
+
+      // Wire composition sync: when joiner receives full composition
+      session.onComposition((comp) => {
+        state.setComposition(comp);
+        mapper.updateFromComposition(comp);
+        if (comp.sections) mapper.updateSections(comp.sections);
+        try { player.scheduleComposition(comp); } catch (e) {
+          console.warn('[control-wiring] Scheduling error on jam sync:', e);
+        }
+        agentLayer.updateComposition(comp);
+        sanskritLayer.updateComposition(comp);
+        mixerPanel.updateComposition(comp);
+        noteEmitter.updateTracks(comp.tracks);
+        nowPlaying.setComposition(comp);
+        ctx.renderIdleFrame();
+      });
+
+      // Wire track edits: merge remote changes into composition
+      session.onTrackEdit((trackId, changes, _participantId) => {
+        const comp = state.getComposition();
+        if (!comp) return;
+        const track = comp.tracks.find(t => t.id === trackId);
+        if (!track) return;
+        const allowed = ['notes', 'volume', 'muted', 'name', 'instrument', 'expression'] as const;
+        for (const key of allowed) {
+          if (key in changes) {
+            (track as any)[key] = changes[key];
+          }
+        }
+        state.setComposition(comp);
+        mapper.updateFromComposition(comp);
+        try { player.scheduleComposition(comp); } catch (e) {
+          console.warn('[control-wiring] Scheduling error on track edit:', e);
+        }
+        mixerPanel.updateComposition(comp);
+        noteEmitter.updateTracks(comp.tracks);
+        ctx.renderIdleFrame();
+      });
+
+      // Wire transport sync
+      session.onTransport((command) => {
+        if (command === 'play') {
+          player.play(); playback.playing = true; ctx.startRenderLoop(); activeControls?.updatePlayButton(true);
+        } else if (command === 'pause') {
+          player.pause(); playback.playing = false; ctx.stopRenderLoop(); activeControls?.updatePlayButton(false);
+        } else if (command === 'stop') {
+          player.stop(); playback.playing = false; ctx.stopRenderLoop(); activeControls?.updatePlayButton(false);
+          ctx.resetVisuals(); ctx.renderIdleFrame();
+        }
+      });
+
+      // Wire state changes to update mixer lock visualization
+      session.onStateChange(() => {
+        mixerPanel.setJamSession(session);
+        const comp = state.getComposition();
+        if (comp) mixerPanel.updateComposition(comp);
+      });
+
+      // Store session reference for badge updates
+      activeControls?.setJamSession(session);
+
+      // Reconnection feedback
+      let wasDisconnected = false;
+      const checkConnection = setInterval(() => {
+        if (!session.isInSession() && !session.isConnected() && !wasDisconnected) {
+          wasDisconnected = true;
+          toast.show('Connection lost, reconnecting...', 'error');
+        } else if (session.isConnected() && wasDisconnected) {
+          wasDisconnected = false;
+          toast.show('Reconnected to jam session', 'success');
+        }
+      }, 2000);
+
+      // Clean up interval when session ends
+      session.onStateChange((s) => {
+        if (!s.sessionId) {
+          clearInterval(checkConnection);
+          activeControls?.setJamSession(null);
+        }
+      });
+    } catch (err) {
+      console.error('[controls] Jam session failed:', err);
+      toast.show('Failed to start jam session. Is the API server running?', 'error');
+    }
+  }
+
   // Build controls bar
   const controlsEl = document.getElementById('controls')!;
   const controls = createControls(controlsEl, {
@@ -256,41 +363,7 @@ export function wireControls(ctx: AppContext): () => void {
         toast.show('Failed to publish. Is the API server running?', 'error');
       }
     },
-    async onJamSession() {
-      try {
-        const { JamSession } = await import('../jam/jam-session');
-        const { JamUI } = await import('../jam/jam-ui');
-        const session = new JamSession();
-        session.connect('http://localhost:3001');
-        const jamContainer = document.createElement('div');
-        document.body.appendChild(jamContainer);
-        const jamUi = new JamUI(jamContainer, session);
-        const result = await jamUi.showJoinModal();
-        if (!result) { jamContainer.remove(); session.disconnect(); return; }
-        if (result.action === 'create') {
-          const comp = state.getComposition();
-          if (comp) session.createSession(result.name, comp);
-        } else if (result.sessionId) {
-          session.joinSession(result.sessionId, result.name);
-        }
-        jamUi.buildPanel();
-        jamUi.show();
-        session.onTrackEdit(() => { ctx.renderIdleFrame(); });
-        session.onTransport((command) => {
-          if (command === 'play') {
-            player.play(); playback.playing = true; ctx.startRenderLoop(); controls.updatePlayButton(true);
-          } else if (command === 'pause') {
-            player.pause(); playback.playing = false; ctx.stopRenderLoop(); controls.updatePlayButton(false);
-          } else if (command === 'stop') {
-            player.stop(); playback.playing = false; ctx.stopRenderLoop(); controls.updatePlayButton(false);
-            ctx.resetVisuals(); ctx.renderIdleFrame();
-          }
-        });
-      } catch (err) {
-        console.error('[controls] Jam session failed:', err);
-        toast.show('Failed to start jam session. Is the API server running?', 'error');
-      }
-    },
+    onJamSession() { launchJamSession(); },
     onShare() {
       const comp = state.getComposition();
       if (!comp) return;
@@ -452,6 +525,7 @@ export function wireControls(ctx: AppContext): () => void {
 
   // Store controls reference on context
   ctx.controls = controls;
+  activeControls = controls;
 
   // Insert interactive mode toggles into the 'interactive' group
   const interactiveGroup = controls.getGroup?.('interactive');
@@ -465,6 +539,12 @@ export function wireControls(ctx: AppContext): () => void {
   if (recordingGroup) {
     recordingGroup.appendChild(momentCapture.getToggleButton());
     recordingGroup.appendChild(momentCapture.getSaveButton());
+  }
+
+  // Auto-join jam session from URL param (?jam=SESSION_ID)
+  const jamParam = router.getQueryParams().jam;
+  if (jamParam) {
+    setTimeout(() => launchJamSession(jamParam), 500);
   }
 
   // Touch gestures for mobile

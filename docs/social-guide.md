@@ -159,7 +159,7 @@ Collaborate with up to 4 musicians in real-time on the same composition.
 
 ### Starting a Jam
 
-1. Click the **Jam** button in the viewer controls bar
+1. Click the **Jam** button in the viewer controls bar (a blue badge shows the participant count when in an active session)
 2. A modal appears with two tabs: **Start a Jam** and **Join a Jam**
 3. To start:
    - Enter your name
@@ -170,6 +170,10 @@ Collaborate with up to 4 musicians in real-time on the same composition.
    - Enter the session code shared by the host
    - Click **Join Session**
 
+### Joining via Invite Link
+
+Share an invite link with collaborators: `https://yoursite.com/?jam=ABC123`. When someone opens this URL, the join modal opens automatically with the session code pre-filled -- they just need to enter their name and click Join.
+
 ### Session Panel
 
 Once in a session, a sidebar panel slides in from the right side of the screen.
@@ -178,10 +182,14 @@ Once in a session, a sidebar panel slides in from the right side of the screen.
 
 | Section | Description |
 |---------|-------------|
-| Header | "Jam Session" title with the session code displayed. Click the code to copy it to clipboard (flashes green on copy). A **Copy Invite Link** button generates a full URL with `?jam=SESSION_CODE` and copies it to the clipboard for easy sharing |
-| Participants | List of connected users, each with a colored dot indicator. Your name shows "(you)". The host gets a "HOST" badge |
+| Header | "Jam Session" title with a close button to collapse the panel |
+| Session Code Card | Large monospace session code with a dedicated **Copy** button (shows "Copied!" feedback). A **Copy Invite Link** button generates a full URL with `?jam=SESSION_CODE` |
+| Playback Indicator | Shows "Playing", "Paused", or "Stopped" status so all participants can see the shared transport state |
+| Participants | List of connected users, each with a colored dot indicator. Your name shows "(you)". The host (first participant) gets a "HOST" badge visible to everyone |
 | Chat | Scrollable message area with colored names. Type a message and press Enter or click the send button |
-| Leave | "Leave Session" button to disconnect |
+| Leave | "Leave Session" button with a 3-second undo window to prevent accidental disconnection |
+
+On mobile viewports (< 600px), the sidebar displays as a full-width overlay. A connecting spinner is shown during the WebSocket handshake before the session is established.
 
 ### Track Locking
 
@@ -190,7 +198,7 @@ Track locking prevents simultaneous edits to the same track.
 | Concept | Description |
 |---------|-------------|
 | Locking | When you start editing a track, it becomes locked to you |
-| Lock indicator | Other participants see the track as locked with the locker's name and color |
+| Lock indicator | Locked tracks show a colored left border, lock icon, and locker's name in the mixer panel. Controls (mute, volume) are disabled for tracks locked by others |
 | Unlocking | Releasing a track makes it available for others |
 | Auto-unlock | When a participant disconnects, all their locked tracks are automatically unlocked |
 
@@ -212,7 +220,7 @@ The session host controls playback for all participants:
 ### Connection
 
 - Jam sessions use WebSocket connections through the API server (`ws://localhost:3001/ws/jam`)
-- If the connection is lost while in a session, the panel is hidden and session state is cleaned up
+- If the connection drops, a toast notification appears: "Connection lost, reconnecting..." followed by "Reconnected to jam session" on recovery
 - Pending create/join operations are queued and executed when the connection opens
 
 ### Limitations

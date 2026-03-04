@@ -411,6 +411,25 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       transform: scale(1.1);
     }
 
+    .jam-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 8px;
+      background: rgba(65, 105, 225, 0.85);
+      color: #fff;
+      font-family: sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+      padding: 0 4px;
+      box-shadow: 0 0 8px rgba(65, 105, 225, 0.4);
+      pointer-events: none;
+    }
+
     .status-dot {
       width: 8px;
       height: 8px;
@@ -998,9 +1017,16 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   const jamBtn = document.createElement('button');
   jamBtn.textContent = 'Jam';
   jamBtn.title = 'Start or join a jam session';
+  jamBtn.style.position = 'relative';
   jamBtn.addEventListener('click', () => {
     callbacks.onJamSession?.();
   });
+
+  // Participant count badge (hidden by default)
+  const jamBadge = document.createElement('span');
+  jamBadge.className = 'jam-badge';
+  jamBadge.style.display = 'none';
+  jamBtn.appendChild(jamBadge);
   navGroup.appendChild(jamBtn);
 
   container.appendChild(navGroup);
@@ -1158,6 +1184,24 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     /** Get a group element by name for external button injection */
     getGroup(name: string): HTMLDivElement | undefined {
       return groups.get(name);
+    },
+    /** Set or clear the active jam session for badge updates */
+    setJamSession(session: { getParticipants(): { id: string }[]; onStateChange(cb: (s: any) => void): void } | null): void {
+      if (!session) {
+        jamBadge.style.display = 'none';
+        return;
+      }
+      const update = () => {
+        const count = session.getParticipants().length;
+        if (count > 0) {
+          jamBadge.textContent = String(count);
+          jamBadge.style.display = '';
+        } else {
+          jamBadge.style.display = 'none';
+        }
+      };
+      update();
+      session.onStateChange(update);
     },
   };
 }
