@@ -1158,20 +1158,19 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
   }
 
-  // Simple overflow check: ResizeObserver on container
+  // Overflow check: collapse/restore groups to fit the viewport
   let lastFailedRestore = '';
-  const resizeObserver = new ResizeObserver(() => {
-    // With fit-content, the bar grows to fit so scrollWidth === clientWidth.
-    // Detect overflow by checking if the bar is at or near its max-width cap,
-    // which means content would be wider if unconstrained.
-    function checkOverflow(): boolean {
-      const maxDesired = window.innerWidth - 48;
-      return container.getBoundingClientRect().width >= maxDesired - 2;
-    }
 
+  // With fit-content, the bar grows to fit so scrollWidth === clientWidth.
+  // Detect overflow by checking if the bar is at or near its max-width cap.
+  function checkOverflow(): boolean {
+    const maxDesired = window.innerWidth - 48;
+    return container.getBoundingClientRect().width >= maxDesired - 2;
+  }
+
+  function updateOverflow() {
     if (checkOverflow()) {
-      // Collapse groups until content fits (may need multiple in one pass
-      // since the bar width may not change when constrained by left:50%)
+      // Collapse groups until content fits (may need multiple in one pass)
       for (const name of COLLAPSE_PRIORITY) {
         if (!collapsedGroups.includes(name)) {
           const g = groups.get(name);
@@ -1183,21 +1182,27 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
         }
       }
     } else if (collapsedGroups.length > 0) {
+      // Reset failed-restore memory when viewport has grown (more space available)
+      const headroom = (window.innerWidth - 48) - container.getBoundingClientRect().width;
+      if (headroom > 100) lastFailedRestore = '';
+
       // Try restoring last collapsed group (skip if it just caused overflow)
       const last = collapsedGroups[collapsedGroups.length - 1];
       if (last !== lastFailedRestore) {
         restoreGroup(last);
-        // If restoring causes overflow, next observation will re-collapse
-        // and we'll record it to prevent thrashing
-        requestAnimationFrame(() => {
-          if (container.getBoundingClientRect().width >= window.innerWidth - 50) {
-            lastFailedRestore = last;
-          }
-        });
+        // Check synchronously: if restoring caused overflow, re-collapse immediately
+        if (checkOverflow()) {
+          collapseGroup(last);
+          lastFailedRestore = last;
+        }
       }
     }
-  });
+  }
+
+  const resizeObserver = new ResizeObserver(updateOverflow);
   resizeObserver.observe(container);
+  // Also listen for viewport changes (fit-content bar doesn't resize when window grows)
+  window.addEventListener('resize', updateOverflow);
 
   return {
     setConnected(connected: boolean) {
