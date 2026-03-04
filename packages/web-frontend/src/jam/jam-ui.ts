@@ -582,9 +582,12 @@ export class JamUI {
     overlay.appendChild(text);
     this.panelEl.appendChild(overlay);
 
-    // Remove overlay when session is established
+    // Remove overlay when session is established (one-shot: guard prevents repeated firing)
+    let alreadyRemoved = false;
     const removeOnState = (s: any) => {
+      if (alreadyRemoved) return;
       if (s.sessionId) {
+        alreadyRemoved = true;
         const el = document.getElementById('jam-connecting');
         if (el) el.remove();
       }

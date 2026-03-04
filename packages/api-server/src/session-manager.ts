@@ -38,7 +38,7 @@ type JamClientMessage =
 
 // Server -> Client messages
 type JamServerMessage =
-  | { type: 'session_created'; sessionId: string; participantId: string }
+  | { type: 'session_created'; sessionId: string; participantId: string; name: string; color: string }
   | { type: 'session_joined'; sessionId: string; participantId: string; composition: any; participants: ParticipantInfo[]; lockedTracks: { trackId: string; participantId: string }[] }
   | { type: 'participant_joined'; participant: ParticipantInfo }
   | { type: 'participant_left'; participantId: string }
@@ -296,6 +296,8 @@ export class SessionManager {
       type: 'session_created',
       sessionId,
       participantId,
+      name,
+      color: PARTICIPANT_COLORS[0],
     });
 
     console.log(`[session-manager] Session ${sessionId} created by ${name} (${participantId})`);

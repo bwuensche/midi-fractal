@@ -23,7 +23,7 @@ export interface ChatMessage {
 
 // Server -> Client messages
 type JamServerMessage =
-  | { type: 'session_created'; sessionId: string; participantId: string }
+  | { type: 'session_created'; sessionId: string; participantId: string; name: string; color: string }
   | { type: 'session_joined'; sessionId: string; participantId: string; composition: any; participants: ParticipantInfo[]; lockedTracks: { trackId: string; participantId: string }[] }
   | { type: 'participant_joined'; participant: ParticipantInfo }
   | { type: 'participant_left'; participantId: string }
@@ -346,8 +346,8 @@ export class JamSession {
         this.isHost = true;
         this.participants.set(message.participantId, {
           id: message.participantId,
-          name: '', // Will be set from the create call context
-          color: '#d4b24e',
+          name: message.name,
+          color: message.color,
         });
         this.emitStateChange();
         break;
