@@ -550,6 +550,11 @@ function injectStyles(): void {
 
     /* ── Step containers (animated transitions) ── */
     .ie-step-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
     .ie-step-container.ie-slide-out-left {
