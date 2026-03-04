@@ -94,7 +94,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
 
     #controls {
       max-width: calc(100vw - 48px);
-      overflow: hidden;
+      overflow: visible;
     }
 
     #controls button {
@@ -1068,9 +1068,11 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   function collapseGroup(name: string) {
     const g = groups.get(name);
     if (!g) return;
-    // Move children to overflow menu (preserves event listeners)
+    // Move children to overflow menu, tagging them with source group
     while (g.firstChild) {
-      overflowMenu.appendChild(g.firstChild);
+      const child = g.firstChild as HTMLElement;
+      if (child.dataset) child.dataset.sourceGroup = name;
+      overflowMenu.appendChild(child);
     }
     g.style.display = 'none';
     const div = groupDividers.get(name);
@@ -1082,12 +1084,14 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   function restoreGroup(name: string) {
     const g = groups.get(name);
     if (!g) return;
-    // Move children back from overflow menu
+    // Move children back from overflow menu to their original group
     const children = Array.from(overflowMenu.children).filter(
-      (el) => (el as HTMLElement).dataset?.group === name || el.parentElement === overflowMenu
+      (el) => (el as HTMLElement).dataset?.sourceGroup === name
     );
-    // We need to track which elements came from which group - simpler approach:
-    // just restore all and re-collapse others
+    for (const child of children) {
+      delete (child as HTMLElement).dataset.sourceGroup;
+      g.appendChild(child);
+    }
     g.style.display = '';
     const div = groupDividers.get(name);
     if (div) div.style.display = '';
@@ -1100,28 +1104,36 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   }
 
   // Simple overflow check: ResizeObserver on container
-  let prevOverflowing = false;
+  let lastFailedRestore = '';
   const resizeObserver = new ResizeObserver(() => {
     const isOverflowing = container.scrollWidth > container.clientWidth;
 
-    if (isOverflowing && !prevOverflowing) {
-      // Start collapsing groups in priority order
+    if (isOverflowing) {
+      // Collapse next group in priority order
       for (const name of COLLAPSE_PRIORITY) {
         if (!collapsedGroups.includes(name)) {
           const g = groups.get(name);
           if (g && g.children.length > 0) {
             collapseGroup(name);
-            break; // Check again on next frame
+            lastFailedRestore = ''; // Reset: layout changed
+            break; // Re-check on next observation
           }
         }
       }
-    } else if (!isOverflowing && prevOverflowing && collapsedGroups.length > 0) {
-      // Try restoring last collapsed
+    } else if (collapsedGroups.length > 0) {
+      // Try restoring last collapsed group (skip if it just caused overflow)
       const last = collapsedGroups[collapsedGroups.length - 1];
-      restoreGroup(last);
+      if (last !== lastFailedRestore) {
+        restoreGroup(last);
+        // If restoring causes overflow, next observation will re-collapse
+        // and we'll record it to prevent thrashing
+        requestAnimationFrame(() => {
+          if (container.scrollWidth > container.clientWidth) {
+            lastFailedRestore = last;
+          }
+        });
+      }
     }
-
-    prevOverflowing = container.scrollWidth > container.clientWidth;
   });
   resizeObserver.observe(container);
 
