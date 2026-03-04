@@ -335,7 +335,7 @@ export class PianoRoll {
       } else if (val === 'similar') {
         this.selectSimilar();
       }
-      selectDropdown.value = ''; // Reset to placeholder
+      // Keep dropdown showing current selection so user sees what was picked
     });
     this.toolbarEl.appendChild(selectDropdown);
 

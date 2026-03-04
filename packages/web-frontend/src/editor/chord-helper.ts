@@ -2,6 +2,7 @@ import { resolveRomanNumeral, generateVoicing, getChordPitches } from '@midi-fra
 import type { KeySignature, RomanNumeral } from '@midi-fractal/shared';
 import type { ClientMessage } from '../types';
 import { createHelpIcon } from './editor-styles';
+import * as Tone from 'tone';
 
 const ROMAN_NUMERALS_MAJOR: RomanNumeral[] = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii'];
 const ROMAN_NUMERALS_MINOR: RomanNumeral[] = ['i', 'ii', 'III', 'iv', 'v', 'VI', 'VII'];
@@ -22,6 +23,7 @@ export class ChordHelper {
   private selectedTrackId: string | null = null;
   private playheadBeat = 1;
   private send: (msg: ClientMessage) => boolean;
+  private previewSynth: Tone.PolySynth | null = null;
 
   constructor(container: HTMLElement, send: (msg: ClientMessage) => boolean) {
     this.send = send;
@@ -173,8 +175,32 @@ export class ChordHelper {
       btn.appendChild(nameEl);
       btn.appendChild(numEl);
 
-      btn.addEventListener('click', () => this.insertChord(numerals[i]));
+      btn.addEventListener('click', () => this.previewChord(numerals[i]));
+      btn.addEventListener('dblclick', () => this.insertChord(numerals[i]));
       this.gridEl.appendChild(btn);
+    }
+  }
+
+  private previewChord(numeral: RomanNumeral): void {
+    if (!this.previewSynth) {
+      this.previewSynth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.5 },
+        volume: -12,
+      }).toDestination();
+    }
+
+    const octave = parseInt(this.octaveSelect.value, 10);
+    const pitches = generateVoicing(this.key, {
+      voicingType: 'close',
+      chord: numeral,
+      octave,
+    });
+
+    const now = Tone.now();
+    for (const pitch of pitches) {
+      const freq = Tone.Frequency(pitch, 'midi').toFrequency();
+      this.previewSynth.triggerAttackRelease(freq, 0.5, now, 0.6);
     }
   }
 
