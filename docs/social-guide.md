@@ -280,8 +280,8 @@ Both the REC and Save buttons are hidden in OBS mode (`?obs` query parameter) to
 
 ## See Also
 
-- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, instrument explorer, instrument cards, sound stickers, gallery thumbnails
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, and audio-reactive effects
 - **[Editor Guide](editor-guide.md)** -- full DAW-like composition editor with piano roll, generation tools, and story arc builder
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background
-- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, responsive layout, accessibility
+- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, help system, guided tour, responsive layout, accessibility

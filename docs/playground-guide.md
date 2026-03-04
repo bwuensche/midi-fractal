@@ -144,8 +144,8 @@ If no tracks exist in the composition, the grid shows an empty state message dir
 
 ## See Also
 
-- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, instrument explorer, instrument cards, sound stickers, gallery thumbnails
 - **[Editor Guide](editor-guide.md)** -- full DAW-like composition editor with piano roll, generation tools, and story arc builder
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, mixer, and audio-reactive effects
 - **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions, shareable links, and moment capture
-- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, responsive layout, accessibility
+- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, help system, guided tour, responsive layout, accessibility

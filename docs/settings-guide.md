@@ -4,6 +4,89 @@ This guide covers the polish, resilience, and accessibility features that make M
 
 ---
 
+## Help System
+
+A comprehensive onboarding and help system that guides new users and provides quick reference for experienced ones.
+
+### Welcome Overlay
+
+On first visit, a welcome overlay appears with three pathways:
+
+| Option | Action |
+|--------|--------|
+| **Start Exploring** | Dismiss the overlay and explore freely |
+| **Take the Tour** | Launch the guided tour |
+| **Just Listen** | Start playback immediately |
+
+The welcome overlay only appears once (tracked via localStorage). It can be re-shown from the Help menu.
+
+### Guided Tour
+
+A spotlight-driven walkthrough that highlights key interface elements one at a time with explanatory tooltips.
+
+**Viewer Tour (7 steps):**
+
+| Step | Element | Description |
+|------|---------|-------------|
+| 1 | Fractal Canvas | Explains gravity well interaction (click and drag) |
+| 2 | Transport Controls | Play/pause and spacebar shortcut |
+| 3 | Visual Modes | 9 visual styles and M key cycling |
+| 4 | Quick Vibes | Instant atmosphere presets |
+| 5 | Visual Panel | Theme, mood, and reactivity controls |
+| 6 | Mixer Panel | Instrument volumes and particle styles |
+| 7 | Navigation | Editor, Playground, and Gallery links |
+
+**Editor Tour (6 steps):**
+
+| Step | Element | Description |
+|------|---------|-------------|
+| 1 | Track List | Browse and select instrument tracks |
+| 2 | Instrument Browser | Category-based instrument selection with previews |
+| 3 | Sound Designer | Presets, macro sliders, and groove feel |
+| 4 | Piano Roll | Click/drag note drawing and editing |
+| 5 | Song Sections | Structure with energy and visual overrides |
+| 6 | Preview | Playback with fractal visualization |
+
+**Tour features:**
+- Spotlight glow border around the target element
+- Tooltip positioning adapts to element location (top/bottom/left/right/center)
+- Keyboard navigation: arrow keys to step, Escape to exit
+- Progress dots showing visited, current, and remaining steps
+- Resume capability: saves progress and offers "Resume Tour" in the Help menu
+- Mobile-responsive: bottom sheet positioning on small screens
+- Accessible: ARIA live region announcements for screen readers
+
+### Smart Hints
+
+Context-sensitive tooltip messages that appear after specific user actions:
+
+| Trigger | Hint |
+|---------|------|
+| First playback | "Tap the diamond on the left to change colors and visual style" (with Open Panel action) |
+| First editor visit | "Click + Add Track to browse instruments with sound previews" |
+| First gallery visit | "Click any composition to play it, or tap Remix to make your own version" |
+| Idle on viewer | "Press ? for help, M to cycle visual modes, or Space to play" |
+| Composition loaded | "Press Space or tap Play to hear the composition come alive" |
+| Canvas hover | "Click and drag on the canvas to create glowing gravity wells" |
+
+Smart hints can be toggled on/off in the Help menu settings. They auto-dismiss after 6-8 seconds.
+
+### Help Menu
+
+Press **?** or click the **Help** button (question mark icon) in the controls bar to open the Help menu modal. Sections:
+
+| Section | Content |
+|---------|---------|
+| **Guided Tour** | Start, resume, or retake the tour |
+| **Keyboard Shortcuts** | Opens the keyboard shortcut overlay |
+| **Quick Tips** | Essential tips for all features |
+| **Pages** | Links to Viewer, Editor, Playground, and Gallery |
+| **Settings** | Toggle smart hints on/off |
+
+Press Escape, click Close, or click the backdrop to dismiss.
+
+---
+
 ## Toast Notifications
 
 Non-blocking notification messages appear in the top-right corner of the screen, providing feedback for important actions without interrupting your workflow.
@@ -227,14 +310,14 @@ A skip-navigation link is the first focusable element in the document. It is vis
 | **F** (hold) | Freeze Frame (release for bloom-burst) |
 | **Shift+O** | Toggle OBS / streaming mode |
 | **Shift+P** | Toggle FPS performance monitor |
-| **?** | Show keyboard shortcut help overlay |
-| **Esc** | Close keyboard help overlay or any open panel/modal |
+| **?** | Open Help menu (guided tour, keyboard shortcuts, quick tips) |
+| **Esc** | Close Help menu, keyboard help overlay, or any open panel/modal |
 
 All viewer shortcuts are suppressed when focus is inside an `<input>`, `<textarea>`, or `<select>` element, so they do not interfere with text entry in the editor or other forms.
 
 ### Keyboard Help Overlay
 
-Press **?** to open a modal showing all available keyboard shortcuts. The overlay lists shortcuts organized by context (currently "Viewer" shortcuts).
+Press **?** to open the Help menu. From there, click "Show Keyboard Shortcuts" to open the keyboard shortcut overlay, which lists shortcuts organized by context (currently "Viewer" shortcuts).
 
 | Feature | Detail |
 |---------|--------|
@@ -415,7 +498,7 @@ main.ts
 
 ## See Also
 
-- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, constellation and EQ landscape modes, instrument explorer, instrument cards, sound stickers, gallery thumbnails
 - **[Viewer Guide](viewer-guide.md)** -- visual controls, vibe presets, screenshot export, mixer, audio-reactive effects, and post-processing
 - **[Editor Guide](editor-guide.md)** -- DAW-like editor with piano roll, track management, generation tools, and sections
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation with fractal background

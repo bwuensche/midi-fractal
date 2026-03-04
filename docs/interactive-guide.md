@@ -210,17 +210,50 @@ A synthwave-inspired mountain range where terrain height is driven by frequency 
 
 ---
 
-## Guided Layer Builder
+## Instrument Explorer
 
-When creating a new track in the editor, instead of facing a blank piano roll, you're presented with three plain-English role cards that generate appropriate notes for you.
+The Instrument Explorer is the full-featured instrument browser that appears when adding or changing a track's instrument. It replaces the simple dropdown with a rich, searchable interface.
 
-### Roles
+### Layout
 
-| Card | Label | Default Instrument | What It Generates |
-|------|-------|--------------------|-------------------|
-| **Melody** | Carry the Melody | Piano | Melodic lines using `generateMelody()` with random contour shape |
-| **Beat** | Lay Down the Beat | Drums | Drum patterns (random genre) or bass lines |
-| **Fill** | Fill the Space | Pad | Ambient textures using `generateTexture()` |
+The explorer shows instruments organized into 9 categories with rich metadata for each:
+
+| Category | Instruments |
+|----------|------------|
+| **Keys** | Piano, Organ, Clavinet, Harpsichord, Music Box, Rhodes |
+| **Strings** | Strings, Pluck, Harp, Guitar, Cello |
+| **Bass** | Bass, Sub Bass |
+| **Synth** | Synth, Pad, Lead, Wobble, Noise, Supersaw |
+| **Percussion** | Drums, Bells, Marimba, Timpani, Vibraphone, Glockenspiel |
+| **Wind** | Brass, Woodwind, Flute |
+| **Vocal** | Choir |
+| **World** | Sitar, Kalimba, Tabla, Steel Pan, Accordion, Didgeridoo |
+| **Nature** | Rain, Wind, Ocean |
+
+### Features
+
+| Feature | Description |
+|---------|-------------|
+| **Search** | Filter instruments by name, description, genre, or mood tags |
+| **Category tabs** | Browse by instrument family |
+| **Sound preview** | Click an instrument to hear a short preview phrase |
+| **Descriptions** | Each instrument shows a short description of its sonic character |
+| **Genre/mood tags** | Tags showing which genres and moods suit each instrument |
+| **Recent instruments** | Quick access to your 8 most recently used instruments |
+
+### Groove & Role Selection
+
+After selecting an instrument, choose how notes are auto-generated:
+
+**Groove templates:** Straight, Jazz Swing, Funk, Rubato, Push, Drag
+
+**Roles:**
+
+| Role | Label | What It Generates |
+|------|-------|-------------------|
+| **Melody** | Lead voice | Melodic lines with random contour shape |
+| **Beat** | Rhythmic foundation | Drum patterns (random genre) or bass lines |
+| **Fill** | Atmosphere & texture | Ambient textures |
 
 ### Density Slider
 
@@ -237,11 +270,12 @@ A sparse-to-dense slider controls the intensity of generated content:
 ### How to Use
 
 1. Click **+ Add Track** in the editor's Track Editor
-2. The Layer Builder modal appears instead of a blank track
-3. Choose a role (Melody, Beat, or Fill)
-4. Select an instrument from the role's instrument list
-5. Adjust the density slider
-6. Click **Generate & Create** to create the track with notes, or **Create Blank** to add an empty track
+2. The Instrument Explorer modal appears
+3. Browse or search for an instrument
+4. Click to preview its sound
+5. Choose a groove style and role
+6. Adjust the density slider
+7. Click **Generate & Create** to create the track with notes, or **Create Blank** for an empty track
 
 ### Generation Details
 
@@ -250,6 +284,30 @@ A sparse-to-dense slider controls the intensity of generated content:
 - Beat count is rounded up to the nearest multiple of 8
 - Melody contour is randomly selected (arch, ascending, wave, plateau, descending, valley, random)
 - Drum genre is randomly selected (rock, jazz, funk, electronic, hip-hop, latin)
+
+---
+
+## Instrument Personality Cards
+
+A visual card-based browser showing all 38 instruments organized by category with rich metadata. Accessible from the viewer's controls or the editor.
+
+### Card Content
+
+Each instrument card displays:
+
+| Element | Description |
+|---------|-------------|
+| **Name** | Instrument display name |
+| **Category** | Color-coded category badge (Keys, Strings, Bass, etc.) |
+| **Description** | Short description of the instrument's sonic character |
+| **Particle shape** | The particle visual style spawned when this instrument plays |
+| **Genre tags** | Genres where this instrument excels |
+| **Mood tags** | Moods this instrument evokes |
+| **Preview** | Click to hear a short demonstration phrase |
+
+### Categories (9)
+
+Keys, Strings, Bass, Synth, Percussion, Wind, Vocal, World, Nature — matching the Instrument Explorer organization.
 
 ---
 
@@ -356,7 +414,8 @@ Reactions are local (toggle on/off per session). Active reactions glow with a go
 - **Constellation for ambient** -- pair Constellation mode with the Dreamy mood preset and ambient music for a meditative star-gazing experience
 - **EQ Landscape for electronic** -- the synthwave mountain range looks spectacular with bass-heavy electronic music
 - **Stickers for quick ideas** -- drag a Jazz Lick or Bass Groove onto your track to get started, then modify individual notes in the piano roll
-- **Layer Builder removes blank-canvas paralysis** -- when creating a new track, choose "Carry the Melody" instead of staring at an empty piano roll
+- **Instrument Explorer removes blank-canvas paralysis** -- when adding a track, browse instruments by category, preview sounds, then choose a groove and role to auto-generate starter notes
+- **Instrument cards for discovery** -- browse instrument personality cards to understand each instrument's character, genres, and moods before choosing
 - **Thumbnail gallery** -- publish your best compositions to build a visual portfolio in the gallery
 
 ---
@@ -367,4 +426,4 @@ Reactions are local (toggle on/off per session). Active reactions glow with a go
 - **[Editor Guide](editor-guide.md)** -- DAW-like editor with piano roll, generation tools, and sections
 - **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation
-- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, responsive layout
+- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, help system, guided tour, responsive layout

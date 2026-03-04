@@ -45,7 +45,7 @@ The bottom control bar provides transport, creation, sharing, and navigation con
 | Button | Action |
 |--------|--------|
 | **Mode** | Cycle through 9 visualization modes with friendly names (Fractal, Deep Zoom, Aurora, Glass, Wind, Mandala, Organic, Stars, Mountains). The current mode name animates with a crossfade on change |
-| **Vibe presets** | 5 quick-access emoji buttons between the mode button and capture tools: Club Night, Deep Space, Campfire, Sunrise, Zen. Click "More..." to open the full visual panel |
+| **Vibe presets** | 5 quick-access emoji buttons between the mode button and capture tools: Club Night, Deep Space, Campfire, Rainy Day, Sunrise. Click "More..." to open the full visual panel |
 
 ### Capture and Share
 
@@ -238,22 +238,26 @@ The fractal renderer responds to actual audio output in real-time. Here's what d
 
 ## GPU Particles
 
-When notes play, instrument-specific particles spawn and react to the audio. Each of the 22 instruments has its own color, shape, and physics behavior. There are 4 particle shapes: **circle**, **diamond**, **star**, and **spark**.
+When notes play, instrument-specific particles spawn and react to the audio. Each of the 38 instruments has its own color, shape, and physics behavior. There are 6 particle shapes: **circle**, **diamond**, **star**, **burst**, **trail**, and **cloud**.
 
 | Instrument | Particle Style | Physics |
 |-----------|---------------|---------|
 | Piano | Gold diamonds | Moderate gravity |
-| Strings | Purple circles | Zero gravity (floating) |
-| Bass | Deep blue circles | Heavy gravity (falls fast) |
-| Synth | Cyan-green sparks | Low gravity |
-| Drums | Orange-red sparks | Moderate gravity |
+| Strings | Purple trails | Zero gravity (floating) |
+| Bass | Deep blue bursts | Heavy gravity (falls fast) |
+| Synth | Cyan-green bursts | Low gravity |
+| Drums | Orange-red bursts | Moderate gravity |
 | Bells | Silver stars | Slight upward drift |
-| Pad | Purple-pink circles | Zero gravity (cloud-like) |
-| Lead | Bright yellow sparks | Long trails |
-| Choir | Rose-gold circles | Zero gravity, long trails |
+| Pad | Purple-pink clouds | Zero gravity (cloud-like) |
+| Lead | Bright yellow trails | Long trails |
+| Choir | Rose-gold clouds | Zero gravity, long trails |
 | Flute | Silver-blue stars | Slight upward drift |
+| Rhodes | Warm gold diamonds | Gentle float |
+| Supersaw | Electric cyan bursts | High spawn, energetic |
+| Rain | Silver-blue trails | Gentle downward drift |
+| Ocean | Deep teal clouds | Zero gravity, very long life |
 
-All 22 instruments have distinct particle styles. Bass and drums particles fall with weight, while pad, choir, and strings float weightlessly. Bells and flute drift gently upward.
+All 38 instruments have distinct particle styles. Bass and drums particles fall with weight, while pad, choir, and strings float weightlessly. Bells and flute drift gently upward.
 
 16,384 GPU-simulated particles with audio-reactive forces: bass creates gravity toward the center, mid-frequencies add curl noise turbulence, and beats trigger radial burst impulses.
 
@@ -660,14 +664,14 @@ The viewer includes several interaction feedback enhancements:
 | **M** | Cycle visualization mode (forward through all 9 modes) |
 | **Shift+O** | Toggle OBS / streaming mode (hide all UI) |
 | **Shift+P** | Toggle FPS performance monitor |
-| **?** | Show keyboard shortcut help overlay |
+| **?** | Open Help menu (guided tour, keyboard shortcuts, quick tips) |
 | **Escape** | Close active modal (remix, share, export, jam) |
 
 ---
 
 ## Tips
 
-- **Quick vibes from the controls bar** -- 5 vibe presets (Club Night, Deep Space, Campfire, Sunrise, Zen) are accessible directly in the controls bar without opening the visual panel
+- **Quick vibes from the controls bar** -- 5 vibe presets (Club Night, Deep Space, Campfire, Rainy Day, Sunrise) are accessible directly in the controls bar without opening the visual panel
 - **Hover buttons for labels** -- all icon-only buttons in the controls bar expand to show text labels on hover, so you never have to guess what a button does
 - **Start with a vibe** -- tap a vibe preset to instantly transform the visual experience, then fine-tune individual controls if desired
 - **Capture beautiful moments** -- click the aperture icon to save stunning fractal frames as PNG wallpapers, or use Album Art for a polished square image with title overlay
@@ -695,8 +699,8 @@ The viewer includes several interaction feedback enhancements:
 
 ## See Also
 
-- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, beat shatter, constellation and EQ landscape modes, guided layer builder, sound stickers, gallery thumbnails and reactions
+- **[Interactive Features Guide](interactive-guide.md)** -- gravity well, conductor wand, beat stomp, freeze frame, beat shatter, constellation and EQ landscape modes, instrument explorer, instrument cards, sound stickers, gallery thumbnails and reactions
 - **[Editor Guide](editor-guide.md)** -- DAW-like editor with piano roll, track management, and sections
 - **[Playground Guide](playground-guide.md)** -- step-sequencer loop creation
 - **[Social Features Guide](social-guide.md)** -- gallery, publishing, forking, jam sessions
-- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, sidechain, reverb presets, responsive layout, accessibility
+- **[Settings & Accessibility Guide](settings-guide.md)** -- keyboard shortcuts, touch gestures, FPS monitor, help system, guided tour, sidechain, reverb presets, responsive layout, accessibility
