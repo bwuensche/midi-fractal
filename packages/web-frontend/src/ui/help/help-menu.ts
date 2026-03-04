@@ -309,7 +309,7 @@ export class HelpMenu {
       'Open the Visual panel (left edge) for themes & moods',
       'Open the Mixer panel (right edge) for instrument volumes',
       'Click the sound icon on a mixer track to open the Sound Designer \u2014 try presets like "Spacey" or "Lo-Fi"',
-      'Use the Sound Designer sliders to dial in reverb, delay, distortion, and filter by hand',
+      'Use the Sound Designer sliders to dial in reverb, delay, distortion, and filter \u2014 double-click any slider to reset it',
       'Visit the Editor to compose songs \u2014 use the Automation tab to draw filter sweeps and fades',
       'Click <kbd>+ Add Track</kbd> in the Editor to browse all 38 instruments with sound previews and groove presets',
       'Try the Playground \u2014 pick a genre and start making music in one tap',

@@ -95,7 +95,7 @@ export const EDITOR_TOUR: TourStep[] = [
     id: 'editor-sound-designer',
     target: '[data-tour="sound-designer"]',
     title: 'Sound Designer',
-    description: 'Shape each track\'s sound with effects like reverb, delay, and filter. Try a preset like "Spacey" or "Lo-Fi" for instant character, or dial in your own settings.',
+    description: 'Shape each track\'s sound with presets, macro sliders, and groove feel. Try "Spacey" or "Lo-Fi" for instant character. Double-click any slider to reset it, or use Copy/Paste to share settings between tracks.',
     position: 'right',
   },
   {

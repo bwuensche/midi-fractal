@@ -7,6 +7,7 @@
  * - Advanced controls section
  * - Event dispatch for help system integration
  * - Accessibility attributes
+ * - UX polish: modified presets, reset, copy/paste, animations
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -109,6 +110,50 @@ describe('SoundDesigner effect controls', () => {
     expect(src).toContain("param: 'pan'");
     expect(src).toContain("label: 'Pan'");
   });
+
+  it('each slider has a defaultValue for reset', () => {
+    expect(src).toContain('defaultValue:');
+    // All 8 sliders should have defaults
+    const matches = src.match(/defaultValue:/g);
+    expect(matches).not.toBeNull();
+    expect(matches!.length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+// ── Semantic Readout Formats ────────────────────────────────
+
+describe('SoundDesigner semantic readouts', () => {
+  const src = read('sound-designer.ts');
+
+  it('Space slider uses semantic labels (dry/room/hall/cathedral)', () => {
+    expect(src).toContain("'dry'");
+    expect(src).toContain("'room'");
+    expect(src).toContain("'hall'");
+    expect(src).toContain("'cathedral'");
+  });
+
+  it('Echo slider uses semantic labels (off/subtle/moderate/drenched)', () => {
+    expect(src).toContain("'subtle'");
+    expect(src).toContain("'moderate'");
+    expect(src).toContain("'drenched'");
+  });
+
+  it('Grit slider uses semantic labels (clean/warm/crunchy/crushed)', () => {
+    expect(src).toContain("'crunchy'");
+    expect(src).toContain("'crushed'");
+  });
+
+  it('Width slider uses semantic labels (mono/narrow/wide/ultra-wide)', () => {
+    expect(src).toContain("'mono'");
+    expect(src).toContain("'narrow'");
+    expect(src).toContain("'ultra-wide'");
+  });
+
+  it('Tone slider uses semantic labels (dark/warm/open/bright)', () => {
+    expect(src).toContain("'dark'");
+    expect(src).toContain("'open'");
+    expect(src).toContain("'bright'");
+  });
 });
 
 // ── Groove Template Selector ─────────────────────────────────
@@ -132,6 +177,16 @@ describe('SoundDesigner groove selector', () => {
   it('calls grooveCallback on change', () => {
     expect(src).toContain('grooveCallback');
     expect(src).toContain("'change'");
+  });
+
+  it('groove options have descriptions', () => {
+    expect(src).toContain("description: 'Even timing");
+    expect(src).toContain("description: 'Offbeat 8ths");
+  });
+
+  it('uses proper label element with for attribute', () => {
+    expect(src).toContain("createElement('label')");
+    expect(src).toContain("'for'");
   });
 });
 
@@ -161,11 +216,28 @@ describe('SoundDesigner accessibility', () => {
   });
 
   it('has aria-label on advanced toggle', () => {
-    expect(src).toContain("'aria-label', 'Toggle advanced controls'");
+    expect(src).toContain("'aria-label', `Toggle advanced controls:");
   });
 
   it('uses attachSliderFill for consistent slider styling', () => {
     expect(src).toContain('attachSliderFill(slider)');
+  });
+
+  it('has aria-live on slider readouts', () => {
+    expect(src).toContain("'aria-live', 'polite'");
+    expect(src).toContain("'aria-atomic', 'true'");
+  });
+
+  it('has aria-expanded on advanced toggle', () => {
+    expect(src).toContain("'aria-expanded'");
+  });
+
+  it('has focus-visible styles for all interactive elements', () => {
+    expect(src).toContain(':focus-visible');
+  });
+
+  it('supports prefers-reduced-motion', () => {
+    expect(src).toContain('prefers-reduced-motion');
   });
 });
 
@@ -197,8 +269,14 @@ describe('SoundDesigner preset functionality', () => {
     expect(src).toContain('sd-preset-pill--active');
   });
 
-  it('clears active preset when slider is moved', () => {
-    expect(src).toContain('clearActivePreset()');
+  it('marks preset as modified when slider is moved', () => {
+    expect(src).toContain('markPresetModified()');
+    expect(src).toContain('sd-preset-pill--modified');
+  });
+
+  it('has apply animation on preset click', () => {
+    expect(src).toContain('sd-preset-pill--applying');
+    expect(src).toContain('sd-preset-apply');
   });
 
   it('updates slider values when preset is applied', () => {
@@ -209,6 +287,10 @@ describe('SoundDesigner preset functionality', () => {
     expect(src).toContain('preset.groove');
     expect(src).toContain('grooveSelect');
   });
+
+  it('still has clearActivePreset for reset scenarios', () => {
+    expect(src).toContain('clearActivePreset()');
+  });
 });
 
 // ── Advanced Section ─────────────────────────────────────────
@@ -216,17 +298,63 @@ describe('SoundDesigner preset functionality', () => {
 describe('SoundDesigner advanced controls', () => {
   const src = read('sound-designer.ts');
 
-  it('has a More toggle button', () => {
+  it('has a More toggle button showing count', () => {
     expect(src).toContain('sd-more-toggle');
-    expect(src).toContain('More');
+    expect(src).toContain('Advanced');
   });
 
-  it('advanced section is hidden by default', () => {
+  it('advanced section is hidden by default with animation', () => {
     expect(src).toContain("className = 'sd-advanced'");
+    expect(src).toContain('max-height: 0');
+    expect(src).toContain('opacity: 0');
   });
 
   it('toggles open class on advanced section', () => {
     expect(src).toContain("classList.toggle('open'");
+  });
+
+  it('animates advanced section with max-height transition', () => {
+    expect(src).toContain('max-height: 300px');
+    expect(src).toContain('transition: max-height');
+  });
+});
+
+// ── Reset / Copy / Paste ────────────────────────────────────
+
+describe('SoundDesigner reset and clipboard', () => {
+  const src = read('sound-designer.ts');
+
+  it('has Reset All button', () => {
+    expect(src).toContain('Reset');
+    expect(src).toContain('resetAll');
+  });
+
+  it('has Copy button', () => {
+    expect(src).toContain('Copy');
+    expect(src).toContain('copySound');
+  });
+
+  it('has Paste button', () => {
+    expect(src).toContain('Paste');
+    expect(src).toContain('pasteSound');
+  });
+
+  it('stores initial values for reset', () => {
+    expect(src).toContain('storeInitialValues');
+    expect(src).toContain('initialValues');
+  });
+
+  it('uses a module-level clipboard for cross-track paste', () => {
+    expect(src).toContain('soundClipboard');
+  });
+
+  it('has double-click to reset on individual sliders', () => {
+    expect(src).toContain("'dblclick'");
+    expect(src).toContain('macro.defaultValue');
+  });
+
+  it('disables paste button when clipboard is empty', () => {
+    expect(src).toContain('pasteBtn.disabled');
   });
 });
 
@@ -250,6 +378,32 @@ describe('SoundDesigner styles', () => {
   it('injects styles idempotently', () => {
     expect(src).toContain('sound-designer-styles');
     expect(src).toContain('stylesInjected');
+  });
+
+  it('has section title separators', () => {
+    expect(src).toContain('border-top: 1px solid rgba(196, 164, 65, 0.06)');
+  });
+
+  it('uses 12px slider thumbs matching visual-editor', () => {
+    expect(src).toContain('width: 12px');
+    expect(src).toContain('height: 12px');
+  });
+
+  it('uses 4px slider track height matching visual-editor', () => {
+    expect(src).toContain('height: 4px');
+  });
+
+  it('has active drag state for sliders', () => {
+    expect(src).toContain('.sd-slider:active::-webkit-slider-thumb');
+  });
+
+  it('has action buttons styling', () => {
+    expect(src).toContain('.sd-actions');
+    expect(src).toContain('.sd-action-btn');
+  });
+
+  it('readout capitalizes semantic labels', () => {
+    expect(src).toContain('text-transform: capitalize');
   });
 });
 
@@ -325,7 +479,7 @@ describe('mixer-panel.ts integration', () => {
   });
 
   it('widens panel when sound designer opens', () => {
-    expect(mixerSrc).toContain("'340px'");
+    expect(mixerSrc).toContain("'360px'");
   });
 
   it('has onGrooveChange callback', () => {
@@ -393,5 +547,24 @@ describe('types.ts integration', () => {
 
   it('has SetTrackExpressionCommand', () => {
     expect(typesSrc).toContain('SetTrackExpressionCommand');
+  });
+});
+
+// ── Slider Fill Utility ──────────────────────────────────────
+
+describe('slider-fill.ts', () => {
+  const src = read('slider-fill.ts');
+
+  it('exports attachSliderFill', () => {
+    expect(src).toContain('export function attachSliderFill');
+  });
+
+  it('has active drag state with brighter fill', () => {
+    expect(src).toContain('.slider-fill:active');
+    expect(src).toContain('0.6)');
+  });
+
+  it('uses CSS custom property for fill percentage', () => {
+    expect(src).toContain('--fill-pct');
   });
 });

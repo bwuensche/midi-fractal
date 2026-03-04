@@ -487,7 +487,7 @@ export class MixerPanel {
       if (btn) btn.classList.add('active');
 
       // Widen panel for designer
-      this.panel.style.width = '340px';
+      this.panel.style.width = '360px';
     }
   }
 

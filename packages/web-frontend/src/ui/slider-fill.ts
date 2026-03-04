@@ -8,8 +8,17 @@ function injectSliderFillStyles(): void {
     input[type="range"].slider-fill {
       background: linear-gradient(
         to right,
-        rgba(196, 164, 65, 0.4) 0%,
-        rgba(196, 164, 65, 0.4) var(--fill-pct, 0%),
+        rgba(196, 164, 65, 0.45) 0%,
+        rgba(196, 164, 65, 0.45) var(--fill-pct, 0%),
+        rgba(255, 255, 255, 0.08) var(--fill-pct, 0%),
+        rgba(255, 255, 255, 0.08) 100%
+      );
+    }
+    input[type="range"].slider-fill:active {
+      background: linear-gradient(
+        to right,
+        rgba(196, 164, 65, 0.6) 0%,
+        rgba(196, 164, 65, 0.6) var(--fill-pct, 0%),
         rgba(255, 255, 255, 0.1) var(--fill-pct, 0%),
         rgba(255, 255, 255, 0.1) 100%
       );
