@@ -232,6 +232,200 @@ describe('NoteEmitter pending spawns cap', () => {
   });
 });
 
+// ── EffectsManager: disconnect before dispose ────────────────────────
+
+describe('EffectsManager disconnect-before-dispose', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'audio/effects.ts'), 'utf-8'
+  );
+
+  it('disconnects per-track effects before disposing', () => {
+    const disposeMatch = src.match(/dispose\(\)\s*\{([\s\S]*?)\n  \}/);
+    expect(disposeMatch).toBeTruthy();
+    const body = disposeMatch![1];
+    // Must disconnect effects before disposing
+    expect(body).toContain('e.disconnect()');
+    expect(body).toContain('e.dispose()');
+  });
+
+  it('disconnects sidechain gains before disposing', () => {
+    const disposeMatch = src.match(/dispose\(\)\s*\{([\s\S]*?)\n  \}/);
+    expect(disposeMatch).toBeTruthy();
+    const body = disposeMatch![1];
+    expect(body).toContain('gain.disconnect()');
+    expect(body).toContain('gain.dispose()');
+  });
+
+  it('disconnects track channels before disposing', () => {
+    const disposeMatch = src.match(/dispose\(\)\s*\{([\s\S]*?)\n  \}/);
+    expect(disposeMatch).toBeTruthy();
+    const body = disposeMatch![1];
+    expect(body).toContain('channel.disconnect()');
+    expect(body).toContain('channel.dispose()');
+  });
+
+  it('disconnects master chain nodes before disposing', () => {
+    const disposeMatch = src.match(/dispose\(\)\s*\{([\s\S]*?)\n  \}/);
+    expect(disposeMatch).toBeTruthy();
+    const body = disposeMatch![1];
+    expect(body).toContain('this.masterChannel.disconnect()');
+    expect(body).toContain('this.masterCompressor.disconnect()');
+    expect(body).toContain('this.masterReverb.disconnect()');
+    expect(body).toContain('this.masterLimiter.disconnect()');
+  });
+});
+
+// ── UI Components: destroy() methods ─────────────────────────────────
+
+describe('WordRain destroy cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'ui/word-rain.ts'), 'utf-8'
+  );
+
+  it('has a destroy() method', () => {
+    expect(src).toContain('destroy(): void');
+  });
+
+  it('removes the container from DOM', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    expect(destroyMatch![1]).toContain('this.container.remove()');
+  });
+});
+
+describe('BeatStomp destroy cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'ui/beat-stomp.ts'), 'utf-8'
+  );
+
+  it('has a destroy() method', () => {
+    expect(src).toContain('destroy(): void');
+  });
+
+  it('removes key event listeners unconditionally', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    const body = destroyMatch![1];
+    expect(body).toContain("removeEventListener('keydown'");
+    expect(body).toContain("removeEventListener('keyup'");
+  });
+
+  it('disposes Tone.js kickSynth', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    expect(destroyMatch![1]).toContain('this.kickSynth.dispose()');
+  });
+});
+
+describe('VisualPanel destroy cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'ui/visual-panel.ts'), 'utf-8'
+  );
+
+  it('has a destroy() method', () => {
+    expect(src).toContain('destroy(): void');
+  });
+
+  it('removes panel and toggle from DOM', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    const body = destroyMatch![1];
+    expect(body).toContain('this.panel.remove()');
+    expect(body).toContain('this.toggleBtn.remove()');
+  });
+
+  it('nulls all callbacks', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    const body = destroyMatch![1];
+    expect(body).toContain('this.themeCallback = null');
+    expect(body).toContain('this.modeCallback = null');
+    expect(body).toContain('this.moodCallback = null');
+    expect(body).toContain('this.reactivityCallback = null');
+  });
+});
+
+describe('MixerPanel destroy cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'ui/mixer-panel.ts'), 'utf-8'
+  );
+
+  it('has a destroy() method', () => {
+    expect(src).toContain('destroy(): void');
+  });
+
+  it('removes panel and toggle from DOM', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    const body = destroyMatch![1];
+    expect(body).toContain('this.panel.remove()');
+    expect(body).toContain('this.toggleBtn.remove()');
+  });
+
+  it('nulls callbacks and references', () => {
+    const destroyMatch = src.match(/destroy\(\)[\s\S]*?\{([\s\S]*?)\n  \}/);
+    expect(destroyMatch).toBeTruthy();
+    const body = destroyMatch![1];
+    expect(body).toContain('this.muteCallback = null');
+    expect(body).toContain('this.volumeCallback = null');
+    expect(body).toContain('this.effectsManager = null');
+  });
+});
+
+// ── Main: new UI component cleanup on unload ──────────────────────────
+
+describe('Main beforeunload cleans up all UI components', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'main.ts'), 'utf-8'
+  );
+
+  it('calls wordRain.destroy() on unload', () => {
+    expect(src).toContain('wordRain.destroy()');
+  });
+
+  it('calls beatStomp.destroy() on unload', () => {
+    expect(src).toContain('beatStomp.destroy()');
+  });
+
+  it('calls visualPanel.destroy() on unload', () => {
+    expect(src).toContain('visualPanel.destroy()');
+  });
+
+  it('calls mixerPanel.destroy() on unload', () => {
+    expect(src).toContain('mixerPanel.destroy()');
+  });
+});
+
+// ── Soundprint: ImageBitmap.close() after use ────────────────────────
+
+describe('Soundprint ImageBitmap cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, 'ui/soundprint.ts'), 'utf-8'
+  );
+
+  it('closes ImageBitmap after drawing in generateSoundprint', () => {
+    // Find the first createImageBitmap usage and verify close() follows drawImage
+    const matches = src.match(/createImageBitmap[\s\S]*?img\.close\(\)/g);
+    expect(matches).toBeTruthy();
+    expect(matches!.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// ── SessionManager: sessionLastActivity cleanup ──────────────────────
+
+describe('SessionManager sessionLastActivity cleanup', () => {
+  const src = readFileSync(
+    resolve(__dirname, '../../api-server/src/session-manager.ts'), 'utf-8'
+  );
+
+  it('deletes sessionLastActivity when session closes due to empty participants', () => {
+    // Find the block that deletes sessions when participants.size === 0
+    const emptyBlock = src.match(/participants\.size\s*===\s*0\)\s*\{([\s\S]*?)\}/);
+    expect(emptyBlock).toBeTruthy();
+    expect(emptyBlock![1]).toContain('this.sessionLastActivity.delete(sessionId)');
+  });
+});
+
 // ── Mapper: no intermediate allocations in updateFromComposition ──────
 
 describe('Mapper hot-path allocation avoidance', () => {

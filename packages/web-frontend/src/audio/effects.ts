@@ -784,10 +784,19 @@ export class EffectsManager {
   }
 
   dispose() {
+    // Disconnect before dispose to prevent orphaned Web Audio graph connections
     for (const [, effects] of this.perTrackEffects) {
-      effects.forEach(e => e.dispose());
+      effects.forEach(e => {
+        try { e.disconnect(); } catch { /* already disconnected */ }
+        e.dispose();
+      });
+    }
+    for (const [, gain] of this.sidechainGains) {
+      try { gain.disconnect(); } catch { /* already disconnected */ }
+      gain.dispose();
     }
     for (const [, channel] of this.trackChannels) {
+      try { channel.disconnect(); } catch { /* already disconnected */ }
       channel.dispose();
     }
     this.perTrackEffects.clear();
@@ -796,12 +805,17 @@ export class EffectsManager {
     this.sidechainGains.clear();
     this.sidechainTargets.clear();
     if (this.masterConvolver) {
+      try { this.masterConvolver.disconnect(); } catch { /* already disconnected */ }
       this.masterConvolver.dispose();
       this.masterConvolver = null;
     }
+    try { this.masterChannel.disconnect(); } catch { /* already disconnected */ }
     this.masterChannel.dispose();
+    try { this.masterCompressor.disconnect(); } catch { /* already disconnected */ }
     this.masterCompressor.dispose();
+    try { this.masterReverb.disconnect(); } catch { /* already disconnected */ }
     this.masterReverb.dispose();
+    try { this.masterLimiter.disconnect(); } catch { /* already disconnected */ }
     this.masterLimiter.dispose();
   }
 }

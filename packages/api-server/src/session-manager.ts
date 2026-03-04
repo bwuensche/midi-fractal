@@ -429,6 +429,7 @@ export class SessionManager {
     // If session is empty, clean it up
     if (session.participants.size === 0) {
       this.sessions.delete(sessionId);
+      this.sessionLastActivity.delete(sessionId);
       console.log(`[session-manager] Session ${sessionId} closed (empty)`);
     }
   }

@@ -130,6 +130,24 @@ export class BeatStomp {
     setTimeout(() => this.toggleBtn.classList.remove('beat-stomp-flash'), 200);
   }
 
+  destroy(): void {
+    // Remove key listeners unconditionally
+    document.removeEventListener('keydown', this.handleKeyDown);
+    document.removeEventListener('keyup', this.handleKeyUp);
+    this.active = false;
+    this.isHolding = false;
+    // Dispose Tone.js synth
+    if (this.kickSynth) {
+      this.kickSynth.dispose();
+      this.kickSynth = null;
+    }
+    this.toggleBtn.remove();
+    this.noteCallback = null;
+    this.transitionCallback = null;
+    const style = document.getElementById('beat-stomp-styles');
+    if (style) style.remove();
+  }
+
   private injectStyles(): void {
     if (document.getElementById('beat-stomp-styles')) return;
     const style = document.createElement('style');

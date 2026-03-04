@@ -217,6 +217,10 @@ function main() {
     router.destroy();
     theremin.destroy();
     momentCapture.destroy();
+    wordRain.destroy();
+    beatStomp.destroy();
+    visualPanel.destroy();
+    mixerPanel.destroy();
   };
   window.addEventListener('beforeunload', handleBeforeUnload);
 

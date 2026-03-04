@@ -491,6 +491,19 @@ export class MixerPanel {
     }
   }
 
+  destroy(): void {
+    if (this.soundDesigner) {
+      this.soundDesigner.close();
+    }
+    this.panel.remove();
+    this.toggleBtn.remove();
+    this.muteCallback = null;
+    this.volumeCallback = null;
+    this.grooveCallback = null;
+    this.soundDesigner = null;
+    this.effectsManager = null;
+  }
+
   onMuteChange(cb: MuteCallback) {
     this.muteCallback = cb;
   }

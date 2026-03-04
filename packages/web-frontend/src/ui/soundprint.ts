@@ -53,6 +53,7 @@ export async function generateSoundprint(
 
   // Draw fractal background
   ctx.drawImage(img, 0, 0, size, size);
+  img.close(); // Free GPU memory
 
   // Vignette border overlay
   const vignette = ctx.createRadialGradient(
@@ -145,6 +146,7 @@ export async function generateThumbnail(
   const ctx = offscreen.getContext('2d');
   if (!ctx) throw new Error('Failed to get 2D canvas context for thumbnail');
   ctx.drawImage(img, 0, 0, width, height);
+  img.close(); // Free GPU memory
 
   return offscreen.toDataURL('image/jpeg', 0.75);
 }

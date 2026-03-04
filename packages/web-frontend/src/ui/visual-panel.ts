@@ -473,6 +473,24 @@ export class VisualPanel {
 
   // ── Public API ───────────────────────────────────────────────
 
+  destroy(): void {
+    this.panel.remove();
+    this.toggleBtn.remove();
+    this.themeSwatches.clear();
+    this.modeBtns.clear();
+    this.moodBtns.clear();
+    this.vibeBtns.clear();
+    this.themeCallback = null;
+    this.modeCallback = null;
+    this.moodCallback = null;
+    this.reactivityCallback = null;
+    this.vibeCallback = null;
+    this.paletteCallback = null;
+    this.symmetryCallback = null;
+    const style = document.getElementById('midi-fractal-visual-panel-style');
+    if (style) style.remove();
+  }
+
   onThemeChange(cb: ThemeCallback): void {
     this.themeCallback = cb;
   }

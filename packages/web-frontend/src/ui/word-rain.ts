@@ -131,6 +131,13 @@ export class WordRain {
     }, (duration + 0.5) * 1000);
   }
 
+  destroy(): void {
+    this.enabled = false;
+    this.container.remove();
+    const style = document.getElementById('word-rain-styles');
+    if (style) style.remove();
+  }
+
   private injectStyles(): void {
     if (document.getElementById('word-rain-styles')) return;
     const style = document.createElement('style');
