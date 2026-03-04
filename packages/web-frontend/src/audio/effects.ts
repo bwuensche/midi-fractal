@@ -1,7 +1,7 @@
 import * as Tone from 'tone';
 import type { InstrumentType, AutomatableParam } from '../types';
 import type { Instrument, DrumKit } from './instruments';
-import { isDrumKit, isPluckSynth } from './instruments';
+import { isDrumKit, isPluckSynth, isSampler } from './instruments';
 
 // Default stereo pan positions per instrument type
 const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
@@ -130,6 +130,11 @@ export class EffectsManager {
           instrument.noise.connect(drumHPF);
           instrument.membrane.connect(drumHPF);
           instrument.metal.connect(drumHPF);
+          drumHPF.connect(drumComp);
+          drumComp.connect(automationFilter);
+        } else if (isSampler(instrument)) {
+          // Sampled drum kit — single Sampler output
+          instrument.connect(drumHPF);
           drumHPF.connect(drumComp);
           drumComp.connect(automationFilter);
         }

@@ -2,6 +2,7 @@ import type { Composition, Track, InstrumentType, GrooveTemplate } from '../type
 import type { EffectsManager } from '../audio/effects';
 import { attachSliderFill } from './slider-fill';
 import { SoundDesigner } from './sound-designer';
+import { SampleManager, type SampleStatus } from '../audio/sample-manager';
 
 type MuteCallback = (trackId: string, muted: boolean) => void;
 type VolumeCallback = (trackId: string, volume: number) => void;
@@ -61,6 +62,9 @@ export class MixerPanel {
   private expandedTrackId: string | null = null;
   private effectsManager: EffectsManager | null = null;
   private jamSession: { isTrackLockedByMe(trackId: string): boolean; getTrackLockerName(trackId: string): string | null; getTrackLockerColor(trackId: string): string | null; getParticipantId(): string | null } | null = null;
+  private sampleStatusUnsub: (() => void) | null = null;
+  private toastShown = false;
+  private pendingSampleTypes: Set<InstrumentType> = new Set();
 
   constructor() {
     this.injectStyles();
@@ -316,6 +320,56 @@ export class MixerPanel {
         border: none;
         cursor: pointer;
       }
+      .mixer-hd-badge {
+        display: inline-block;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: linear-gradient(135deg, rgba(212, 178, 78, 0.25), rgba(212, 178, 78, 0.15));
+        color: rgba(212, 178, 78, 0.9);
+        border: 1px solid rgba(212, 178, 78, 0.25);
+        margin-left: 4px;
+        vertical-align: middle;
+        line-height: 1;
+      }
+      .mixer-hd-badge.mixer-hd--loading {
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.08);
+        animation: mixer-hd-shimmer 1.5s ease-in-out infinite;
+      }
+      @keyframes mixer-hd-shimmer {
+        0%, 100% { opacity: 0.4; }
+        50% { opacity: 1; }
+      }
+      .mixer-samples-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: rgba(18, 16, 12, 0.95);
+        border: 1px solid rgba(212, 178, 78, 0.3);
+        border-radius: 10px;
+        padding: 10px 20px;
+        color: rgba(212, 178, 78, 0.9);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.3px;
+        z-index: 10001;
+        opacity: 0;
+        animation: mixer-toast-in 0.3s ease forwards, mixer-toast-out 0.3s ease 2.5s forwards;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+      }
+      @keyframes mixer-toast-in {
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+      @keyframes mixer-toast-out {
+        to { opacity: 0; transform: translateX(-50%) translateY(10px); }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -369,6 +423,65 @@ export class MixerPanel {
       }
     }
     this.rebuildTrackList(composition.tracks);
+    this.setupSampleTracking(composition.tracks);
+  }
+
+  private setupSampleTracking(tracks: Track[]): void {
+    // Unsubscribe previous listener
+    if (this.sampleStatusUnsub) {
+      this.sampleStatusUnsub();
+      this.sampleStatusUnsub = null;
+    }
+
+    const sm = SampleManager.instance;
+    if (!sm.enabled) return;
+
+    // Track which instrument types in this composition have sample definitions
+    this.pendingSampleTypes = new Set(
+      tracks
+        .filter(t => sm.hasSampleDefinition(t.instrument))
+        .map(t => t.instrument)
+    );
+
+    // If all already loaded, no need to listen
+    const allLoaded = [...this.pendingSampleTypes].every(t => sm.isLoaded(t));
+    if (allLoaded) return;
+
+    this.sampleStatusUnsub = sm.onStatusChange((type, status) => {
+      // Update HD badges in the mixer
+      const badges = this.trackList.querySelectorAll(`[data-hd-instrument="${type}"]`);
+      badges.forEach(badge => {
+        const el = badge as HTMLElement;
+        if (status === 'loaded') {
+          el.textContent = 'HD';
+          el.classList.remove('mixer-hd--loading');
+          el.style.opacity = '1';
+        } else if (status === 'loading') {
+          el.textContent = 'HD';
+          el.classList.add('mixer-hd--loading');
+          el.style.opacity = '1';
+        }
+      });
+
+      // Check if all composition samples are now loaded — show toast once
+      if (status === 'loaded' && this.pendingSampleTypes.has(type)) {
+        const allNowLoaded = [...this.pendingSampleTypes].every(t => sm.isLoaded(t));
+        if (allNowLoaded && !this.toastShown) {
+          this.toastShown = true;
+          this.showSampleToast();
+        }
+      }
+    });
+  }
+
+  private showSampleToast(): void {
+    const toast = document.createElement('div');
+    toast.className = 'mixer-samples-toast';
+    toast.textContent = 'HD samples loaded — press Play for enhanced audio';
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      try { toast.remove(); } catch {}
+    }, 3500);
   }
 
   private rebuildTrackList(tracks: Track[]) {
@@ -424,6 +537,25 @@ export class MixerPanel {
       const inst = document.createElement('div');
       inst.className = 'mixer-track-instrument';
       inst.textContent = track.instrument;
+
+      // HD sample badge
+      const sm = SampleManager.instance;
+      if (sm.hasSampleDefinition(track.instrument)) {
+        const hdBadge = document.createElement('span');
+        hdBadge.className = 'mixer-hd-badge';
+        hdBadge.dataset.hdInstrument = track.instrument;
+        const status = sm.getStatus(track.instrument);
+        if (status === 'loaded') {
+          hdBadge.textContent = 'HD';
+        } else if (status === 'loading') {
+          hdBadge.textContent = 'HD';
+          hdBadge.classList.add('mixer-hd--loading');
+        } else {
+          hdBadge.textContent = 'HD';
+          hdBadge.style.opacity = '0';
+        }
+        inst.appendChild(hdBadge);
+      }
       info.appendChild(inst);
 
       // Show lock info below instrument name
@@ -544,6 +676,10 @@ export class MixerPanel {
   destroy(): void {
     if (this.soundDesigner) {
       this.soundDesigner.close();
+    }
+    if (this.sampleStatusUnsub) {
+      this.sampleStatusUnsub();
+      this.sampleStatusUnsub = null;
     }
     this.panel.remove();
     this.toggleBtn.remove();

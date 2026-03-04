@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import type { InstrumentType } from '../types';
 import type { EffectsManager } from './effects';
+import { SampleManager } from './sample-manager';
 
 export type DrumKit = {
   noise: Tone.NoiseSynth;
@@ -8,7 +9,7 @@ export type DrumKit = {
   metal: Tone.MetalSynth;
 };
 
-export type Instrument = Tone.PolySynth | DrumKit | Tone.PluckSynth | Tone.MonoSynth;
+export type Instrument = Tone.PolySynth | DrumKit | Tone.PluckSynth | Tone.MonoSynth | Tone.Sampler;
 
 /** Factory functions for each instrument type. Each call creates a fresh Tone.js instance. */
 const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
@@ -310,8 +311,25 @@ const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
 /** All instrument type keys, derived from the factory map */
 export const ALL_INSTRUMENT_TYPES = Object.keys(INSTRUMENT_FACTORIES) as InstrumentType[];
 
-/** Create a single instrument instance by type */
+/** Create a single instrument instance by type.
+ *  If HD samples are loaded for this instrument, returns a fresh Tone.Sampler.
+ *  Otherwise returns the synth fallback and triggers background sample loading.
+ */
 export function createInstrument(type: InstrumentType): Instrument {
+  const manager = SampleManager.instance;
+
+  // Use sampled version if available (non-drum instruments only —
+  // sampled drums use a single Sampler instead of the DrumKit triple)
+  if (manager.enabled && manager.isLoaded(type)) {
+    const sampler = manager.createFreshSampler(type);
+    if (sampler) return sampler;
+  }
+
+  // Start background load for instruments that have sample definitions
+  if (manager.enabled && manager.hasSampleDefinition(type)) {
+    manager.loadInBackground(type);
+  }
+
   const factory = INSTRUMENT_FACTORIES[type];
   if (!factory) {
     console.warn(`Unknown instrument type: ${type}, falling back to piano`);
@@ -358,5 +376,9 @@ export function isDrumKit(inst: Instrument): inst is DrumKit {
 
 export function isPluckSynth(inst: Instrument): inst is Tone.PluckSynth {
   return inst instanceof Tone.PluckSynth;
+}
+
+export function isSampler(inst: Instrument): inst is Tone.Sampler {
+  return inst instanceof Tone.Sampler;
 }
 

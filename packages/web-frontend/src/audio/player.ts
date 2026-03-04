@@ -1,10 +1,11 @@
 import * as Tone from 'tone';
 import type { Composition, Note, InstrumentType, TrackExpression } from '../types';
 import { midiToNoteName } from '@midi-fractal/shared';
-import { createInstruments, createInstrument, isDrumKit, isPluckSynth, type Instrument } from './instruments';
+import { createInstruments, createInstrument, isDrumKit, isPluckSynth, isSampler, type Instrument } from './instruments';
 import { EffectsManager, type ReverbPreset } from './effects';
 import { AutomationEngine } from './automation-engine';
 import { ExpressionEngine, type ProcessedNote } from './expression-engine';
+import { SampleManager } from './sample-manager';
 
 export type BeatCallback = (beat: number) => void;
 export type NoteCallback = (note: Note) => void;
@@ -57,6 +58,9 @@ export class AudioPlayer {
     this.effects.dispose();
     this.effects = new EffectsManager();
     this.automationEngine = new AutomationEngine(this.effects);
+
+    // Preload samples for all instruments in this composition
+    SampleManager.instance.preloadForComposition(composition.tracks);
 
     // Create per-track instrument instances so tracks with the same type don't share a synth
     this.instruments = new Map();
@@ -167,7 +171,16 @@ export class AudioPlayer {
       }, time);
 
       try {
-        if (type === 'drums' && isDrumKit(instrument)) {
+        if (type === 'drums' && isSampler(instrument)) {
+          // Sampled drum kit — map MIDI pitches to sample note names
+          const vel = (humanizedVelocity / 127) * volume;
+          instrument.triggerAttackRelease(
+            midiToNoteName(note.pitch),
+            durationInBeats,
+            time,
+            vel
+          );
+        } else if (type === 'drums' && isDrumKit(instrument)) {
           const vel = (humanizedVelocity / 127) * volume;
           if (note.pitch <= 40) {
             // Kicks and low toms
