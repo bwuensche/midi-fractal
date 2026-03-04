@@ -51,8 +51,10 @@ describe('1.1 Per-instrument particle colors', () => {
       expect(particleRenderVert).toContain('varying vec3 v_color');
     });
 
-    it('assigns v_color from u_instrumentColors[instIdx]', () => {
-      expect(particleRenderVert).toContain('v_color = u_instrumentColors[instIdx]');
+    it('assigns v_color from u_instrumentColors via loop (WebGL 1.0 compat)', () => {
+      // WebGL 1.0 strict drivers don't allow dynamic array indexing,
+      // so the shader uses a loop: if (i == instIdx) v_color = u_instrumentColors[i]
+      expect(particleRenderVert).toContain('v_color = u_instrumentColors[i]');
     });
   });
 
