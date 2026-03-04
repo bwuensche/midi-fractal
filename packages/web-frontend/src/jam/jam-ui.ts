@@ -137,6 +137,7 @@ export class JamUI {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
           overlay.remove();
+          document.removeEventListener('keydown', handleEsc);
           resolve(null);
         }
       });

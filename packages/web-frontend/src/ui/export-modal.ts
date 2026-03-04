@@ -211,7 +211,22 @@ export class ExportModal {
       const cancelBtn = document.createElement('button');
       cancelBtn.className = 'export-action-btn export-action-btn--cancel';
       cancelBtn.textContent = 'Cancel';
+      // Escape key to cancel — defined early so cleanup() can reference it
+      const escHandler = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          cleanup();
+          this.close();
+          resolve(null);
+        }
+      };
+
+      /** Remove the escape listener. Must be called on ALL resolve paths. */
+      const cleanup = () => {
+        document.removeEventListener('keydown', escHandler);
+      };
+
       cancelBtn.addEventListener('click', () => {
+        cleanup();
         this.close();
         resolve(null);
       });
@@ -232,6 +247,7 @@ export class ExportModal {
           quality: selectedQuality,
         };
 
+        cleanup();
         this.close();
         resolve(options);
       });
@@ -246,19 +262,12 @@ export class ExportModal {
       // Click on overlay background to cancel
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
+          cleanup();
           this.close();
           resolve(null);
         }
       });
 
-      // Escape key to cancel
-      const escHandler = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          document.removeEventListener('keydown', escHandler);
-          this.close();
-          resolve(null);
-        }
-      };
       document.addEventListener('keydown', escHandler);
 
       // Animate in

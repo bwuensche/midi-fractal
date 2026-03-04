@@ -18,6 +18,7 @@ export class WebSocketBridge {
   private rateLimits = new Map<WebSocket, { count: number; resetTime: number }>();
   private aliveClients = new WeakSet<WebSocket>();
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+  private stateListeners: Array<{ event: string; handler: (...args: any[]) => void }> = [];
 
   private safeSend(ws: WebSocket, data: string): void {
     try {
@@ -231,45 +232,51 @@ export class WebSocketBridge {
       });
     });
 
-    // Broadcast state updates whenever composition changes
-    this.state.on('change', (composition) => {
+    // Broadcast state updates whenever composition changes — track listeners for cleanup
+    const onChange = (composition: any) => {
       this.broadcast({ type: 'state_update', composition });
-    });
-
-    // Broadcast agent visuals updates
-    this.state.on('visuals_change', (visuals) => {
+    };
+    const onVisualsChange = (visuals: any) => {
       this.broadcast({ type: 'agent_visuals_update', visuals });
-    });
-
-    // Broadcast theme changes
-    this.state.on('theme_change', (themeId: string) => {
+    };
+    const onThemeChange = (themeId: string) => {
       const msg: ThemeUpdateMessage = { type: 'theme_update', themeId };
       this.broadcast(msg);
-    });
-
-    // Broadcast visualization mode changes
-    this.state.on('visualization_mode_change', (mode: string) => {
+    };
+    const onVizModeChange = (mode: string) => {
       const msg: VisualizationModeMessage = { type: 'visualization_mode', mode: mode as VisualizationType };
       this.broadcast(msg);
-    });
-
-    // Broadcast blueprint changes
-    this.state.on('blueprint_change', (blueprint: CompositionBlueprint) => {
+    };
+    const onBlueprintChange = (blueprint: CompositionBlueprint) => {
       const msg: BlueprintUpdateMessage = { type: 'blueprint_update', blueprint };
       this.broadcast(msg);
-    });
-
-    // Broadcast camera path changes
-    this.state.on('camera_path_change', (cameraPath: CameraPath | null) => {
+    };
+    const onCameraPathChange = (cameraPath: CameraPath | null) => {
       const msg: CameraPathUpdateMessage = { type: 'camera_path_update', cameraPath };
       this.broadcast(msg);
-    });
-
-    // Broadcast layer setup changes
-    this.state.on('layer_setup_change', (layerSetup: LayerSetup | null) => {
+    };
+    const onLayerSetupChange = (layerSetup: LayerSetup | null) => {
       const msg: LayerSetupUpdateMessage = { type: 'layer_setup_update', layerSetup };
       this.broadcast(msg);
-    });
+    };
+
+    this.state.on('change', onChange);
+    this.state.on('visuals_change', onVisualsChange);
+    this.state.on('theme_change', onThemeChange);
+    this.state.on('visualization_mode_change', onVizModeChange);
+    this.state.on('blueprint_change', onBlueprintChange);
+    this.state.on('camera_path_change', onCameraPathChange);
+    this.state.on('layer_setup_change', onLayerSetupChange);
+
+    this.stateListeners = [
+      { event: 'change', handler: onChange },
+      { event: 'visuals_change', handler: onVisualsChange },
+      { event: 'theme_change', handler: onThemeChange },
+      { event: 'visualization_mode_change', handler: onVizModeChange },
+      { event: 'blueprint_change', handler: onBlueprintChange },
+      { event: 'camera_path_change', handler: onCameraPathChange },
+      { event: 'layer_setup_change', handler: onLayerSetupChange },
+    ];
 
     console.log(`[ws-bridge] WebSocket server listening on port ${WS_PORT}`);
   }
@@ -312,6 +319,12 @@ export class WebSocketBridge {
   }
 
   destroy(): void {
+    // Remove all EventEmitter listeners from state to prevent accumulation
+    for (const { event, handler } of this.stateListeners) {
+      this.state.off(event, handler);
+    }
+    this.stateListeners = [];
+
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;
