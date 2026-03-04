@@ -189,7 +189,7 @@ const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
 
   // Tabla: MembraneSynth with quick tight pitch bend
   tabla: () => new Tone.PolySynth(Tone.MembraneSynth, {
-    pitchDecay: 0.03, octaves: 8,
+    pitchDecay: 0.03, octaves: 3,
     envelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.15 },
   }),
 
@@ -240,9 +240,9 @@ const INSTRUMENT_FACTORIES: Record<InstrumentType, () => Instrument> = {
     modulationEnvelope: { attack: 0.1, decay: 0.3, sustain: 0.7, release: 0.5 },
   }),
 
-  // Glockenspiel: FM synthesis with very high harmonicity for bright icy chime
+  // Glockenspiel: FM synthesis with bright bell-like chime
   glockenspiel: () => new Tone.PolySynth(Tone.FMSynth, {
-    harmonicity: 14, modulationIndex: 18,
+    harmonicity: 6, modulationIndex: 10,
     oscillator: { type: 'sine' },
     envelope: { attack: 0.001, decay: 1.0, sustain: 0, release: 1.0 },
     modulation: { type: 'sine' },

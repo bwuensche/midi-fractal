@@ -4,7 +4,7 @@
  * - Default reverb preset
  * - Sidechain duck parameters (gain, attack, release)
  * - IR generation parameters per preset (duration, decay, cutoff)
- * - DEFAULT_PAN values for all 22 instruments
+ * - DEFAULT_PAN values for all 38 instruments
  *
  * These test the data layer and interface contracts without DOM dependencies.
  */
@@ -35,13 +35,17 @@ const IR_PARAMS: Record<Exclude<ReverbPreset, 'algorithmic'>, { duration: number
   room:       { duration: 0.8, decay: 5.0, cutoff: 10000 },
 };
 
-// Default pan positions per instrument
+// Default pan positions per instrument (all 38)
 const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
   piano: 0, bass: 0, drums: 0, pad: 0, organ: 0,
   strings: -0.2, pluck: -0.25, brass: -0.3, marimba: -0.15,
   synth: 0.15, bells: 0.3, woodwind: 0.25, harp: 0.35, lead: 0.1,
   guitar: -0.1, sitar: 0.2, kalimba: -0.2,
   cello: -0.25, flute: 0.3, choir: 0, subbass: 0, wobble: 0.05,
+  timpani: 0, tabla: 0.1, vibraphone: 0.15, clavinet: -0.2,
+  harpsichord: -0.15, steelpan: 0.25, noise: 0, accordion: -0.1,
+  glockenspiel: 0.1, rain: 0, wind: 0, ocean: 0,
+  musicbox: -0.1, rhodes: -0.15, supersaw: 0, didgeridoo: 0,
 };
 
 const ALL_INSTRUMENTS: InstrumentType[] = [
@@ -50,6 +54,10 @@ const ALL_INSTRUMENTS: InstrumentType[] = [
   'brass', 'woodwind', 'marimba', 'harp',
   'guitar', 'sitar', 'kalimba',
   'cello', 'flute', 'choir', 'subbass', 'wobble',
+  'timpani', 'tabla', 'vibraphone', 'clavinet',
+  'harpsichord', 'steelpan', 'noise', 'accordion',
+  'glockenspiel', 'rain', 'wind', 'ocean',
+  'musicbox', 'rhodes', 'supersaw', 'didgeridoo',
 ];
 
 // ── ReverbPreset Type ───────────────────────────────────────
@@ -182,7 +190,7 @@ describe('IR generation parameters', () => {
 // ── DEFAULT_PAN Values ──────────────────────────────────────
 
 describe('DEFAULT_PAN values', () => {
-  it('has pan values for all 22 instruments', () => {
+  it('has pan values for all 38 instruments', () => {
     for (const inst of ALL_INSTRUMENTS) {
       expect(DEFAULT_PAN).toHaveProperty(inst);
     }
