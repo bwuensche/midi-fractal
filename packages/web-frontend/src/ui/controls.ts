@@ -94,6 +94,13 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
     }
 
     #controls {
+      /* Use margin centering instead of left/transform so bar can grow to fit content */
+      left: 0;
+      right: 0;
+      transform: none;
+      margin-left: auto;
+      margin-right: auto;
+      width: fit-content;
       max-width: calc(100vw - 48px);
       overflow: visible;
     }
@@ -450,12 +457,14 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
       font-size: 11px;
       font-family: 'Cormorant Garamond', serif;
       letter-spacing: 0.1em;
-      margin-left: auto;
-      margin-right: 10px;
       display: flex;
       align-items: center;
       gap: 6px;
       cursor: default;
+    }
+
+    .ctrl-group[data-group="status"] {
+      margin-left: 0;
     }
 
     .status-text {
@@ -1069,7 +1078,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   // ═══════════════════════════════════════════════════════════
   // Overflow handling
   // ═══════════════════════════════════════════════════════════
-  const COLLAPSE_PRIORITY = ['nav', 'recording', 'interactive'];
+  const COLLAPSE_PRIORITY = ['nav', 'recording', 'interactive', 'create'];
   const overflowWrapper = document.createElement('span');
   overflowWrapper.style.cssText = 'position: relative; display: none;';
 
@@ -1152,17 +1161,24 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
   // Simple overflow check: ResizeObserver on container
   let lastFailedRestore = '';
   const resizeObserver = new ResizeObserver(() => {
-    const isOverflowing = container.scrollWidth > container.clientWidth;
+    // With fit-content, the bar grows to fit so scrollWidth === clientWidth.
+    // Detect overflow by checking if the bar is at or near its max-width cap,
+    // which means content would be wider if unconstrained.
+    function checkOverflow(): boolean {
+      const maxDesired = window.innerWidth - 48;
+      return container.getBoundingClientRect().width >= maxDesired - 2;
+    }
 
-    if (isOverflowing) {
-      // Collapse next group in priority order
+    if (checkOverflow()) {
+      // Collapse groups until content fits (may need multiple in one pass
+      // since the bar width may not change when constrained by left:50%)
       for (const name of COLLAPSE_PRIORITY) {
         if (!collapsedGroups.includes(name)) {
           const g = groups.get(name);
           if (g && g.children.length > 0) {
             collapseGroup(name);
-            lastFailedRestore = ''; // Reset: layout changed
-            break; // Re-check on next observation
+            lastFailedRestore = '';
+            if (!checkOverflow()) break;
           }
         }
       }
@@ -1174,7 +1190,7 @@ export function createControls(container: HTMLElement, callbacks: ControlsCallba
         // If restoring causes overflow, next observation will re-collapse
         // and we'll record it to prevent thrashing
         requestAnimationFrame(() => {
-          if (container.scrollWidth > container.clientWidth) {
+          if (container.getBoundingClientRect().width >= window.innerWidth - 50) {
             lastFailedRestore = last;
           }
         });
