@@ -73,8 +73,8 @@ describe('Phase 1: Labels, Descriptions & Guidance', () => {
 
   // 1.3 Human-readable track controls
   describe('1.3 Human-readable track controls', () => {
-    it('track-editor.ts uses optgroup for instrument categories', () => {
-      expect(trackEditorTs).toContain('optgroup');
+    it('track-editor.ts uses InstrumentExplorer for instrument selection', () => {
+      expect(trackEditorTs).toContain('InstrumentExplorer');
     });
 
     it('track-editor.ts has selectTrack() public method', () => {
