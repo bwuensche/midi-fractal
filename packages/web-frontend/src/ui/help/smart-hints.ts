@@ -112,6 +112,30 @@ export const SMART_HINT_CONFIGS: SmartHintConfig[] = [
     durationMs: 7000,
     shouldShow: (hs) => !hs.isFeatureDiscovered('groove-used'),
   },
+  {
+    id: 'sound-designer-hint',
+    trigger: 'track-selected-in-editor',
+    delayMs: 8000,
+    message: 'Click the sound icon on your track to shape its tone with effects and presets',
+    durationMs: 8000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('sound-designer-opened'),
+  },
+  {
+    id: 'sound-preset-hint',
+    trigger: 'sound-designer-opened',
+    delayMs: 3000,
+    message: 'Try a sound preset to instantly transform your instrument',
+    durationMs: 7000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('sound-preset-applied'),
+  },
+  {
+    id: 'expression-controls-hint',
+    trigger: 'sound-designer-opened',
+    delayMs: 12000,
+    message: 'Scroll down to find groove and articulation controls for expressive timing',
+    durationMs: 7000,
+    shouldShow: (hs) => !hs.isFeatureDiscovered('expression-controls-used'),
+  },
 ];
 
 let stylesInjected = false;

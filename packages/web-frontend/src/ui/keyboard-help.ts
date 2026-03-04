@@ -123,6 +123,7 @@ const SHORTCUTS = [
       ['Delete', 'Delete selected notes'],
       ['Shift+Click', 'Select multiple notes'],
       ['I', 'Open Instrument Browser'],
+      ['D', 'Open Sound Designer for selected track'],
     ],
   },
   {

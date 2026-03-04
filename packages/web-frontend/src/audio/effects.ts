@@ -18,8 +18,21 @@ const DEFAULT_PAN: Partial<Record<InstrumentType, number>> = {
 
 export type ReverbPreset = 'algorithmic' | 'hall' | 'cathedral' | 'plate' | 'room';
 
+/** Current state of a track's effect parameters (null = effect not in chain) */
+export interface TrackEffectState {
+  volume: number;
+  pan: number;
+  filterCutoff: number;
+  filterResonance: number;
+  reverbWet: number | null;
+  delayWet: number | null;
+  delayFeedback: number | null;
+  distortion: number | null;
+  chorusWet: number | null;
+}
+
 /** Named effect node references for a track, enabling automation addressing */
-interface TrackEffectNodes {
+export interface TrackEffectNodes {
   automationFilter: Tone.Filter; // Transparent filter for automation sweeps
   reverb?: Tone.Reverb;
   delay?: Tone.FeedbackDelay;
@@ -567,6 +580,35 @@ export class EffectsManager {
 
   getTrackChannel(trackId: string): Tone.Channel | undefined {
     return this.trackChannels.get(trackId);
+  }
+
+  /**
+   * Read current effect parameter values for a track.
+   * Returns null for effects not present in the track's chain.
+   */
+  getTrackEffectState(trackId: string): TrackEffectState | null {
+    const channel = this.trackChannels.get(trackId);
+    const nodes = this.trackEffectNodes.get(trackId);
+    if (!channel || !nodes) return null;
+
+    const dbToLinear = (db: number) => db <= -60 ? 0 : Math.pow(10, db / 20);
+
+    return {
+      volume: dbToLinear(channel.volume.value),
+      pan: channel.pan.value,
+      filterCutoff: nodes.automationFilter.frequency.value as number,
+      filterResonance: nodes.automationFilter.Q.value as number,
+      reverbWet: nodes.reverb ? (nodes.reverb.wet.value as number) : null,
+      delayWet: nodes.delay ? (nodes.delay.wet.value as number) : null,
+      delayFeedback: nodes.delay ? (nodes.delay.feedback.value as number) : null,
+      distortion: nodes.distortion ? nodes.distortion.distortion : null,
+      chorusWet: nodes.chorus ? (nodes.chorus.wet.value as number) : null,
+    };
+  }
+
+  /** Get the named effect nodes for a track (for direct inspection) */
+  getTrackEffectNodes(trackId: string): TrackEffectNodes | undefined {
+    return this.trackEffectNodes.get(trackId);
   }
 
   /**

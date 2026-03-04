@@ -1,8 +1,11 @@
-import type { Composition, Track, InstrumentType } from '../types';
+import type { Composition, Track, InstrumentType, GrooveTemplate } from '../types';
+import type { EffectsManager } from '../audio/effects';
 import { attachSliderFill } from './slider-fill';
+import { SoundDesigner } from './sound-designer';
 
 type MuteCallback = (trackId: string, muted: boolean) => void;
 type VolumeCallback = (trackId: string, volume: number) => void;
+type GrooveCallback = (trackId: string, groove: GrooveTemplate) => void;
 
 const INSTRUMENT_ICONS: Record<InstrumentType, string> = {
   piano: '\u{1F3B9}',
@@ -52,7 +55,11 @@ export class MixerPanel {
   private isOpen = false;
   private muteCallback: MuteCallback | null = null;
   private volumeCallback: VolumeCallback | null = null;
+  private grooveCallback: GrooveCallback | null = null;
   private composition: Composition | null = null;
+  private soundDesigner: SoundDesigner | null = null;
+  private expandedTrackId: string | null = null;
+  private effectsManager: EffectsManager | null = null;
 
   constructor() {
     this.injectStyles();
@@ -169,7 +176,7 @@ export class MixerPanel {
         font-family: 'Cormorant Garamond', serif;
         color: rgba(255, 255, 255, 0.7);
         transform: translateX(100%);
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s ease;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -321,12 +328,39 @@ export class MixerPanel {
     this.toggleBtn.style.display = '';
   }
 
+  /** Set the EffectsManager instance (call once after player is created) */
+  setEffectsManager(effects: EffectsManager): void {
+    this.effectsManager = effects;
+    if (this.soundDesigner) {
+      this.soundDesigner.close();
+      this.soundDesigner = null;
+    }
+    this.soundDesigner = new SoundDesigner(effects);
+    this.soundDesigner.onGrooveChange((trackId, groove) => {
+      this.grooveCallback?.(trackId, groove);
+    });
+    this.expandedTrackId = null;
+  }
+
   updateComposition(composition: Composition) {
     this.composition = composition;
+    // If a designer is open, update it with the new track data
+    if (this.soundDesigner?.isOpen() && this.expandedTrackId) {
+      const track = composition.tracks.find(t => t.id === this.expandedTrackId);
+      if (track) {
+        this.soundDesigner.updateTrack(track);
+      }
+    }
     this.rebuildTrackList(composition.tracks);
   }
 
   private rebuildTrackList(tracks: Track[]) {
+    // Close the sound designer before rebuild (it will be re-opened if same track)
+    const wasExpanded = this.expandedTrackId;
+    if (this.soundDesigner?.isOpen()) {
+      this.soundDesigner.close();
+    }
+
     this.trackList.innerHTML = '';
 
     if (tracks.length === 0) {
@@ -334,10 +368,14 @@ export class MixerPanel {
       empty.style.cssText = 'padding: 20px 16px; color: rgba(255,255,255,0.3); font-size: 0.8rem; text-align: center;';
       empty.textContent = 'No tracks';
       this.trackList.appendChild(empty);
+      this.expandedTrackId = null;
       return;
     }
 
     for (const track of tracks) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'mixer-track-wrapper';
+
       const row = document.createElement('div');
       row.className = 'mixer-track';
       row.dataset.trackId = track.id;
@@ -377,6 +415,20 @@ export class MixerPanel {
       });
       controls.appendChild(muteBtn);
 
+      // Sound designer toggle button
+      if (this.effectsManager) {
+        const soundBtn = document.createElement('button');
+        soundBtn.className = 'sd-sound-toggle' + (this.expandedTrackId === track.id ? ' active' : '');
+        soundBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 3v18"/><path d="M14 8v8"/><path d="M18 5v14"/><path d="M22 10v4"/></svg>';
+        soundBtn.title = 'Sound Designer';
+        soundBtn.setAttribute('aria-label', `Open sound designer for ${track.name}`);
+        soundBtn.setAttribute('data-tour', 'sound-designer');
+        soundBtn.addEventListener('click', () => {
+          this.toggleSoundDesigner(track, wrapper);
+        });
+        controls.appendChild(soundBtn);
+      }
+
       // Volume slider
       const vol = document.createElement('input');
       vol.type = 'range';
@@ -396,7 +448,46 @@ export class MixerPanel {
       controls.appendChild(vol);
 
       row.appendChild(controls);
-      this.trackList.appendChild(row);
+      wrapper.appendChild(row);
+      this.trackList.appendChild(wrapper);
+
+      // Re-expand if this was the previously expanded track
+      if (wasExpanded === track.id && this.soundDesigner && this.effectsManager) {
+        this.expandedTrackId = track.id;
+        this.soundDesigner.show(wrapper, track);
+        // Update toggle button state
+        const toggleBtns = wrapper.querySelectorAll('.sd-sound-toggle');
+        toggleBtns.forEach(btn => btn.classList.add('active'));
+      }
+    }
+  }
+
+  private toggleSoundDesigner(track: Track, wrapper: HTMLElement): void {
+    if (!this.soundDesigner) return;
+
+    if (this.expandedTrackId === track.id) {
+      // Collapse
+      this.soundDesigner.close();
+      this.expandedTrackId = null;
+      // Update toggle button state
+      this.trackList.querySelectorAll('.sd-sound-toggle').forEach(btn => btn.classList.remove('active'));
+      // Restore panel width
+      this.panel.style.width = '';
+    } else {
+      // Close any open designer first
+      this.soundDesigner.close();
+      this.trackList.querySelectorAll('.sd-sound-toggle').forEach(btn => btn.classList.remove('active'));
+
+      // Open for this track
+      this.expandedTrackId = track.id;
+      this.soundDesigner.show(wrapper, track);
+
+      // Highlight active toggle
+      const btn = wrapper.querySelector('.sd-sound-toggle');
+      if (btn) btn.classList.add('active');
+
+      // Widen panel for designer
+      this.panel.style.width = '340px';
     }
   }
 
@@ -406,5 +497,9 @@ export class MixerPanel {
 
   onVolumeChange(cb: VolumeCallback) {
     this.volumeCallback = cb;
+  }
+
+  onGrooveChange(cb: GrooveCallback) {
+    this.grooveCallback = cb;
   }
 }

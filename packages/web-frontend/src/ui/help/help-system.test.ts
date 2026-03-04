@@ -398,6 +398,26 @@ describe('EDITOR_TOUR data contracts', () => {
       expect(step.id).toMatch(/^editor-/);
     }
   });
+
+  it('has sound-designer step', () => {
+    const step = EDITOR_TOUR.find(s => s.id === 'editor-sound-designer');
+    expect(step).toBeDefined();
+    expect(step!.title).toBe('Sound Designer');
+  });
+
+  it('sound-designer step comes after instrument-browser and before pianoroll', () => {
+    const browserIdx = EDITOR_TOUR.findIndex(s => s.id === 'editor-instrument-browser');
+    const sdIdx = EDITOR_TOUR.findIndex(s => s.id === 'editor-sound-designer');
+    const prIdx = EDITOR_TOUR.findIndex(s => s.id === 'editor-pianoroll');
+    expect(browserIdx).toBeLessThan(sdIdx);
+    expect(sdIdx).toBeLessThan(prIdx);
+  });
+
+  it('sound-designer step targets data-tour attribute', () => {
+    const step = EDITOR_TOUR.find(s => s.id === 'editor-sound-designer');
+    expect(step!.target).toContain('data-tour');
+    expect(step!.target).toContain('sound-designer');
+  });
 });
 
 // ── HelpMenu ────────────────────────────────────────────────
@@ -462,6 +482,15 @@ describe('HelpMenu (help-menu.ts)', () => {
 
   it('has improved kbd contrast', () => {
     expect(src).toContain("rgba(196, 164, 65, 0.1)");
+  });
+
+  it('includes Sound Designer tip', () => {
+    expect(src).toContain('Sound Designer');
+  });
+
+  it('includes sound preset tip', () => {
+    expect(src).toContain('Spacey');
+    expect(src).toContain('Lo-Fi');
   });
 });
 
@@ -615,6 +644,34 @@ describe('SMART_HINT_CONFIGS data contracts', () => {
     expect(hint).toBeDefined();
     expect(hint!.trigger).toBe('first-editor-visit');
   });
+
+  it('includes sound-designer-hint with track-selected-in-editor trigger', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'sound-designer-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.trigger).toBe('track-selected-in-editor');
+  });
+
+  it('includes sound-preset-hint with sound-designer-opened trigger', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'sound-preset-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.trigger).toBe('sound-designer-opened');
+  });
+
+  it('includes expression-controls-hint with sound-designer-opened trigger', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'expression-controls-hint');
+    expect(hint).toBeDefined();
+    expect(hint!.trigger).toBe('sound-designer-opened');
+  });
+
+  it('sound-designer-hint has shouldShow guard', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'sound-designer-hint');
+    expect(hint!.shouldShow).toBeDefined();
+  });
+
+  it('sound-preset-hint has shouldShow guard', () => {
+    const hint = SMART_HINT_CONFIGS.find(c => c.id === 'sound-preset-hint');
+    expect(hint!.shouldShow).toBeDefined();
+  });
 });
 
 // ── HelpWiring ──────────────────────────────────────────────
@@ -688,6 +745,14 @@ describe('HelpWiring (help-wiring.ts)', () => {
   it('tracks gravity well usage', () => {
     expect(src).toContain('gravity-well-used');
     expect(src).toContain('mousedown');
+  });
+
+  it('tracks sound designer opens', () => {
+    expect(src).toContain('sound-designer-opened');
+  });
+
+  it('tracks sound preset usage', () => {
+    expect(src).toContain('sound-preset-applied');
   });
 });
 

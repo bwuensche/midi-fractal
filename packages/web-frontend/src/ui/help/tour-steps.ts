@@ -92,6 +92,13 @@ export const EDITOR_TOUR: TourStep[] = [
     position: 'right',
   },
   {
+    id: 'editor-sound-designer',
+    target: '[data-tour="sound-designer"]',
+    title: 'Sound Designer',
+    description: 'Shape each track\'s sound with effects like reverb, delay, and filter. Try a preset like "Spacey" or "Lo-Fi" for instant character, or dial in your own settings.',
+    position: 'right',
+  },
+  {
     id: 'editor-pianoroll',
     target: '.piano-roll-canvas',
     title: 'Piano Roll',

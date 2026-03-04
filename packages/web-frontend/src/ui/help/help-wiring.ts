@@ -128,4 +128,14 @@ function wireFeatureDiscovery(helpState: HelpStateManager): void {
       helpState.markFeatureDiscovered('mode-cycled');
     }
   });
+
+  // Track sound designer opens
+  document.addEventListener('sound-designer-opened', () => {
+    helpState.markFeatureDiscovered('sound-designer-opened');
+  });
+
+  // Track sound preset usage
+  document.addEventListener('sound-preset-applied', () => {
+    helpState.markFeatureDiscovered('sound-preset-applied');
+  });
 }

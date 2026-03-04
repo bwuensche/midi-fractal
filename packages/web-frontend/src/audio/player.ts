@@ -373,6 +373,11 @@ export class AudioPlayer {
     return this.effects.getReverbPreset();
   }
 
+  /** Expose the EffectsManager for UI controls (Sound Designer) */
+  getEffectsManager(): EffectsManager {
+    return this.effects;
+  }
+
   destroy() {
     this.stop();
     this.clearScheduled();

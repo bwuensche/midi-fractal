@@ -47,6 +47,8 @@ export function wireVisuals(ctx: AppContext): () => void {
     }
     try {
       ctx.player.scheduleComposition(composition);
+      // Pass rebuilt EffectsManager to mixer (scheduleComposition recreates it)
+      mixerPanel.setEffectsManager(ctx.player.getEffectsManager());
       if (playback.currentSoloIds.size > 0) {
         const allTrackIds = composition.tracks.map(t => t.id);
         const mutedTrackIds = new Set(composition.tracks.filter(t => t.muted).map(t => t.id));
@@ -183,6 +185,9 @@ export function wireVisuals(ctx: AppContext): () => void {
   });
   mixerPanel.onVolumeChange((trackId, volume) => {
     state.send({ type: 'set_track_volume', trackId, volume });
+  });
+  mixerPanel.onGrooveChange((trackId, groove) => {
+    state.send({ type: 'set_track_expression', trackId, expression: { grooveTemplate: groove } });
   });
 
   // Connection status with toast notifications
